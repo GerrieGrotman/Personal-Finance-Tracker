@@ -5,3 +5,5 @@ One line per change (R-108). Files read outside the slice, files changed, archit
 | Date | Change | Files read outside the slice | Files changed | Arch-test failures before green | Notes |
 |---|---|---|---|---|---|
 | 2026-12-05 | Phase 0 walking skeleton | n/a, greenfield | solution, Ledger slices, hosts, spec | 0 at hand-in | First scaffold. Later rows should stay near one slice. |
+| 2026-12-05 | Excel presets | Reporting `ExportTransactions` (sibling slice) | `ExportPreset` and the report docs | AT-03, once, on CI | `ExportPresetQuery` used `ExportFile` from the transaction-export slice. A filtered local architecture run had skipped AT-03, so three pushes went red. A preset-local `PresetFile` fixed it. Later pushes run the full architecture suite before the push. |
+| 2026-12-05 | Outbox drain, interest cell, manual balance, import fields, Windows tray | outbox rows, desktop worker, interest report, account open | those slices, `Host.Desktop.Windows`, `docs/RUNNING.md` | 0 before each push (full suite, 91) | Drain allows only the stored Owner role. The notify-icon project is `net8.0-windows` on Windows and a library on Linux. |

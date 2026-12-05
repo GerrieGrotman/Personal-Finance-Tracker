@@ -26,3 +26,4 @@
 - Opening an interest cell lists that account-month's rows.
 - A balance screen stores a manual dated balance. The import screen sends card last 4, channel, kind, and the closing balance.
 - `Host.Desktop.Windows` is the notify-icon adapter. It targets `net8.0-windows` on Windows and builds as an empty library on Linux. `ConsoleTray` remains the Linux tray.
+- `docs/RUNNING.md` is the local run, desktop config, and go-live checklist. The scorecard records the slice-independence catch.
