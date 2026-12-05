@@ -1,0 +1,39 @@
+# Database schema
+
+One Azure SQL database. One schema per module. No cross-schema foreign keys, views or SQL (R-71, AT-11, ADR-0007).
+
+Phase 0 creates only `ledger`. Tests create the same tables in SQLite without a schema name, because SQLite has no schemas (`ARCHITECTURE.md` 0.4).
+
+## ledger.Accounts
+
+| Column | Type | Notes |
+|---|---|---|
+| Id | uniqueidentifier | Account id |
+| DisplayName | nvarchar(80) | Required |
+| Institution | nvarchar(80) | Bank or other institution |
+| Type | nvarchar(40) | Cheque, Credit card, Savings, Home loan, Vehicle finance, Investment or RA, Cash |
+| MaskedNumber | nvarchar(32) | Secondary label. Not a full number |
+| OpeningBalance | decimal(18,2) | ZAR |
+| OpeningDate | date | Required |
+| OwnerId | uniqueidentifier | The owner. Joint owners are a later table |
+
+## ledger.Outbox
+
+The reference outbox (ADR-0004). Phase 0 enqueues `AccountChangedEvent` in the same `SaveChanges` as the account. No timer drains it. Consumers arrive with the first cross-module reaction.
+
+| Column | Type | Notes |
+|---|---|---|
+| EventId | uniqueidentifier | Primary key |
+| CorrelationId | uniqueidentifier | From the request |
+| OccurredUtc | datetimeoffset | |
+| Type | nvarchar(200) | CLR type name |
+| Payload | nvarchar(max) | JSON |
+| Status | tinyint | 0 pending, 1 processed, 2 dead-lettered |
+| Attempts | int | |
+| NextAttemptUtc | datetimeoffset | |
+| LastError | nvarchar(2000) | Null until a failure |
+| ProcessedUtc | datetimeoffset | Null until processed |
+
+`ledger.Inbox` is created with the first event consumer, not in phase 0.
+
+Other module schemas (`categorisation`, `identity`, `reporting`, `documents`, later `tax`) have no tables yet.

@@ -1,0 +1,89 @@
+# Personal finance tracker
+
+Status: living spec. Phase 0 walking skeleton is on `main` (2026-12-05).
+Normative rules: `AGENTS.md` and `ARCHITECTURE.md`. This folder is the product spec.
+
+The app replaces a spreadsheet of statements, slips and invoices with one place where a transaction shows its category, area, card, time when a source has one, and a linked document. Rules classify what is known exactly. A person only reviews the leftovers, and each decision can become a rule.
+
+People are described by role: owner, partner, family member. Examples use fake display names and masked numbers such as `****1001`. Nothing in this repo is taken from a real statement.
+
+## What phase 0 does
+
+- Add an account and list accounts, in the Ledger module.
+- An account has a required display name, an institution, a type, a masked number, an opening balance and date (ZAR), and an owner.
+- The list is scoped. A caller sees accounts they own and accounts shared with them. The app Owner does not see another user's unshared accounts.
+- Blazor WASM talks to an isolated Azure Functions API. Google sign-in is stubbed. Nothing is deployed to Azure.
+
+## Features
+
+| Feature | Where it lives | When |
+|---|---|---|
+| Accounts list (display name, owner, joint later) | Ledger | Phase 0 starts it; joint owners and sharing UI later |
+| Cards list, each card linked to an account | Ledger, Cards sub-area | Phase 1 |
+| Statement import, parser per account, CSV/OFX mapping | Ledger, Statement Import sub-area | Phase 1 |
+| Categories, areas, versioned rules, review queue | Categorisation | Phase 1 |
+| Google sign-in, allow-list, category and account scope | Identity | Phase 1 |
+| Excel export (ClosedXML), presets | Reporting | Phase 1 |
+| Spending by card, Interest paid, Net balance | Reporting sub-areas | Specified now; slices with the report work |
+| Documents, multi-page slips, matching | Documents | Phase 2 |
+| Phone photo upload (PWA) | Host.Web | Phase 2 |
+| Desktop worker (OCR, parse, bulk import) | Host.Desktop | Phase 1 host, heavier in phase 2 |
+| Android capture app | Host.Android | Phase 3 |
+| Gmail intake, tax year set-aside, CGT register | Documents intake, Tax | Phase 4 |
+
+## Modules
+
+Five deployable modules, six when Tax arrives (ADR-0002).
+
+| Module | Schema | Owns |
+|---|---|---|
+| Ledger | `ledger` | Accounts, transactions, statement import, cards, dated balance snapshots |
+| Categorisation | `categorisation` | Categories, areas, rules, the rules review queue |
+| Identity | `identity` | Sign-in, allow-list, rights, category scope, assembling `AccessScope` |
+| Reporting | `reporting` | Reports and Excel export. Net balance, spending by card and interest paid are sub-areas, not extra modules |
+| Documents | `documents` | Documents, matching, and later email intake |
+
+Phase 0 creates all five projects. Only Ledger has a slice. See `ARCHITECTURE.md` section 0.4.
+
+## Phases
+
+Durations are not planned here. The order is the architecture build order.
+
+| Phase | Delivers |
+|---|---|
+| 0 Walking skeleton | Solution, Shared Kernel, Tier 1 architecture tests, CI, `AddAccount` and `ListAccounts` |
+| 1 Core | Identity, Ledger accounts and cards and statement import, Categorisation, Reporting including Excel export and the net-balance sub-area |
+| 2 Documents | Documents and matching, PWA photo upload, desktop OCR and parsing posting through the API |
+| 3 Android | MAUI capture app. No new module |
+| 4 Email and Tax | Intake inside Documents, Tax module, tax views in Reporting |
+
+The product also calls out report screens (monthly position, spending by card, interest paid, net balance). Those are slices inside Reporting, not new modules. The module is created in phase 1. The report slices land with the report work, after accounts and transactions exist.
+
+## Permissions
+
+See `permissions.md`. Short version: category scope and account scope are applied in the query, not only in the UI. Accounts are private to their owners unless shared. The app Owner does not see unshared accounts of other users.
+
+## Money, time, tax year
+
+- `Money` is ZAR, `decimal`, 2 decimal places, midpoint away from zero. Credit is positive, debit is negative.
+- `TransactionMoment` is a date, an optional time, and a source (statement, slip OCR, email, manual, unknown). Unknown time is blank, never `00:00`. Display in `Africa/Johannesburg`.
+- `TaxYear` runs from 1 March to the end of February and is labelled by the ending year. 1 March 2026 through 28 February 2027 is tax year 2027.
+
+## Hosts
+
+- **API.** Isolated Azure Functions behind Static Web Apps, free tier. It validates and saves. It does not run OCR or parse PDFs.
+- **Web.** Blazor WebAssembly PWA. Review, cards, reports, Excel export, and a phone photo in the browser.
+- **Desktop.** A tray app on the owner's Windows PC. OCR and statement parsing stay there so Azure compute stays inside the free grant. It is a client of the HTTP API.
+- **Android.** Later. Capture only. Sync on unmetered Wi-Fi, while charging, when the API is healthy, plus Sync now.
+
+Sign-in is Google, checked in the API, with an allow-list of invited addresses. No address is stored in this repo. The Static Web Apps free plan cannot host Google as a built-in provider, so the API validates the Google ID token and issues its own JWT. Phase 0 uses a stub header instead.
+
+## Stack
+
+.NET. Azure SQL is the database (ADR-0007). EF Core for writes and projections (ADR-0008). Phase 0 tests use SQLite. Excel export uses ClosedXML. The desktop worker can keep calling the existing Python OCR and the first bank parser instead of rewriting them.
+
+## Open points
+
+- ADR-0012: whether a catch-all Functions route can host file upload. Not spiked in phase 0.
+- Where original files live: a Drive folder, a OneDrive folder, or Blob. The API only stores a reference.
+- The Gmail watcher is phase 4 in the architecture. Whether it moves earlier is still an Owner choice.

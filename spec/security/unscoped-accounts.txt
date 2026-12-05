@@ -1,0 +1,4 @@
+# Reviewed allow-list for AT-19.
+# One query-handler file name, without .cs, per line, plus a reason on the same line after a tab.
+# Use this only when the query has no account dimension, such as a category catalogue.
+# Phase 0 has no exceptions. ListAccounts is account-scoped.

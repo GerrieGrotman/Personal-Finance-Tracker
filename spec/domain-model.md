@@ -1,0 +1,37 @@
+# Domain model
+
+Illustrative names only. `Owner cheque` and `****1001` are examples, not real accounts.
+
+## Account (Ledger)
+
+Required display name, shown everywhere. Institution, type (cheque, credit card, savings, home loan, vehicle finance, investment or RA, cash), masked number as a secondary label, currency ZAR, opening balance and date, one or more owners. Joint ownership is allowed. The account selects its statement parser. Cards belong to an account.
+
+Phase 0 stores one owner. Joint owners and the parser selection are later slices on the same aggregate.
+
+Invariant already in code: the stored number is masked (at most four digits, or a mask containing `*`). A full number is rejected.
+
+## Statement and transaction (Ledger, phase 1)
+
+A statement belongs to an account and is unique by account and statement number. Import is idempotent by file hash plus that key.
+
+A transaction has an account, a date, an optional time and time source, description, amount, balance, statement, category id, area, card, and status. The fingerprint is a hash of account, date, amount, description and balance. Time is omitted when the source has none. Bank statement rows that only have a date store a date and a blank time.
+
+## Balance snapshot (Ledger, phase 1)
+
+Account, date, amount, source (`statement` or `manual`). The latest snapshot is the as-of balance. Manual entries are for accounts with no statements, such as cash or a loan that was added as an account.
+
+## Card (Ledger, phase 1)
+
+Last four digits or a mask, a label, an active flag, and a required account. Ownership follows the account. Inactive cards stay in history and are not offered for new rows.
+
+## Category, rule, area (Categorisation)
+
+A category has a name, whether it is in the spending total, and a bucket such as tax, capital gains or farm. A rule is versioned and never edited in place. Sources: `rule`, `me`, `manual`, `learned`, `ai-suggested`. Only `rule` and `me` auto-apply. A `manual` value on a row is never overwritten by a later rule run.
+
+## Document and match (Documents, phase 2)
+
+A document has one or more pages (invoice, payment slip, other), an uploader, and a link status: linked, suggested, or not linked. Pages dedupe by file hash. Matching is deterministic and does not auto-link when two candidates tie.
+
+## User (Identity, phase 1)
+
+An allow-list entry with rights and category grants. Account access is not copied here. Identity asks Ledger, through `IAccountAccessQueries`, and builds `AccessScope`.
