@@ -1,11 +1,12 @@
 using FinanceApp.BuildingBlocks.Application;
 using FinanceApp.BuildingBlocks.Domain;
 using FinanceApp.Categorisation.Application.Ports;
+using FinanceApp.Categorisation.Contracts.Events;
 using FinanceApp.Categorisation.Domain.Rules;
 
 namespace FinanceApp.Categorisation.Application.Slices.ApproveRule;
 
-internal sealed class ApproveRuleCommandHandler(ICatalogue catalogue, IIdGenerator ids) : ICommandHandler<ApproveRuleCommand, ApproveRuleResult>
+internal sealed class ApproveRuleCommandHandler(ICatalogue catalogue, ICatalogueOutbox outbox, IIdGenerator ids, IClock clock, ICorrelationId correlation) : ICommandHandler<ApproveRuleCommand, ApproveRuleResult>
 {
     public async Task<Result<ApproveRuleResult>> Handle(ApproveRuleCommand command, CancellationToken cancellationToken)
     {
@@ -23,6 +24,7 @@ internal sealed class ApproveRuleCommandHandler(ICatalogue catalogue, IIdGenerat
 
         await catalogue.SaveRuleAsync(rule, cancellationToken);
         await catalogue.AddRuleAsync(approved.Value, cancellationToken);
+        await outbox.EnqueueAsync(new RuleApprovedEvent(ids.NewGuid(), clock.UtcNow, correlation.Current, approved.Value.Id.Value, approved.Value.CategoryId.Value, approved.Value.Version), cancellationToken);
         await catalogue.CommitAsync(cancellationToken);
         return new ApproveRuleResult(approved.Value.Id.Value);
     }

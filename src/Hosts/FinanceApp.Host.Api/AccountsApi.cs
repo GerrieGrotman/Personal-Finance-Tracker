@@ -105,6 +105,12 @@ public sealed class AccountsApi(
         CancellationToken cancellationToken) =>
         Dispatch(request, "POST", "/categories", cancellationToken);
 
+    [Function("ListAreas")]
+    public Task<HttpResponseData> ListAreas(
+        [HttpTrigger(AuthorizationLevel.Anonymous, "get", Route = "areas")] HttpRequestData request,
+        CancellationToken cancellationToken) =>
+        Dispatch(request, "GET", "/areas", cancellationToken);
+
     [Function("AddArea")]
     public Task<HttpResponseData> AddArea(
         [HttpTrigger(AuthorizationLevel.Anonymous, "post", Route = "areas")] HttpRequestData request,

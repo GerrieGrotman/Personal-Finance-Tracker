@@ -5,6 +5,7 @@ using FinanceApp.Categorisation.Adapters.Slices.AddArea;
 using FinanceApp.Categorisation.Adapters.Slices.AddCategory;
 using FinanceApp.Categorisation.Adapters.Slices.ApproveRule;
 using FinanceApp.Categorisation.Adapters.Slices.DryRunRule;
+using FinanceApp.Categorisation.Adapters.Slices.ListAreas;
 using FinanceApp.Categorisation.Adapters.Slices.ListCategories;
 using FinanceApp.Categorisation.Adapters.Slices.ListPendingRules;
 using FinanceApp.Categorisation.Adapters.Slices.ProposeRule;
@@ -14,6 +15,7 @@ using FinanceApp.Categorisation.Application.Slices.AddArea;
 using FinanceApp.Categorisation.Application.Slices.AddCategory;
 using FinanceApp.Categorisation.Application.Slices.ApproveRule;
 using FinanceApp.Categorisation.Application.Slices.DryRunRule;
+using FinanceApp.Categorisation.Application.Slices.ListAreas;
 using FinanceApp.Categorisation.Application.Slices.ListCategories;
 using FinanceApp.Categorisation.Application.Slices.ListPendingRules;
 using FinanceApp.Categorisation.Application.Slices.ProposeRule;
@@ -53,6 +55,7 @@ public static class CategorisationModule
         });
 
         services.AddScoped<ICatalogue, SqlCatalogue>();
+        services.AddScoped<ICatalogueOutbox, SqlCatalogueOutbox>();
         services.AddScoped<ICategorisationQueries, SqlCategorisationQueries>();
         services.AddScoped<IClassificationDecidedHandler, NoOpClassificationDecidedHandler>();
         services.AddScoped<ICategorisationApi, RulesCategorisationApi>();
@@ -63,6 +66,7 @@ public static class CategorisationModule
         services.AddScoped<ICommandHandler<RejectRuleCommand, RejectRuleResult>, RejectRuleCommandHandler>();
         services.AddScoped<IScopedQueryHandler<ListPendingRulesQuery, IReadOnlyList<PendingRuleItem>>, ListPendingRulesQueryHandler>();
         services.AddScoped<IScopedQueryHandler<ListCategoriesQuery, IReadOnlyList<CategoryListItem>>, ListCategoriesQueryHandler>();
+        services.AddScoped<IScopedQueryHandler<ListAreasQuery, IReadOnlyList<AreaListItem>>, ListAreasQueryHandler>();
         services.AddScoped<IScopedQueryHandler<DryRunRuleQuery, DryRunRuleResult>, DryRunRuleQueryHandler>();
         services.AddScoped<IValidator<AddCategoryCommand>, AddCategoryValidator>();
         services.AddScoped<IValidator<AddAreaCommand>, AddAreaValidator>();
@@ -71,6 +75,7 @@ public static class CategorisationModule
         services.AddScoped<IValidator<RejectRuleCommand>, RejectRuleValidator>();
         services.AddScoped<IValidator<ListPendingRulesQuery>, ListPendingRulesValidator>();
         services.AddScoped<IValidator<ListCategoriesQuery>, ListCategoriesValidator>();
+        services.AddScoped<IValidator<ListAreasQuery>, ListAreasValidator>();
         services.AddScoped<IValidator<DryRunRuleQuery>, DryRunRuleValidator>();
         services.AddScoped<IEndpoint, AddCategoryEndpoint>();
         services.AddScoped<IEndpoint, AddAreaEndpoint>();
@@ -79,6 +84,7 @@ public static class CategorisationModule
         services.AddScoped<IEndpoint, RejectRuleEndpoint>();
         services.AddScoped<IEndpoint, ListPendingRulesEndpoint>();
         services.AddScoped<IEndpoint, ListCategoriesEndpoint>();
+        services.AddScoped<IEndpoint, ListAreasEndpoint>();
         services.AddScoped<IEndpoint, DryRunRuleEndpoint>();
         return services;
     }

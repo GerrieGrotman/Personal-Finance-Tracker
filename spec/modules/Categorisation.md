@@ -17,4 +17,4 @@ The review queue is a screen the host composes. It is not a module (R-11).
 ## Events
 
 In: `TransactionsRecordedEvent`, consumed by `OnTransactionsRecorded`.
-Out: `ClassificationDecidedEvent`, consumed by Ledger `OnClassificationDecided`. `RuleApprovedEvent` is not raised yet.
+Out: `ClassificationDecidedEvent`, consumed by Ledger `OnClassificationDecided`. `RuleApprovedEvent` is written to the categorisation outbox when a rule is approved.

@@ -13,6 +13,8 @@ public sealed class FinanceApiException(int statusCode, string body) : Exception
 
 public sealed record CategoryItemDto(Guid CategoryId, string Name);
 
+public sealed record AreaItemDto(Guid AreaId, string Name);
+
 public sealed record PendingRuleDto(Guid RuleId, string Token, Guid CategoryId, int Priority);
 
 public sealed record DryRunDto(int Version, IReadOnlyList<string> Descriptions);
@@ -105,6 +107,12 @@ public sealed class FinanceApiClient(HttpClient http)
 
     public Task<List<CategoryItemDto>> ListCategoriesAsync(CancellationToken cancellationToken) =>
         GetAsync<List<CategoryItemDto>>("categories", cancellationToken);
+
+    public Task<List<AreaItemDto>> ListAreasAsync(CancellationToken cancellationToken) =>
+        GetAsync<List<AreaItemDto>>("areas", cancellationToken);
+
+    public Task AddAreaAsync(string name, CancellationToken cancellationToken) =>
+        PostAsync("areas", new { name }, cancellationToken);
 
     public Task AddCategoryAsync(string name, CancellationToken cancellationToken) =>
         AddCategoryAsync(name, null, cancellationToken);

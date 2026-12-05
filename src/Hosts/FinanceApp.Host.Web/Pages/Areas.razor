@@ -1,0 +1,88 @@
+@page "/areas"
+@inject FinanceApiClient Api
+@inject UserSession Session
+@implements IDisposable
+
+<PageTitle>Areas</PageTitle>
+
+<section class="panel">
+    <h2>Areas</h2>
+    <p class="lede">An area is a place, such as a town or Online. A missing town stays in review.</p>
+    <form @onsubmit="AddAsync" @onsubmit:preventDefault="true" class="filters">
+        <label>Name <input @bind="name" required placeholder="Online" /></label>
+        <button type="submit" class="primary" disabled="@busy">Add area</button>
+    </form>
+    @if (areas.Count == 0)
+    {
+        <p>No areas yet.</p>
+    }
+    else
+    {
+        <ul>
+            @foreach (var area in areas)
+            {
+                <li>@area.Name</li>
+            }
+        </ul>
+    }
+    @if (!string.IsNullOrEmpty(message))
+    {
+        <p class="message" role="status">@message</p>
+    }
+</section>
+
+@code {
+    private List<AreaItemDto> areas = [];
+    private string name = "";
+    private string? message;
+    private bool busy;
+
+    protected override async Task OnInitializedAsync()
+    {
+        Session.Changed += OnChanged;
+        await LoadAsync();
+    }
+
+    private void OnChanged() => _ = InvokeAsync(LoadAsync);
+
+    public void Dispose() => Session.Changed -= OnChanged;
+
+    private async Task LoadAsync()
+    {
+        busy = true;
+        try
+        {
+            areas = await Api.ListAreasAsync(CancellationToken.None);
+        }
+        catch (Exception ex)
+        {
+            areas = [];
+            message = ex is FinanceApiException api ? api.Body : ex.Message;
+        }
+        finally
+        {
+            busy = false;
+            StateHasChanged();
+        }
+    }
+
+    private async Task AddAsync()
+    {
+        busy = true;
+        message = null;
+        try
+        {
+            await Api.AddAreaAsync(name.Trim(), CancellationToken.None);
+            name = "";
+            await LoadAsync();
+        }
+        catch (FinanceApiException ex)
+        {
+            message = ex.Body;
+        }
+        finally
+        {
+            busy = false;
+        }
+    }
+}

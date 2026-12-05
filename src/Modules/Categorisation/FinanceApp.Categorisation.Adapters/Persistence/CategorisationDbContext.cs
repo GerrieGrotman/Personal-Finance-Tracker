@@ -39,6 +39,15 @@ internal sealed class InboxRow
     public string Handler { get; set; } = "";
 }
 
+internal sealed class OutboxRow
+{
+    public Guid EventId { get; set; }
+    public Guid CorrelationId { get; set; }
+    public DateTimeOffset OccurredUtc { get; set; }
+    public string Type { get; set; } = "";
+    public string Payload { get; set; } = "";
+}
+
 internal sealed class CategorisationDbContext(DbContextOptions<CategorisationDbContext> options) : DbContext(options)
 {
     public DbSet<CategoryRow> Categories => Set<CategoryRow>();
@@ -46,6 +55,8 @@ internal sealed class CategorisationDbContext(DbContextOptions<CategorisationDbC
     public DbSet<RuleRow> Rules => Set<RuleRow>();
     public DbSet<ClassificationRow> Classifications => Set<ClassificationRow>();
     public DbSet<InboxRow> Inbox => Set<InboxRow>();
+
+    public DbSet<OutboxRow> Outbox => Set<OutboxRow>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -56,5 +67,6 @@ internal sealed class CategorisationDbContext(DbContextOptions<CategorisationDbC
         modelBuilder.Entity<RuleRow>(entity => { entity.ToTable("Rules", schema); entity.HasKey(row => row.Id); entity.Property(row => row.Token).HasMaxLength(80); });
         modelBuilder.Entity<ClassificationRow>(entity => { entity.ToTable("Classifications", schema); entity.HasKey(row => row.TransactionId); });
         modelBuilder.Entity<InboxRow>(entity => { entity.ToTable("Inbox", schema); entity.HasKey(row => new { row.EventId, row.Handler }); entity.Property(row => row.Handler).HasMaxLength(200); });
+        modelBuilder.Entity<OutboxRow>(entity => { entity.ToTable("Outbox", schema); entity.HasKey(row => row.EventId); entity.Property(row => row.Type).HasMaxLength(200); entity.Property(row => row.Payload).IsRequired(); });
     }
 }

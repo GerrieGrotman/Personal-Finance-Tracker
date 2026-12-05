@@ -24,6 +24,9 @@ public sealed class OnTransactionsRecordedTests : IDisposable
         var services = new ServiceCollection();
         services.AddDbContext<CategorisationDbContext>(options => options.UseSqlite(_connection));
         services.AddScoped<ICatalogue, SqlCatalogue>();
+        services.AddScoped<ICatalogueOutbox, SqlCatalogueOutbox>();
+        services.AddSingleton<IClock, FixedClock>();
+        services.AddSingleton<ICorrelationId>(new FixedCorrelation());
         services.AddSingleton<IIdGenerator, GuidIdGenerator>();
         services.AddScoped<ICommandHandler<AddCategoryCommand, AddCategoryResult>, AddCategoryCommandHandler>();
         services.AddScoped<ICommandHandler<ProposeRuleCommand, ProposeRuleResult>, ProposeRuleCommandHandler>();
@@ -55,6 +58,7 @@ public sealed class OnTransactionsRecordedTests : IDisposable
         await HandleAsync(again, ledger);
         Assert.Equal(1, await CountClassificationsAsync());
         Assert.Equal(categoryId, Assert.Single(ledger.Events).CategoryId);
+        Assert.Equal(1, await CountOutboxAsync());
         await HandleAsync(again, ledger);
         Assert.Equal(1, await CountClassificationsAsync());
         Assert.Single(ledger.Events);
@@ -92,6 +96,12 @@ public sealed class OnTransactionsRecordedTests : IDisposable
         await handler.Handle(integrationEvent, CancellationToken.None);
     }
 
+    private async Task<int> CountOutboxAsync()
+    {
+        await using var scope = _services.CreateAsyncScope();
+        return await scope.ServiceProvider.GetRequiredService<CategorisationDbContext>().Outbox.CountAsync();
+    }
+
     private async Task<int> CountClassificationsAsync()
     {
         await using var scope = _services.CreateAsyncScope();
@@ -112,6 +122,11 @@ public sealed class OnTransactionsRecordedTests : IDisposable
     private sealed class FixedClock : IClock
     {
         public DateTimeOffset UtcNow => DateTimeOffset.UnixEpoch;
+    }
+
+    private sealed class FixedCorrelation : ICorrelationId
+    {
+        public Guid Current { get; } = Guid.Parse("bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb");
     }
 
     private sealed class RecordingLedger : IClassificationDecidedHandler
