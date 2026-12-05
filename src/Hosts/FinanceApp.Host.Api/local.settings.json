@@ -7,7 +7,8 @@
   },
   "ConnectionStrings": {
     "Ledger": "Data Source=finance-ledger.db",
-    "Categorisation": "Data Source=finance-categorisation.db"
+    "Categorisation": "Data Source=finance-categorisation.db",
+    "Identity": "Data Source=finance-identity.db"
   },
   "Host": {
     "CORS": "*",

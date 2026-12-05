@@ -14,3 +14,4 @@
 - Ledger phase 1 slices: cards, idempotent statement import, scoped transaction list, account sharing.
 - Categorisation: categories, areas, rules, the pending-rule queue, and applying approved rules when transactions are recorded.
 - Reporting: `ExportTransactions` writes an xlsx for a period. Scoped. Unknown time is blank.
+- Identity: allow-list, category grants, sign-in, and Google ID-token validation when a client id is configured. The stub header remains for local use.

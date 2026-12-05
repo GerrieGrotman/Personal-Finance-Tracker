@@ -69,6 +69,24 @@ public sealed class AccountsApi(
         CancellationToken cancellationToken) =>
         Dispatch(request, "GET", "/transactions", cancellationToken);
 
+    [Function("SignIn")]
+    public Task<HttpResponseData> SignIn(
+        [HttpTrigger(AuthorizationLevel.Anonymous, "post", Route = "sign-in")] HttpRequestData request,
+        CancellationToken cancellationToken) =>
+        Dispatch(request, "POST", "/sign-in", cancellationToken);
+
+    [Function("AddAllowListEntry")]
+    public Task<HttpResponseData> AddAllowListEntry(
+        [HttpTrigger(AuthorizationLevel.Anonymous, "post", Route = "allow-list")] HttpRequestData request,
+        CancellationToken cancellationToken) =>
+        Dispatch(request, "POST", "/allow-list", cancellationToken);
+
+    [Function("GrantCategory")]
+    public Task<HttpResponseData> GrantCategory(
+        [HttpTrigger(AuthorizationLevel.Anonymous, "post", Route = "category-grants")] HttpRequestData request,
+        CancellationToken cancellationToken) =>
+        Dispatch(request, "POST", "/category-grants", cancellationToken);
+
     [Function("ExportTransactions")]
     public Task<HttpResponseData> ExportTransactions(
         [HttpTrigger(AuthorizationLevel.Anonymous, "post", Route = "exports/transactions")] HttpRequestData request,
@@ -130,7 +148,10 @@ public sealed class AccountsApi(
             return rejected;
         }
 
-        if (!TryReadUser(request, out var userId, out var appOwner))
+        var anonymous = template == "/sign-in";
+        Guid userId = Guid.Empty;
+        var appOwner = false;
+        if (!anonymous && !TryReadUser(request, out userId, out appOwner))
         {
             var missing = request.CreateResponse(HttpStatusCode.Unauthorized);
             AddCors(missing);
@@ -140,7 +161,10 @@ public sealed class AccountsApi(
             return missing;
         }
 
-        users.Set(userId, appOwner);
+        if (!anonymous)
+        {
+            users.Set(userId, appOwner);
+        }
         correlation.Set(ReadCorrelation(request));
 
         var endpoint = endpoints.Single(candidate =>

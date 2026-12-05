@@ -22,4 +22,4 @@ None yet. Later: `UserChangedEvent`.
 
 ## Slices
 
-No slices in phase 0. This module is a shell until phase 1 (ARCHITECTURE.md section 0.4).
+AddAllowListEntry, GrantCategory, and SignIn. The allow-list key is an opaque subject, not an address. `GoogleIdTokenValidator` checks a Google ID token when `Auth:Google:ClientId` is set. Account sharing itself is Ledger `ShareAccount`. The request scope in stub mode is still the phase 0 provider.

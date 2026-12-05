@@ -2,4 +2,9 @@
   <ItemGroup>
     <ProjectReference Include="../../../BuildingBlocks/FinanceApp.BuildingBlocks.Domain/FinanceApp.BuildingBlocks.Domain.csproj" />
   </ItemGroup>
+  <ItemGroup>
+    <InternalsVisibleTo Include="FinanceApp.Identity.Application" />
+    <InternalsVisibleTo Include="FinanceApp.Identity.Adapters" />
+    <InternalsVisibleTo Include="FinanceApp.Identity.Application.Tests" />
+  </ItemGroup>
 </Project>

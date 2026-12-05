@@ -1,5 +1,6 @@
 using FinanceApp.BuildingBlocks.Infrastructure;
 using FinanceApp.Categorisation.Adapters;
+using FinanceApp.Identity.Adapters;
 using FinanceApp.Ledger.Adapters;
 using FinanceApp.Reporting.Adapters;
 using Microsoft.Extensions.Configuration;
@@ -12,6 +13,7 @@ var host = new HostBuilder()
     {
         services.AddFinanceInfrastructure();
         services.AddCategorisationModule(context.Configuration);
+        services.AddIdentityModule(context.Configuration);
         services.AddLedgerModule(context.Configuration);
         services.AddReportingModule(context.Configuration);
     })
@@ -22,6 +24,7 @@ if (string.Equals(configuration["Database:EnsureCreated"], "true", StringCompari
 {
     LedgerModule.EnsureCreated(host.Services);
     CategorisationModule.EnsureCreated(host.Services);
+    IdentityModule.EnsureCreated(host.Services);
 }
 
 host.Run();
