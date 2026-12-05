@@ -107,6 +107,12 @@ Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "FinanceApp.Documents.Adapte
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "FinanceApp.UploadSpike", "tests\FinanceApp.UploadSpike\FinanceApp.UploadSpike.csproj", "{5BC660D8-2E64-4B68-A412-AA9A9ADAC1D5}"
 EndProject
+Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "Categorisation", "Categorisation", "{6BC91331-4850-454E-8C7C-1D5630B07FAE}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "FinanceApp.Categorisation.Application.Tests", "tests\Modules\Categorisation\Application.Tests\FinanceApp.Categorisation.Application.Tests.csproj", "{B068FE58-3BC6-40CD-A839-738497A49479}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "FinanceApp.Categorisation.Adapters.IntegrationTests", "tests\Modules\Categorisation\Adapters.IntegrationTests\FinanceApp.Categorisation.Adapters.IntegrationTests.csproj", "{2E01FF6E-8E2F-4F22-B9AD-6139CD7D7BD5}"
+EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
 		Debug|Any CPU = Debug|Any CPU
@@ -260,6 +266,14 @@ Global
 		{5BC660D8-2E64-4B68-A412-AA9A9ADAC1D5}.Debug|Any CPU.Build.0 = Debug|Any CPU
 		{5BC660D8-2E64-4B68-A412-AA9A9ADAC1D5}.Release|Any CPU.ActiveCfg = Release|Any CPU
 		{5BC660D8-2E64-4B68-A412-AA9A9ADAC1D5}.Release|Any CPU.Build.0 = Release|Any CPU
+		{B068FE58-3BC6-40CD-A839-738497A49479}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{B068FE58-3BC6-40CD-A839-738497A49479}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{B068FE58-3BC6-40CD-A839-738497A49479}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{B068FE58-3BC6-40CD-A839-738497A49479}.Release|Any CPU.Build.0 = Release|Any CPU
+		{2E01FF6E-8E2F-4F22-B9AD-6139CD7D7BD5}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{2E01FF6E-8E2F-4F22-B9AD-6139CD7D7BD5}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{2E01FF6E-8E2F-4F22-B9AD-6139CD7D7BD5}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{2E01FF6E-8E2F-4F22-B9AD-6139CD7D7BD5}.Release|Any CPU.Build.0 = Release|Any CPU
 	EndGlobalSection
 	GlobalSection(NestedProjects) = preSolution
 		{02A8D147-AE23-4882-9A55-AD4F8CB3E14A} = {80DB6CA0-B068-422F-BF97-F854CCEC67F4}
@@ -311,5 +325,8 @@ Global
 		{FE44FA07-F25A-49F0-943B-31DDE967C14E} = {7E6CCDD7-2831-4FF0-9A01-F1B303921E71}
 		{53482F32-DB69-4576-B558-6211AE91372A} = {FE44FA07-F25A-49F0-943B-31DDE967C14E}
 		{5BC660D8-2E64-4B68-A412-AA9A9ADAC1D5} = {7BD89CDE-9756-4501-8A3E-52D674F752D5}
+		{6BC91331-4850-454E-8C7C-1D5630B07FAE} = {7E6CCDD7-2831-4FF0-9A01-F1B303921E71}
+		{B068FE58-3BC6-40CD-A839-738497A49479} = {6BC91331-4850-454E-8C7C-1D5630B07FAE}
+		{2E01FF6E-8E2F-4F22-B9AD-6139CD7D7BD5} = {6BC91331-4850-454E-8C7C-1D5630B07FAE}
 	EndGlobalSection
 EndGlobal

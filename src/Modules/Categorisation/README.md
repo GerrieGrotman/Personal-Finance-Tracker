@@ -14,7 +14,9 @@ No invariants are implemented in this shell. When rules exist, a `manual` classi
 
 ## Events in
 
-None yet. Later this module consumes `TransactionsRecordedEvent`.
+| Event | From | Consumed by slice | Idempotency key |
+|---|---|---|---|
+| `TransactionsRecorded` | Ledger | `OnTransactionsRecorded` | Event id plus handler name |
 
 ## Events out
 
@@ -22,4 +24,4 @@ None yet. Later: `ClassificationDecidedEvent`, `RuleApprovedEvent`.
 
 ## Slices
 
-No slices in phase 0. This module is a shell until phase 1 (ARCHITECTURE.md section 0.4).
+AddCategory, AddArea, ProposeRule, ApproveRule, ListPendingRules, and OnTransactionsRecorded. A learned rule does not auto-apply until it is approved.

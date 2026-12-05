@@ -2,7 +2,7 @@
 
 Owns the category catalogue, areas and rules. Other modules store a category id, never a copy of the catalogue rules (R-10).
 
-Phase 0 is a shell: projects, README and this spec. No slices and no tables.
+Slices: AddCategory, AddArea, ProposeRule, ApproveRule, ListPendingRules, OnTransactionsRecorded. A learned rule does not auto-apply. Approving it sets the source to `rule`. Import calls `ICategorisationApi`, which uses the same matcher. The event consumer is idempotent by event id.
 
 ## Rules, when the slices exist
 
@@ -16,5 +16,5 @@ The review queue is a screen the host composes. It is not a module (R-11).
 
 ## Events
 
+In: `TransactionsRecordedEvent`, consumed by `OnTransactionsRecorded`.
 Out, later: `ClassificationDecidedEvent`, `RuleApprovedEvent`.
-In, later: `TransactionsRecordedEvent`.

@@ -11,6 +11,6 @@ Phase 0 registers the walking-skeleton slices. Other patterns are planned until 
 - `Documents/ConfirmMatch` (command with invariants and events) — planned
 - `Ledger/ListTransactions` (scoped list query, account privacy)
 - `Documents/GetDocument` (scoped get-by-id) — planned
-- `Categorisation/OnTransactionsRecorded` (event consumer, inbox) — planned
+- `Categorisation/OnTransactionsRecorded` (event consumer, inbox)
 - `Ledger/ImportStatement` (idempotent import)
 - `Documents/UploadDocument` (port with an adapter) — planned

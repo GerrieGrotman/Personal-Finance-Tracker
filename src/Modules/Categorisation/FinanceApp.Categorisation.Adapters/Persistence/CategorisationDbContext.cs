@@ -1,0 +1,57 @@
+using Microsoft.EntityFrameworkCore;
+
+namespace FinanceApp.Categorisation.Adapters.Persistence;
+
+internal sealed class CategoryRow
+{
+    public Guid Id { get; set; }
+    public string Name { get; set; } = "";
+}
+
+internal sealed class AreaRow
+{
+    public Guid Id { get; set; }
+    public string Name { get; set; } = "";
+}
+
+internal sealed class RuleRow
+{
+    public Guid Id { get; set; }
+    public string Token { get; set; } = "";
+    public Guid CategoryId { get; set; }
+    public int Priority { get; set; }
+    public int Source { get; set; }
+}
+
+internal sealed class ClassificationRow
+{
+    public Guid TransactionId { get; set; }
+    public Guid CategoryId { get; set; }
+    public int Source { get; set; }
+}
+
+internal sealed class InboxRow
+{
+    public Guid EventId { get; set; }
+    public string Handler { get; set; } = "";
+}
+
+internal sealed class CategorisationDbContext(DbContextOptions<CategorisationDbContext> options) : DbContext(options)
+{
+    public DbSet<CategoryRow> Categories => Set<CategoryRow>();
+    public DbSet<AreaRow> Areas => Set<AreaRow>();
+    public DbSet<RuleRow> Rules => Set<RuleRow>();
+    public DbSet<ClassificationRow> Classifications => Set<ClassificationRow>();
+    public DbSet<InboxRow> Inbox => Set<InboxRow>();
+
+    protected override void OnModelCreating(ModelBuilder modelBuilder)
+    {
+        var sqlite = options.Extensions.Any(extension => extension.GetType().Name.Contains("Sqlite", StringComparison.Ordinal));
+        var schema = sqlite ? null : "categorisation";
+        modelBuilder.Entity<CategoryRow>(entity => { entity.ToTable("Categories", schema); entity.HasKey(row => row.Id); entity.Property(row => row.Name).HasMaxLength(80); });
+        modelBuilder.Entity<AreaRow>(entity => { entity.ToTable("Areas", schema); entity.HasKey(row => row.Id); entity.Property(row => row.Name).HasMaxLength(80); });
+        modelBuilder.Entity<RuleRow>(entity => { entity.ToTable("Rules", schema); entity.HasKey(row => row.Id); entity.Property(row => row.Token).HasMaxLength(80); });
+        modelBuilder.Entity<ClassificationRow>(entity => { entity.ToTable("Classifications", schema); entity.HasKey(row => row.TransactionId); });
+        modelBuilder.Entity<InboxRow>(entity => { entity.ToTable("Inbox", schema); entity.HasKey(row => new { row.EventId, row.Handler }); entity.Property(row => row.Handler).HasMaxLength(200); });
+    }
+}

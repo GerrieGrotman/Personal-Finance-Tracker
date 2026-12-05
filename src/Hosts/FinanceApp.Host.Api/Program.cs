@@ -19,6 +19,7 @@ var configuration = host.Services.GetRequiredService<IConfiguration>();
 if (string.Equals(configuration["Database:EnsureCreated"], "true", StringComparison.OrdinalIgnoreCase))
 {
     LedgerModule.EnsureCreated(host.Services);
+    CategorisationModule.EnsureCreated(host.Services);
 }
 
 host.Run();

@@ -1,0 +1,31 @@
+using FinanceApp.Categorisation.Application.Ports;
+using FinanceApp.Categorisation.Domain.Rules;
+using FinanceApp.Ledger.Contracts.Events;
+
+namespace FinanceApp.Categorisation.Application.Slices.OnTransactionsRecorded;
+
+internal sealed class OnTransactionsRecordedHandler(ICatalogue catalogue)
+{
+    public const string Name = "OnTransactionsRecorded";
+
+    public async Task Handle(TransactionsRecordedEvent integrationEvent, CancellationToken cancellationToken)
+    {
+        if (await catalogue.InboxContainsAsync(integrationEvent.EventId, Name, cancellationToken))
+        {
+            return;
+        }
+
+        var rules = await catalogue.AutoRulesAsync(cancellationToken);
+        foreach (var row in integrationEvent.Transactions)
+        {
+            var match = RuleBook.Best(row.Description, rules);
+            if (match is not null)
+            {
+                await catalogue.ClassifyAsync(row.TransactionId, match.CategoryId.Value, cancellationToken);
+            }
+        }
+
+        await catalogue.MarkInboxAsync(integrationEvent.EventId, Name, cancellationToken);
+        await catalogue.CommitAsync(cancellationToken);
+    }
+}

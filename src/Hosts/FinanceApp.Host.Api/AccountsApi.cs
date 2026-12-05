@@ -69,6 +69,37 @@ public sealed class AccountsApi(
         CancellationToken cancellationToken) =>
         Dispatch(request, "GET", "/transactions", cancellationToken);
 
+    [Function("AddCategory")]
+    public Task<HttpResponseData> AddCategory(
+        [HttpTrigger(AuthorizationLevel.Anonymous, "post", Route = "categories")] HttpRequestData request,
+        CancellationToken cancellationToken) =>
+        Dispatch(request, "POST", "/categories", cancellationToken);
+
+    [Function("AddArea")]
+    public Task<HttpResponseData> AddArea(
+        [HttpTrigger(AuthorizationLevel.Anonymous, "post", Route = "areas")] HttpRequestData request,
+        CancellationToken cancellationToken) =>
+        Dispatch(request, "POST", "/areas", cancellationToken);
+
+    [Function("ProposeRule")]
+    public Task<HttpResponseData> ProposeRule(
+        [HttpTrigger(AuthorizationLevel.Anonymous, "post", Route = "rules")] HttpRequestData request,
+        CancellationToken cancellationToken) =>
+        Dispatch(request, "POST", "/rules", cancellationToken);
+
+    [Function("ListPendingRules")]
+    public Task<HttpResponseData> ListPendingRules(
+        [HttpTrigger(AuthorizationLevel.Anonymous, "get", Route = "rules/pending")] HttpRequestData request,
+        CancellationToken cancellationToken) =>
+        Dispatch(request, "GET", "/rules/pending", cancellationToken);
+
+    [Function("ApproveRule")]
+    public Task<HttpResponseData> ApproveRule(
+        [HttpTrigger(AuthorizationLevel.Anonymous, "post", Route = "rules/{ruleId}/approve")] HttpRequestData request,
+        string ruleId,
+        CancellationToken cancellationToken) =>
+        Dispatch(request, "POST", "/rules/{ruleId}/approve", cancellationToken, new Dictionary<string, string> { ["ruleId"] = ruleId });
+
     [Function("ShareAccount")]
     public Task<HttpResponseData> ShareAccount(
         [HttpTrigger(AuthorizationLevel.Anonymous, "post", Route = "account-shares")] HttpRequestData request,

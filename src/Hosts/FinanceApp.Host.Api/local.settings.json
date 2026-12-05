@@ -6,7 +6,8 @@
     "Database__EnsureCreated": "true"
   },
   "ConnectionStrings": {
-    "Ledger": "Data Source=finance-ledger.db"
+    "Ledger": "Data Source=finance-ledger.db",
+    "Categorisation": "Data Source=finance-categorisation.db"
   },
   "Host": {
     "CORS": "*",
