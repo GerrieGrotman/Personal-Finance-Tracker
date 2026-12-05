@@ -46,6 +46,9 @@ internal sealed class OutboxRow
     public DateTimeOffset OccurredUtc { get; set; }
     public string Type { get; set; } = "";
     public string Payload { get; set; } = "";
+    public byte Status { get; set; }
+    public int Attempts { get; set; }
+    public string? LastError { get; set; }
 }
 
 internal sealed class CategorisationDbContext(DbContextOptions<CategorisationDbContext> options) : DbContext(options)

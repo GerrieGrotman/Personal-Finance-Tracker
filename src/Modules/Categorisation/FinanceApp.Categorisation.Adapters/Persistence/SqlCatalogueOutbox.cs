@@ -15,8 +15,9 @@ internal sealed class SqlCatalogueOutbox(CategorisationDbContext db) : ICatalogu
             EventId = integrationEvent.EventId,
             CorrelationId = integrationEvent.CorrelationId,
             OccurredUtc = integrationEvent.OccurredUtc,
-            Type = integrationEvent.GetType().Name,
-            Payload = JsonSerializer.Serialize(integrationEvent, integrationEvent.GetType(), Json)
+            Type = integrationEvent.GetType().FullName ?? integrationEvent.GetType().Name,
+            Payload = JsonSerializer.Serialize(integrationEvent, integrationEvent.GetType(), Json),
+            Status = 0
         });
         return Task.CompletedTask;
     }

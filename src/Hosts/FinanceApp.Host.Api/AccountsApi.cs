@@ -150,6 +150,12 @@ public sealed class AccountsApi(
         CancellationToken cancellationToken) =>
         Dispatch(request, "POST", "/rules/{ruleId}/approve", cancellationToken, new Dictionary<string, string> { ["ruleId"] = ruleId });
 
+    [Function("DrainOutbox")]
+    public Task<HttpResponseData> DrainOutbox(
+        [HttpTrigger(AuthorizationLevel.Anonymous, "post", Route = "system/outbox/drain")] HttpRequestData request,
+        CancellationToken cancellationToken) =>
+        Dispatch(request, "POST", "/system/outbox/drain", cancellationToken);
+
     [Function("ShareAccount")]
     public Task<HttpResponseData> ShareAccount(
         [HttpTrigger(AuthorizationLevel.Anonymous, "post", Route = "account-shares")] HttpRequestData request,

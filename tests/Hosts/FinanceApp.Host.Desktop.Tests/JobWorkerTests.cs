@@ -13,7 +13,8 @@ public sealed class JobWorkerTests : IDisposable
         var now = new DateTimeOffset(2026, 12, 5, 8, 0, 0, TimeSpan.Zero);
         using var queue = new JobQueue("Data Source=" + _database);
         var poster = new FlakyPoster();
-        var worker = new JobWorker(queue, new EchoParser(), new EchoParser(), poster, new ConsoleTray());
+        var drain = new CountingDrain();
+        var worker = new JobWorker(queue, new EchoParser(), new EchoParser(), poster, drain, new ConsoleTray());
         queue.Enqueue("statement", "statement.json", "batch-1", now);
         queue.Enqueue("statement", "statement.json", "batch-1", now);
 
@@ -23,6 +24,7 @@ public sealed class JobWorkerTests : IDisposable
         Assert.Equal(2, poster.Calls);
         Assert.Equal(0, await worker.PumpAsync(now.AddMinutes(2), CancellationToken.None));
         Assert.Equal(2, poster.Calls);
+        Assert.Equal(3, drain.Calls);
     }
 
     [Fact]
@@ -46,6 +48,17 @@ public sealed class JobWorkerTests : IDisposable
         public Task<string> ParseAsync(string filePath, CancellationToken cancellationToken) => Task.FromResult("{\"accountId\":\"aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa\",\"transactions\":[]}");
 
         public Task<string> ReadAsync(string filePath, CancellationToken cancellationToken) => Task.FromResult("slip");
+    }
+
+    private sealed class CountingDrain : IOutboxDrain
+    {
+        public int Calls { get; private set; }
+
+        public Task DrainAsync(CancellationToken cancellationToken)
+        {
+            Calls++;
+            return Task.CompletedTask;
+        }
     }
 
     private sealed class FlakyPoster : IStatementPoster

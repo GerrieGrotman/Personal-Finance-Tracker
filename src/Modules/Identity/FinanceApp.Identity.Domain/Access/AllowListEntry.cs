@@ -9,6 +9,7 @@ internal static class AccessErrors
     public static readonly Error SubjectRequired = new("Identity.SubjectRequired", "An allow-list entry needs a subject.");
     public static readonly Error RoleUnknown = new("Identity.RoleUnknown", "Role is Owner or Member.");
     public static readonly Error NotAllowed = new("Identity.NotAllowed", "That sign-in is not on the allow-list.");
+    public static readonly Error NotOwner = new("Identity.NotOwner", "Only the owner can drain the outbox.");
 }
 
 internal sealed class AllowListEntry : AggregateRoot<EntryId>

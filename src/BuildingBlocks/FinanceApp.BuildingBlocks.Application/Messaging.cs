@@ -77,6 +77,18 @@ public interface IIntegrationEventOutbox
     Task EnqueueAsync(IIntegrationEvent integrationEvent, CancellationToken cancellationToken);
 }
 
+public interface IOutboxMessageHandler
+{
+    string EventType { get; }
+
+    Task HandleAsync(string payload, CancellationToken cancellationToken);
+}
+
+public interface IModuleOutbox
+{
+    Task<int> DrainAsync(CancellationToken cancellationToken);
+}
+
 public interface ISender
 {
     Task<Result<TResult>> Send<TResult>(ICommand<TResult> command, CancellationToken cancellationToken);

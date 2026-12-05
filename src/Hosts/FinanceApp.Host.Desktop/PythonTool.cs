@@ -47,6 +47,15 @@ public sealed class HttpStatementPoster(HttpClient http) : IStatementPoster
     }
 }
 
+public sealed class HttpOutboxDrain(HttpClient http) : IOutboxDrain
+{
+    public async Task DrainAsync(CancellationToken cancellationToken)
+    {
+        using var response = await http.PostAsync("system/outbox/drain", new StringContent("{}", System.Text.Encoding.UTF8, "application/json"), cancellationToken);
+        response.EnsureSuccessStatusCode();
+    }
+}
+
 public sealed class ConsoleTray : ITray
 {
     public string? Title { get; private set; }

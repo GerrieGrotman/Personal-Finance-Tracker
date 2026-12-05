@@ -7,6 +7,6 @@ var user = Environment.GetEnvironmentVariable("DESKTOP_USER") ?? "11111111-1111-
 using var queue = new JobQueue(database);
 using var http = new HttpClient { BaseAddress = new Uri(api) };
 http.DefaultRequestHeaders.TryAddWithoutValidation("X-User-Id", user);
-var worker = new JobWorker(queue, new PythonTool(script), new PythonTool(script), new HttpStatementPoster(http), new ConsoleTray());
+var worker = new JobWorker(queue, new PythonTool(script), new PythonTool(script), new HttpStatementPoster(http), new HttpOutboxDrain(http), new ConsoleTray());
 var completed = await worker.PumpAsync(DateTimeOffset.UtcNow, CancellationToken.None);
 Console.WriteLine($"Completed {completed} jobs.");

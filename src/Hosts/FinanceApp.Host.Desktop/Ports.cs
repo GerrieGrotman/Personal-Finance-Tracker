@@ -19,3 +19,8 @@ public interface ITray
 {
     void Show(string title);
 }
+
+public interface IOutboxDrain
+{
+    Task DrainAsync(CancellationToken cancellationToken);
+}

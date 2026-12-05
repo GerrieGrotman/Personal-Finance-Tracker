@@ -3,10 +3,12 @@ using FinanceApp.BuildingBlocks.Infrastructure.Endpoints;
 using FinanceApp.Identity.Adapters.Google;
 using FinanceApp.Identity.Adapters.Persistence;
 using FinanceApp.Identity.Adapters.Slices.AddAllowListEntry;
+using FinanceApp.Identity.Adapters.Slices.DrainOutbox;
 using FinanceApp.Identity.Adapters.Slices.GrantCategory;
 using FinanceApp.Identity.Adapters.Slices.SignIn;
 using FinanceApp.Identity.Application.Ports;
 using FinanceApp.Identity.Application.Slices.AddAllowListEntry;
+using FinanceApp.Identity.Application.Slices.DrainOutbox;
 using FinanceApp.Identity.Application.Slices.GrantCategory;
 using FinanceApp.Identity.Application.Slices.SignIn;
 using FluentValidation;
@@ -46,12 +48,15 @@ public static class IdentityModule
         services.AddScoped<ICommandHandler<AddAllowListEntryCommand, AddAllowListEntryResult>, AddAllowListEntryCommandHandler>();
         services.AddScoped<ICommandHandler<GrantCategoryCommand, GrantCategoryResult>, GrantCategoryCommandHandler>();
         services.AddScoped<ICommandHandler<SignInCommand, SignInResult>, SignInCommandHandler>();
+        services.AddScoped<ICommandHandler<DrainOutboxCommand, DrainOutboxResult>, DrainOutboxCommandHandler>();
         services.AddScoped<IValidator<AddAllowListEntryCommand>, AddAllowListEntryValidator>();
         services.AddScoped<IValidator<GrantCategoryCommand>, GrantCategoryValidator>();
         services.AddScoped<IValidator<SignInCommand>, SignInValidator>();
+        services.AddScoped<IValidator<DrainOutboxCommand>, DrainOutboxValidator>();
         services.AddScoped<IEndpoint, AddAllowListEntryEndpoint>();
         services.AddScoped<IEndpoint, GrantCategoryEndpoint>();
         services.AddScoped<IEndpoint, SignInEndpoint>();
+        services.AddScoped<IEndpoint, DrainOutboxEndpoint>();
         services.AddScoped<IAccessScopeProvider, ComposedAccessScopeProvider>();
         return services;
     }

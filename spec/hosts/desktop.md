@@ -12,4 +12,4 @@ Sign-in uses the Google installed-app or loopback flow, the same allow-list as t
 
 At the end of a batch it calls `POST /system/outbox/drain` (R-59), once that endpoint exists.
 
-`Host.Desktop` is the skeleton: a SQLite job queue, a tray port (`ConsoleTray` in this build), and an HTTP poster that sends `X-Idempotency-Key`. A failed post stays queued and is tried again. The same key is not posted twice. `PythonTool` runs `Desktop:PythonScript` (environment `DESKTOP_PYTHON`) for parsing and OCR. That script is not in the repo. The Windows notify icon is the same `ITray` port; this build shows the console tray so CI can run on Linux.
+`Host.Desktop` is the skeleton: a SQLite job queue, a tray port (`ConsoleTray` in this build), and an HTTP poster that sends `X-Idempotency-Key`. A failed post stays queued and is tried again. The same key is not posted twice. At the end of each batch it calls `POST /system/outbox/drain`. `PythonTool` runs `Desktop:PythonScript` (environment `DESKTOP_PYTHON`) for parsing and OCR. That script is not in the repo. The Windows notify icon is the same `ITray` port; this build shows the console tray so CI can run on Linux.

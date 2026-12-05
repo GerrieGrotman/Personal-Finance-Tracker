@@ -18,6 +18,7 @@ using FinanceApp.Categorisation.Application.Slices.DryRunRule;
 using FinanceApp.Categorisation.Application.Slices.ListAreas;
 using FinanceApp.Categorisation.Application.Slices.ListCategories;
 using FinanceApp.Categorisation.Application.Slices.ListPendingRules;
+using FinanceApp.Categorisation.Application.Slices.OnTransactionsRecorded;
 using FinanceApp.Categorisation.Application.Slices.ProposeRule;
 using FinanceApp.Categorisation.Application.Slices.RejectRule;
 using FinanceApp.Categorisation.Contracts;
@@ -56,6 +57,9 @@ public static class CategorisationModule
 
         services.AddScoped<ICatalogue, SqlCatalogue>();
         services.AddScoped<ICatalogueOutbox, SqlCatalogueOutbox>();
+        services.AddScoped<OnTransactionsRecordedHandler>();
+        services.AddScoped<IOutboxMessageHandler, TransactionsRecordedOutboxConsumer>();
+        services.AddScoped<IModuleOutbox, CategorisationOutboxDrainer>();
         services.AddScoped<ICategorisationQueries, SqlCategorisationQueries>();
         services.AddScoped<IClassificationDecidedHandler, NoOpClassificationDecidedHandler>();
         services.AddScoped<ICategorisationApi, RulesCategorisationApi>();

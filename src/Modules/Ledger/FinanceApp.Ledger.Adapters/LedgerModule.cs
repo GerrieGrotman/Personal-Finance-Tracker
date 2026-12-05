@@ -62,6 +62,8 @@ public static class LedgerModule
         services.AddScoped<ILedgerQueries, EfLedgerQueries>();
         services.AddScoped<OnClassificationDecidedHandler>();
         services.AddScoped<IClassificationDecidedHandler, ClassificationDecidedConsumer>();
+        services.AddScoped<IOutboxMessageHandler, ClassificationDecidedOutboxConsumer>();
+        services.AddScoped<IModuleOutbox, LedgerOutboxDrainer>();
         services.AddScoped<IAccountAccessQueries, EfAccountAccessQueries>();
         services.AddScoped<ICommandHandler<AddAccountCommand, AddAccountResult>, AddAccountCommandHandler>();
         services.AddScoped<ICommandHandler<AddCardCommand, AddCardResult>, AddCardCommandHandler>();
