@@ -1,0 +1,39 @@
+{
+  "$schema": "http://json.schemastore.org/template",
+  "author": "Finance app",
+  "classifications": ["Finance", "Slice"],
+  "identity": "FinanceApp.Templates.Slice",
+  "name": "Finance slice",
+  "shortName": "finance-slice",
+  "tags": { "language": "C#", "type": "item" },
+  "sourceName": "SliceToken",
+  "preferNameDirectory": false,
+  "symbols": {
+    "module": {
+      "type": "parameter",
+      "isRequired": true,
+      "replaces": "ModuleToken",
+      "fileRename": "ModuleToken",
+      "description": "Module name, for example Ledger"
+    },
+    "kind": {
+      "type": "parameter",
+      "datatype": "choice",
+      "choices": [
+        { "choice": "command", "description": "Command through an aggregate" },
+        { "choice": "query", "description": "Scoped query projection" },
+        { "choice": "event", "description": "Integration-event consumer" }
+      ],
+      "defaultValue": "command",
+      "description": "command, query or event"
+    },
+    "isCommand": { "type": "computed", "value": "(kind == \"command\")" },
+    "isQuery": { "type": "computed", "value": "(kind == \"query\")" },
+    "isEvent": { "type": "computed", "value": "(kind == \"event\")" }
+  },
+  "sources": [
+    { "source": "./command/", "target": "./", "condition": "(isCommand)" },
+    { "source": "./query/", "target": "./", "condition": "(isQuery)" },
+    { "source": "./event/", "target": "./", "condition": "(isEvent)" }
+  ]
+}

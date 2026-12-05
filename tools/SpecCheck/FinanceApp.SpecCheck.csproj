@@ -1,0 +1,6 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <RootNamespace>FinanceApp.SpecCheck</RootNamespace>
+  </PropertyGroup>
+</Project>

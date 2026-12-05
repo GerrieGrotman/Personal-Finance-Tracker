@@ -1,0 +1,36 @@
+name: ci
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 8.0.x
+      - name: Build
+        run: dotnet build FinanceApp.sln -warnaserror --nologo
+      - name: Architecture tests
+        run: dotnet test tests/FinanceApp.ArchitectureTests --no-build --nologo
+      - name: All tests
+        run: dotnet test FinanceApp.sln --no-build --nologo
+      - name: Spec check
+        run: dotnet run --project tools/SpecCheck --no-build --nologo
+      - name: finance-slice template
+        run: |
+          dotnet new install templates/finance-slice --force
+          rm -rf /tmp/slice-command /tmp/slice-query
+          dotnet new finance-slice --module Ledger --name CloseAccount --kind command --output /tmp/slice-command
+          test -f /tmp/slice-command/src/Modules/Ledger/FinanceApp.Ledger.Application/Slices/CloseAccount/CloseAccountCommand.cs
+          test -f /tmp/slice-command/src/Modules/Ledger/FinanceApp.Ledger.Application/Slices/CloseAccount/CloseAccountValidator.cs
+          test -f /tmp/slice-command/src/Modules/Ledger/FinanceApp.Ledger.Application/Slices/CloseAccount/CloseAccountCommandHandler.cs
+          test -f /tmp/slice-command/src/Modules/Ledger/FinanceApp.Ledger.Adapters/Slices/CloseAccount/CloseAccountEndpoint.cs
+          test -f /tmp/slice-command/tests/Modules/Ledger/Application.Tests/Slices/CloseAccount/CloseAccountTests.cs
+          dotnet new finance-slice --module Ledger --name ListCards --kind query --output /tmp/slice-query
+          test -f /tmp/slice-query/src/Modules/Ledger/FinanceApp.Ledger.Adapters/Slices/ListCards/ListCardsQueryHandler.cs
+          test ! -f /tmp/slice-query/src/Modules/Ledger/FinanceApp.Ledger.Application/Slices/ListCards/ListCardsCommand.cs

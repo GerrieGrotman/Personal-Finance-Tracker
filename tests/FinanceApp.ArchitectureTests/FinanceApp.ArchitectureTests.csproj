@@ -1,0 +1,41 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <IsPackable>false</IsPackable>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="Microsoft.NET.Test.Sdk" />
+    <PackageReference Include="xunit" />
+    <PackageReference Include="xunit.runner.visualstudio">
+      <PrivateAssets>all</PrivateAssets>
+      <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
+    </PackageReference>
+    <PackageReference Include="NetArchTest.Rules" />
+    <PackageReference Include="Microsoft.Azure.Functions.Worker.Extensions.Timer" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\FinanceApp.ArchitectureTests.Canaries\FinanceApp.ArchitectureTests.Canaries.csproj" />
+    <ProjectReference Include="..\..\src\Hosts\FinanceApp.Host.Api\FinanceApp.Host.Api.csproj" />
+    <ProjectReference Include="..\..\src\Modules\Ledger\FinanceApp.Ledger.Contracts\FinanceApp.Ledger.Contracts.csproj" />
+    <ProjectReference Include="..\..\src\Modules\Ledger\FinanceApp.Ledger.Domain\FinanceApp.Ledger.Domain.csproj" />
+    <ProjectReference Include="..\..\src\Modules\Ledger\FinanceApp.Ledger.Application\FinanceApp.Ledger.Application.csproj" />
+    <ProjectReference Include="..\..\src\Modules\Ledger\FinanceApp.Ledger.Adapters\FinanceApp.Ledger.Adapters.csproj" />
+    <ProjectReference Include="..\..\src\Modules\Categorisation\FinanceApp.Categorisation.Contracts\FinanceApp.Categorisation.Contracts.csproj" />
+    <ProjectReference Include="..\..\src\Modules\Categorisation\FinanceApp.Categorisation.Domain\FinanceApp.Categorisation.Domain.csproj" />
+    <ProjectReference Include="..\..\src\Modules\Categorisation\FinanceApp.Categorisation.Application\FinanceApp.Categorisation.Application.csproj" />
+    <ProjectReference Include="..\..\src\Modules\Categorisation\FinanceApp.Categorisation.Adapters\FinanceApp.Categorisation.Adapters.csproj" />
+    <ProjectReference Include="..\..\src\Modules\Identity\FinanceApp.Identity.Contracts\FinanceApp.Identity.Contracts.csproj" />
+    <ProjectReference Include="..\..\src\Modules\Identity\FinanceApp.Identity.Domain\FinanceApp.Identity.Domain.csproj" />
+    <ProjectReference Include="..\..\src\Modules\Identity\FinanceApp.Identity.Application\FinanceApp.Identity.Application.csproj" />
+    <ProjectReference Include="..\..\src\Modules\Identity\FinanceApp.Identity.Adapters\FinanceApp.Identity.Adapters.csproj" />
+    <ProjectReference Include="..\..\src\Modules\Reporting\FinanceApp.Reporting.Contracts\FinanceApp.Reporting.Contracts.csproj" />
+    <ProjectReference Include="..\..\src\Modules\Reporting\FinanceApp.Reporting.Domain\FinanceApp.Reporting.Domain.csproj" />
+    <ProjectReference Include="..\..\src\Modules\Reporting\FinanceApp.Reporting.Application\FinanceApp.Reporting.Application.csproj" />
+    <ProjectReference Include="..\..\src\Modules\Reporting\FinanceApp.Reporting.Adapters\FinanceApp.Reporting.Adapters.csproj" />
+    <ProjectReference Include="..\..\src\Modules\Documents\FinanceApp.Documents.Contracts\FinanceApp.Documents.Contracts.csproj" />
+    <ProjectReference Include="..\..\src\Modules\Documents\FinanceApp.Documents.Domain\FinanceApp.Documents.Domain.csproj" />
+    <ProjectReference Include="..\..\src\Modules\Documents\FinanceApp.Documents.Application\FinanceApp.Documents.Application.csproj" />
+    <ProjectReference Include="..\..\src\Modules\Documents\FinanceApp.Documents.Adapters\FinanceApp.Documents.Adapters.csproj" />
+    <ProjectReference Include="..\..\src\BuildingBlocks\FinanceApp.BuildingBlocks.Application\FinanceApp.BuildingBlocks.Application.csproj" />
+    <ProjectReference Include="..\..\src\BuildingBlocks\FinanceApp.BuildingBlocks.Infrastructure\FinanceApp.BuildingBlocks.Infrastructure.csproj" />
+  </ItemGroup>
+</Project>

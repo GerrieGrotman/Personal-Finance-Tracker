@@ -48,6 +48,9 @@ The walking skeleton is on `main`. Where the code differs from the target in thi
 - **Hosts.** `Host.Api` (isolated Azure Functions) and `Host.Web` (Blazor WASM) exist. `Host.Desktop` and `Host.Android` do not; they arrive with those phases. Google sign-in is a stub (`Auth:Mode=Stub`, `X-User-Id`). No secrets are stored.
 - **ADR-0012 is accepted and still open.** The decision is to spike catch-all routing and file upload before relying on it. Phase 0 does not run that spike. `Host.Api` maps the two account routes with explicit HTTP triggers and dispatches to `IEndpoint`. `ISender` is injected into the endpoint so the host does not reference `BuildingBlocks.Application`.
 - **ADRs** are files in `spec/adr/` and the same files in `docs/adr/`. SpecCheck fails if the two copies differ.
+- **SDK analysers.** `Directory.Build.props` sets `AnalysisMode` to `None`. The latest CA rules (for example CA1822) fail the build on the shapes in this file. Nullable, the banned-API analyser and the Tier 1 tests are the gates. Turn CA rules back on when they are tuned, not before.
+- **AT-19** matches `Account` inside names such as `ListAccounts` and `accountColumn`. A trailing word boundary would miss those.
+- **Slice template post-action.** `dotnet new finance-slice` does not run SpecCheck itself. A script post-action asks for confirmation and then runs in the output folder, which blocks CI. After scaffolding, run `dotnet run --project tools/SpecCheck -- --fix-index` from the repo root.
 - **Not in this run:** the `finance-module` template, `tools/OutboxAdmin`, PublicAPI analyser files, a generated OpenAPI pipeline (the checked-in `spec/api/openapi.json` is hand-written for the two account routes), and Azure deployment.
 
 ---

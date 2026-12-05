@@ -1,0 +1,10 @@
+# Owner review for the rules the build is not allowed to weaken.
+/ARCHITECTURE.md @GerrieGrotman
+/AGENTS.md @GerrieGrotman
+/.cursor/rules/ @GerrieGrotman
+/tests/FinanceApp.ArchitectureTests/ @GerrieGrotman
+/spec/security/ @GerrieGrotman
+/spec/golden-examples.md @GerrieGrotman
+/Directory.Build.props @GerrieGrotman
+/.editorconfig @GerrieGrotman
+/BannedSymbols.Domain.txt @GerrieGrotman
