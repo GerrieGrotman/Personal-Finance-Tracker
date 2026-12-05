@@ -22,4 +22,4 @@ None. Reporting does not publish integration events.
 
 ## Slices
 
-No slices in phase 0. Report shapes are in spec/reports. This module is a shell (ARCHITECTURE.md section 0.4).
+`ExportTransactions` builds an xlsx with ClosedXML from Ledger's query API. Unknown times are blank cells. Totals-only shares are excluded.

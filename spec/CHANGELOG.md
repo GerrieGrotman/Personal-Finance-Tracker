@@ -13,3 +13,4 @@
 - ADR-0012 spike: an 8 MB image and a two-page PDF stream under a 20 MB cap. Multipart is rejected by the API. File bytes go to Drive. Not deployed to Consumption.
 - Ledger phase 1 slices: cards, idempotent statement import, scoped transaction list, account sharing.
 - Categorisation: categories, areas, rules, the pending-rule queue, and applying approved rules when transactions are recorded.
+- Reporting: `ExportTransactions` writes an xlsx for a period. Scoped. Unknown time is blank.

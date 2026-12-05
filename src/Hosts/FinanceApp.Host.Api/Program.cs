@@ -1,6 +1,7 @@
 using FinanceApp.BuildingBlocks.Infrastructure;
 using FinanceApp.Categorisation.Adapters;
 using FinanceApp.Ledger.Adapters;
+using FinanceApp.Reporting.Adapters;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
@@ -12,6 +13,7 @@ var host = new HostBuilder()
         services.AddFinanceInfrastructure();
         services.AddCategorisationModule(context.Configuration);
         services.AddLedgerModule(context.Configuration);
+        services.AddReportingModule(context.Configuration);
     })
     .Build();
 

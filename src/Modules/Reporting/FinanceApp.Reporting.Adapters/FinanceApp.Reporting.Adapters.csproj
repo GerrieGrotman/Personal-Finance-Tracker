@@ -3,13 +3,18 @@
     <ProjectReference Include="../FinanceApp.Reporting.Application/FinanceApp.Reporting.Application.csproj" />
     <ProjectReference Include="../FinanceApp.Reporting.Domain/FinanceApp.Reporting.Domain.csproj" />
     <ProjectReference Include="../FinanceApp.Reporting.Contracts/FinanceApp.Reporting.Contracts.csproj" />
+    <ProjectReference Include="../../Ledger/FinanceApp.Ledger.Contracts/FinanceApp.Ledger.Contracts.csproj" />
     <ProjectReference Include="../../../BuildingBlocks/FinanceApp.BuildingBlocks.Application/FinanceApp.BuildingBlocks.Application.csproj" />
     <ProjectReference Include="../../../BuildingBlocks/FinanceApp.BuildingBlocks.Domain/FinanceApp.BuildingBlocks.Domain.csproj" />
     <ProjectReference Include="../../../BuildingBlocks/FinanceApp.BuildingBlocks.Contracts/FinanceApp.BuildingBlocks.Contracts.csproj" />
     <ProjectReference Include="../../../BuildingBlocks/FinanceApp.BuildingBlocks.Infrastructure/FinanceApp.BuildingBlocks.Infrastructure.csproj" />
   </ItemGroup>
   <ItemGroup>
+    <PackageReference Include="ClosedXML" />
     <PackageReference Include="Microsoft.Extensions.Configuration.Abstractions" />
     <PackageReference Include="Microsoft.Extensions.DependencyInjection.Abstractions" />
+  </ItemGroup>
+  <ItemGroup>
+    <InternalsVisibleTo Include="FinanceApp.Reporting.Adapters.IntegrationTests" />
   </ItemGroup>
 </Project>

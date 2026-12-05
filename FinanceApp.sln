@@ -113,6 +113,10 @@ Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "FinanceApp.Categorisation.A
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "FinanceApp.Categorisation.Adapters.IntegrationTests", "tests\Modules\Categorisation\Adapters.IntegrationTests\FinanceApp.Categorisation.Adapters.IntegrationTests.csproj", "{2E01FF6E-8E2F-4F22-B9AD-6139CD7D7BD5}"
 EndProject
+Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "Reporting", "Reporting", "{154B0AFB-A68A-427E-A0D3-EE570F791C1F}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "FinanceApp.Reporting.Adapters.IntegrationTests", "tests\Modules\Reporting\Adapters.IntegrationTests\FinanceApp.Reporting.Adapters.IntegrationTests.csproj", "{5E300534-BFD5-4134-B690-3F0A271BD428}"
+EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
 		Debug|Any CPU = Debug|Any CPU
@@ -274,6 +278,10 @@ Global
 		{2E01FF6E-8E2F-4F22-B9AD-6139CD7D7BD5}.Debug|Any CPU.Build.0 = Debug|Any CPU
 		{2E01FF6E-8E2F-4F22-B9AD-6139CD7D7BD5}.Release|Any CPU.ActiveCfg = Release|Any CPU
 		{2E01FF6E-8E2F-4F22-B9AD-6139CD7D7BD5}.Release|Any CPU.Build.0 = Release|Any CPU
+		{5E300534-BFD5-4134-B690-3F0A271BD428}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{5E300534-BFD5-4134-B690-3F0A271BD428}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{5E300534-BFD5-4134-B690-3F0A271BD428}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{5E300534-BFD5-4134-B690-3F0A271BD428}.Release|Any CPU.Build.0 = Release|Any CPU
 	EndGlobalSection
 	GlobalSection(NestedProjects) = preSolution
 		{02A8D147-AE23-4882-9A55-AD4F8CB3E14A} = {80DB6CA0-B068-422F-BF97-F854CCEC67F4}
@@ -328,5 +336,7 @@ Global
 		{6BC91331-4850-454E-8C7C-1D5630B07FAE} = {7E6CCDD7-2831-4FF0-9A01-F1B303921E71}
 		{B068FE58-3BC6-40CD-A839-738497A49479} = {6BC91331-4850-454E-8C7C-1D5630B07FAE}
 		{2E01FF6E-8E2F-4F22-B9AD-6139CD7D7BD5} = {6BC91331-4850-454E-8C7C-1D5630B07FAE}
+		{154B0AFB-A68A-427E-A0D3-EE570F791C1F} = {7E6CCDD7-2831-4FF0-9A01-F1B303921E71}
+		{5E300534-BFD5-4134-B690-3F0A271BD428} = {154B0AFB-A68A-427E-A0D3-EE570F791C1F}
 	EndGlobalSection
 EndGlobal
