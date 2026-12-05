@@ -16,6 +16,12 @@
     {
         <p><a href="@Href" download="@file.FileName">Download @file.FileName</a></p>
     }
+    <h2>Presets</h2>
+    <form @onsubmit:preventDefault="true" class="filters">
+        <label>Tax year <input @bind="taxYear" type="number" /></label>
+        <button type="button" @onclick='() => PresetAsync("cgt")'>CGT proof</button>
+        <button type="button" @onclick='() => PresetAsync("tax-year")'>Tax year Mar–Feb</button>
+    </form>
     @if (!string.IsNullOrEmpty(message))
     {
         <p class="message" role="status">@message</p>
@@ -26,6 +32,7 @@
     private DateTime from = new(2026, 3, 1);
     private DateTime to = new(2027, 2, 28);
     private string text = "";
+    private int taxYear = 2027;
     private ExportDto? file;
     private string? message;
     private bool busy;
@@ -46,6 +53,25 @@
                 DateOnly.FromDateTime(to),
                 string.IsNullOrWhiteSpace(text) ? null : text.Trim(),
                 CancellationToken.None);
+        }
+        catch (Exception ex)
+        {
+            message = ex is FinanceApiException api ? api.Body : ex.Message;
+        }
+        finally
+        {
+            busy = false;
+        }
+    }
+
+    private async Task PresetAsync(string preset)
+    {
+        busy = true;
+        message = null;
+        file = null;
+        try
+        {
+            file = await Api.PresetAsync(preset, taxYear, CancellationToken.None);
         }
         catch (Exception ex)
         {

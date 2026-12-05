@@ -21,6 +21,28 @@ public sealed record SignInDto(string Subject, string Role, IReadOnlyList<Guid> 
 
 public sealed record ExportDto(string FileName, string ContentBase64);
 
+public sealed record SpendingReportDto(IReadOnlyList<string> Months, IReadOnlyList<SpendingLineDto> Lines, decimal GrandTotal, IReadOnlyList<SpendingDetailDto> Details, string? WorkbookBase64);
+
+public sealed record SpendingLineDto(string Key, string Label, string AccountName, IReadOnlyList<decimal> Amounts, decimal Total);
+
+public sealed record SpendingDetailDto(DateOnly Date, string Description, decimal Amount, string AccountName);
+
+public sealed record InterestReportDto(decimal Net, decimal MonthlyAverage, string Headline, IReadOnlyList<string> AccountNames, IReadOnlyList<InterestMonthDto> Rows, IReadOnlyList<string> Insights, IReadOnlyList<InterestDetailDto> Details, string? WorkbookBase64);
+
+public sealed record InterestMonthDto(string Month, IReadOnlyList<InterestCellDto> Cells, string Total);
+
+public sealed record InterestCellDto(string Text, decimal? Amount, decimal? Charged, decimal? Rebate, decimal? Received, decimal? Fees);
+
+public sealed record InterestDetailDto(DateOnly Date, string Description, decimal Amount, string Kind);
+
+public sealed record NetBalanceReportDto(decimal Household, IReadOnlyList<OwnerTotalDto> Owners, IReadOnlyList<AccountTotalDto> Accounts, IReadOnlyList<MonthTotalDto> Trend, string? WorkbookBase64);
+
+public sealed record OwnerTotalDto(Guid OwnerId, decimal Balance);
+
+public sealed record AccountTotalDto(string Name, Guid OwnerId, decimal Balance, DateOnly AsOf);
+
+public sealed record MonthTotalDto(string Month, decimal Balance);
+
 public sealed class FinanceApiClient(HttpClient http)
 {
     private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web);
@@ -85,7 +107,10 @@ public sealed class FinanceApiClient(HttpClient http)
         GetAsync<List<CategoryItemDto>>("categories", cancellationToken);
 
     public Task AddCategoryAsync(string name, CancellationToken cancellationToken) =>
-        PostAsync("categories", new { name }, cancellationToken);
+        AddCategoryAsync(name, null, cancellationToken);
+
+    public Task AddCategoryAsync(string name, string? bucket, CancellationToken cancellationToken) =>
+        PostAsync("categories", new { name, bucket }, cancellationToken);
 
     public Task ProposeRuleAsync(string token, Guid categoryId, int priority, string source, CancellationToken cancellationToken) =>
         PostAsync("rules", new { token, categoryId, priority, source }, cancellationToken);
@@ -110,6 +135,44 @@ public sealed class FinanceApiClient(HttpClient http)
 
     public Task<ExportDto> ExportTransactionsAsync(DateOnly from, DateOnly to, string? text, CancellationToken cancellationToken) =>
         PostReadAsync<ExportDto>("exports/transactions", new { from, to, text }, cancellationToken);
+
+    public Task<SpendingReportDto> SpendingAsync(DateOnly from, DateOnly to, bool includeFarm, string? cardKey, string? month, bool export, CancellationToken cancellationToken)
+    {
+        var path = $"reports/spending?from={from:yyyy-MM-dd}&to={to:yyyy-MM-dd}&includeFarm={includeFarm.ToString().ToLowerInvariant()}&export={export.ToString().ToLowerInvariant()}";
+        if (!string.IsNullOrWhiteSpace(cardKey))
+        {
+            path += "&cardKey=" + Uri.EscapeDataString(cardKey);
+        }
+
+        if (!string.IsNullOrWhiteSpace(month))
+        {
+            path += "&month=" + Uri.EscapeDataString(month);
+        }
+
+        return GetAsync<SpendingReportDto>(path, cancellationToken);
+    }
+
+    public Task<InterestReportDto> InterestAsync(DateOnly from, DateOnly to, Guid? accountId, string? month, bool includeFees, bool expanded, bool export, CancellationToken cancellationToken)
+    {
+        var path = $"reports/interest?from={from:yyyy-MM-dd}&to={to:yyyy-MM-dd}&includeFees={includeFees.ToString().ToLowerInvariant()}&expanded={expanded.ToString().ToLowerInvariant()}&export={export.ToString().ToLowerInvariant()}";
+        if (accountId is Guid id)
+        {
+            path += "&accountId=" + id;
+        }
+
+        if (!string.IsNullOrWhiteSpace(month))
+        {
+            path += "&month=" + Uri.EscapeDataString(month);
+        }
+
+        return GetAsync<InterestReportDto>(path, cancellationToken);
+    }
+
+    public Task<NetBalanceReportDto> NetBalanceAsync(DateOnly from, DateOnly to, bool export, CancellationToken cancellationToken) =>
+        GetAsync<NetBalanceReportDto>($"reports/net-balance?from={from:yyyy-MM-dd}&to={to:yyyy-MM-dd}&export={export.ToString().ToLowerInvariant()}", cancellationToken);
+
+    public Task<ExportDto> PresetAsync(string preset, int taxYear, CancellationToken cancellationToken) =>
+        GetAsync<ExportDto>($"reports/presets/{preset}?taxYear={taxYear}", cancellationToken);
 
     private async Task<T> GetAsync<T>(string path, CancellationToken cancellationToken) where T : class
     {

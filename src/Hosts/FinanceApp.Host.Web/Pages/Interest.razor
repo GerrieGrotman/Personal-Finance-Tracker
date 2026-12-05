@@ -1,0 +1,93 @@
+@page "/interest"
+@inject FinanceApiClient Api
+
+<PageTitle>Interest paid</PageTitle>
+
+<section class="panel">
+    <h2>Interest paid</h2>
+    <form @onsubmit="LoadAsync" @onsubmit:preventDefault="true" class="filters">
+        <label>From <input @bind="from" type="date" /></label>
+        <label>To <input @bind="to" type="date" /></label>
+        <label>Fees <input type="checkbox" @bind="includeFees" /></label>
+        <label>Detail <input type="checkbox" @bind="expanded" /></label>
+        <button type="submit" class="primary" disabled="@busy">Show</button>
+    </form>
+    @if (report is not null)
+    {
+        <p>@report.Headline Monthly average @report.MonthlyAverage.ToString("0.00").</p>
+        <table>
+            <thead>
+                <tr>
+                    <th>Month</th>
+                    @foreach (var name in report.AccountNames)
+                    {
+                        <th>@name</th>
+                    }
+                    <th>Total</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var row in report.Rows)
+                {
+                    <tr>
+                        <td>@row.Month</td>
+                        @for (var index = 0; index < row.Cells.Count; index++)
+                        {
+                            var cell = row.Cells[index];
+                            <td class="num">@cell.Text @Detail(cell)</td>
+                        }
+                        <td>@row.Total</td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+        <ul>
+            @foreach (var line in report.Insights)
+            {
+                <li>@line</li>
+            }
+        </ul>
+        @if (report.WorkbookBase64 is not null)
+        {
+            <p><a href="@("data:application/vnd.openxmlformats-officedocument.spreadsheetml.sheet;base64," + report.WorkbookBase64)" download="interest-paid.xlsx">Download interest-paid.xlsx</a></p>
+        }
+    }
+    @if (!string.IsNullOrEmpty(message))
+    {
+        <p class="message" role="status">@message</p>
+    }
+</section>
+
+@code {
+    private DateTime from = new(2026, 3, 1);
+    private DateTime to = new(2027, 2, 28);
+    private bool includeFees;
+    private bool expanded;
+    private InterestReportDto? report;
+    private string? message;
+    private bool busy;
+
+    protected override async Task OnInitializedAsync() => await LoadAsync();
+
+    private string Detail(InterestCellDto cell) => expanded && cell.Amount is not null
+        ? $" (charged {cell.Charged:0.00}, rebate {cell.Rebate:0.00}, received {cell.Received:0.00})"
+        : "";
+
+    private async Task LoadAsync()
+    {
+        busy = true;
+        message = null;
+        try
+        {
+            report = await Api.InterestAsync(DateOnly.FromDateTime(from), DateOnly.FromDateTime(to), null, null, includeFees, expanded, true, CancellationToken.None);
+        }
+        catch (Exception ex)
+        {
+            message = ex is FinanceApiException api ? api.Body : ex.Message;
+        }
+        finally
+        {
+            busy = false;
+        }
+    }
+}

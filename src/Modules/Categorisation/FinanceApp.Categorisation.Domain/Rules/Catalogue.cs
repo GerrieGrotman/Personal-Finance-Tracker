@@ -10,6 +10,7 @@ internal static class CatalogueErrors
     public static readonly Error NameRequired = new("Categorisation.NameRequired", "A name is required.");
     public static readonly Error TokenRequired = new("Categorisation.Rule.TokenRequired", "A rule needs a token.");
     public static readonly Error NotPending = new("Categorisation.Rule.NotPending", "Only a learned or suggested rule can be approved.");
+    public static readonly Error BucketUnknown = new("Categorisation.BucketUnknown", "Bucket is farm, tax, employee-ra, capital-gain, or blank.");
 }
 
 internal enum RuleSource
@@ -23,18 +24,30 @@ internal enum RuleSource
 
 internal sealed class Category : AggregateRoot<CategoryId>
 {
-    private Category(CategoryId id, string name) : base(id) => Name = name;
+    private Category(CategoryId id, string name, string bucket) : base(id)
+    {
+        Name = name;
+        Bucket = bucket;
+    }
 
     public string Name { get; }
 
-    public static Result<Category> Create(CategoryId id, string name)
+    public string Bucket { get; }
+
+    public static Result<Category> Create(CategoryId id, string name, string? bucket = null)
     {
         if (string.IsNullOrWhiteSpace(name))
         {
             return CatalogueErrors.NameRequired;
         }
 
-        return new Category(id, name.Trim());
+        var normalised = (bucket ?? "").Trim().ToLowerInvariant();
+        if (normalised is not ("" or "farm" or "tax" or "employee-ra" or "capital-gain"))
+        {
+            return CatalogueErrors.BucketUnknown;
+        }
+
+        return new Category(id, name.Trim(), normalised);
     }
 }
 

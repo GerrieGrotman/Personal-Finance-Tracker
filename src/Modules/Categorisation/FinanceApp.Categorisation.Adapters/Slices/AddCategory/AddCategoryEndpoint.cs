@@ -13,11 +13,11 @@ internal sealed class AddCategoryEndpoint(ISender sender) : IEndpoint
     public async Task<EndpointResult> Handle(EndpointRequest request, CancellationToken cancellationToken)
     {
         var body = JsonSerializer.Deserialize<NameBody>(request.Body ?? "", new JsonSerializerOptions(JsonSerializerDefaults.Web));
-        var result = await sender.Send(new AddCategoryCommand(body?.Name ?? ""), cancellationToken);
+        var result = await sender.Send(new AddCategoryCommand(body?.Name ?? "", body?.Bucket), cancellationToken);
         return result.IsSuccess
             ? EndpointResult.Created(new { categoryId = result.Value.CategoryId })
             : EndpointResult.BadRequest(new { code = result.Error.Code, message = result.Error.Message });
     }
 
-    private sealed record NameBody(string Name);
+    private sealed record NameBody(string Name, string? Bucket);
 }

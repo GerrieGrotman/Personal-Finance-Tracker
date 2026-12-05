@@ -1,0 +1,98 @@
+@page "/spending"
+@inject FinanceApiClient Api
+
+<PageTitle>Spending by card</PageTitle>
+
+<section class="panel">
+    <h2>Spending by card</h2>
+    <form @onsubmit="LoadAsync" @onsubmit:preventDefault="true" class="filters">
+        <label>From <input @bind="from" type="date" /></label>
+        <label>To <input @bind="to" type="date" /></label>
+        <label>Farm <input type="checkbox" @bind="includeFarm" /></label>
+        <button type="submit" class="primary" disabled="@busy">Show</button>
+    </form>
+    @if (report is not null)
+    {
+        <p>Total @report.GrandTotal.ToString("0.00")</p>
+        <table>
+            <thead>
+                <tr>
+                    <th>Card</th><th>Account</th>
+                    @foreach (var month in report.Months)
+                    {
+                        <th>@month</th>
+                    }
+                    <th>Total</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var line in report.Lines)
+                {
+                    <tr>
+                        <td>@line.Label</td>
+                        <td>@line.AccountName</td>
+                        @for (var index = 0; index < line.Amounts.Count; index++)
+                        {
+                            var key = line.Key;
+                            var month = report.Months[index];
+                            var amount = line.Amounts[index];
+                            <td class="num"><button type="button" @onclick="() => DrillAsync(key, month)">@amount.ToString("0.00")</button></td>
+                        }
+                        <td class="num">@line.Total.ToString("0.00")</td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+        @if (report.WorkbookBase64 is not null)
+        {
+            <p><a href="@("data:application/vnd.openxmlformats-officedocument.spreadsheetml.sheet;base64," + report.WorkbookBase64)" download="spending-by-card.xlsx">Download spending-by-card.xlsx</a></p>
+        }
+    }
+    @if (report?.Details.Count > 0)
+    {
+        <h2>Cell</h2>
+        <ul>
+            @foreach (var detail in report.Details)
+            {
+                <li>@detail.Date.ToString("yyyy-MM-dd") @detail.Description @detail.Amount.ToString("0.00")</li>
+            }
+        </ul>
+    }
+    @if (!string.IsNullOrEmpty(message))
+    {
+        <p class="message" role="status">@message</p>
+    }
+</section>
+
+@code {
+    private DateTime from = new(2026, 3, 1);
+    private DateTime to = new(2027, 2, 28);
+    private bool includeFarm = true;
+    private SpendingReportDto? report;
+    private string? message;
+    private bool busy;
+
+    protected override async Task OnInitializedAsync() => await LoadAsync();
+
+    private Task LoadAsync() => LoadAsync(null, null);
+
+    private async Task DrillAsync(string key, string month) => await LoadAsync(key, month);
+
+    private async Task LoadAsync(string? cardKey, string? month)
+    {
+        busy = true;
+        message = null;
+        try
+        {
+            report = await Api.SpendingAsync(DateOnly.FromDateTime(from), DateOnly.FromDateTime(to), includeFarm, cardKey, month, true, CancellationToken.None);
+        }
+        catch (Exception ex)
+        {
+            message = ex is FinanceApiException api ? api.Body : ex.Message;
+        }
+        finally
+        {
+            busy = false;
+        }
+    }
+}

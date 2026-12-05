@@ -1,0 +1,73 @@
+using System.Net;
+using System.Text.Json;
+using FinanceApp.BuildingBlocks.Infrastructure;
+using FinanceApp.BuildingBlocks.Infrastructure.Endpoints;
+using Microsoft.Azure.Functions.Worker;
+using Microsoft.Azure.Functions.Worker.Http;
+
+namespace FinanceApp.Host.Api;
+
+public sealed class ReportsApi(IEnumerable<IEndpoint> endpoints, IRequestUserSource users, ICorrelationContext correlation)
+{
+    [Function("GetSpendingByCardMonth")]
+    public Task<HttpResponseData> Spending(
+        [HttpTrigger(AuthorizationLevel.Anonymous, "get", Route = "reports/spending")] HttpRequestData request,
+        CancellationToken cancellationToken) =>
+        Dispatch(request, "GET", "/reports/spending", cancellationToken);
+
+    [Function("GetInterestByAccountMonth")]
+    public Task<HttpResponseData> Interest(
+        [HttpTrigger(AuthorizationLevel.Anonymous, "get", Route = "reports/interest")] HttpRequestData request,
+        CancellationToken cancellationToken) =>
+        Dispatch(request, "GET", "/reports/interest", cancellationToken);
+
+    [Function("GetNetBalance")]
+    public Task<HttpResponseData> NetBalance(
+        [HttpTrigger(AuthorizationLevel.Anonymous, "get", Route = "reports/net-balance")] HttpRequestData request,
+        CancellationToken cancellationToken) =>
+        Dispatch(request, "GET", "/reports/net-balance", cancellationToken);
+
+    [Function("ExportPreset")]
+    public Task<HttpResponseData> Preset(
+        [HttpTrigger(AuthorizationLevel.Anonymous, "get", Route = "reports/presets/{preset}")] HttpRequestData request,
+        string preset,
+        CancellationToken cancellationToken) =>
+        Dispatch(request, "GET", "/reports/presets/{preset}", cancellationToken, new Dictionary<string, string> { ["preset"] = preset });
+
+    private async Task<HttpResponseData> Dispatch(
+        HttpRequestData request,
+        string method,
+        string template,
+        CancellationToken cancellationToken,
+        IReadOnlyDictionary<string, string>? route = null)
+    {
+        if (!request.Headers.TryGetValues("X-User-Id", out var values) || !Guid.TryParse(values.FirstOrDefault(), out var userId) || userId == Guid.Empty)
+        {
+            var missing = request.CreateResponse(HttpStatusCode.Unauthorized);
+            return missing;
+        }
+
+        var appOwner = request.Headers.TryGetValues("X-App-Owner", out var ownerValues)
+            && string.Equals(ownerValues.FirstOrDefault(), "true", StringComparison.OrdinalIgnoreCase);
+        users.Set(userId, appOwner);
+        correlation.Set(Guid.NewGuid());
+        var endpoint = endpoints.Single(candidate => candidate.Route.Method == method && candidate.Route.Template == template);
+        var query = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+        var rawQuery = request.Url.Query.TrimStart('?');
+        if (rawQuery.Length > 0)
+        {
+            foreach (var pair in rawQuery.Split('&', StringSplitOptions.RemoveEmptyEntries))
+            {
+                var parts = pair.Split('=', 2);
+                query[Uri.UnescapeDataString(parts[0])] = parts.Length == 2 ? Uri.UnescapeDataString(parts[1]) : "";
+            }
+        }
+
+        var result = await endpoint.Handle(new EndpointRequest { Body = "", Query = query, Route = route ?? new Dictionary<string, string>() }, cancellationToken);
+        var response = request.CreateResponse((HttpStatusCode)result.Status);
+        response.Headers.Add("Content-Type", "application/json");
+        response.Headers.Add("Access-Control-Allow-Origin", "*");
+        await response.WriteStringAsync(JsonSerializer.Serialize(result.Body, new JsonSerializerOptions(JsonSerializerDefaults.Web)), cancellationToken);
+        return response;
+    }
+}

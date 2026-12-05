@@ -9,14 +9,14 @@ internal sealed class SqlCatalogue(CategorisationDbContext db) : ICatalogue
 {
     public Task AddCategoryAsync(Category category, CancellationToken cancellationToken)
     {
-        db.Categories.Add(new CategoryRow { Id = category.Id.Value, Name = category.Name });
+        db.Categories.Add(new CategoryRow { Id = category.Id.Value, Name = category.Name, Bucket = category.Bucket });
         return Task.CompletedTask;
     }
 
-    public async Task<IReadOnlyList<(Guid Id, string Name)>> ListCategoriesAsync(CancellationToken cancellationToken)
+    public async Task<IReadOnlyList<(Guid Id, string Name, string Bucket)>> ListCategoriesAsync(CancellationToken cancellationToken)
     {
         var rows = await db.Categories.AsNoTracking().OrderBy(row => row.Name).ToListAsync(cancellationToken);
-        return rows.Select(row => (row.Id, row.Name)).ToArray();
+        return rows.Select(row => (row.Id, row.Name, row.Bucket)).ToArray();
     }
 
     public Task AddAreaAsync(Area area, CancellationToken cancellationToken)

@@ -9,6 +9,15 @@
     <h2>Category</h2>
     <form @onsubmit="AddCategoryAsync" @onsubmit:preventDefault="true" class="filters">
         <label>Name <input @bind="categoryName" required placeholder="Groceries" /></label>
+        <label>Bucket
+            <select @bind="bucket">
+                <option value="">spending</option>
+                <option value="farm">farm</option>
+                <option value="tax">tax</option>
+                <option value="employee-ra">employee-ra</option>
+                <option value="capital-gain">capital-gain</option>
+            </select>
+        </label>
         <button type="submit" class="primary" disabled="@busy">Add category</button>
     </form>
     @if (categories.Count == 0)
@@ -120,6 +129,7 @@
     private List<CategoryItemDto> categories = [];
     private List<PendingRuleDto> pending = [];
     private string categoryName = "";
+    private string bucket = "";
     private string token = "";
     private string categoryId = "";
     private int priority = 10;
@@ -187,7 +197,7 @@
         message = null;
         try
         {
-            await Api.AddCategoryAsync(categoryName.Trim(), CancellationToken.None);
+            await Api.AddCategoryAsync(categoryName.Trim(), string.IsNullOrWhiteSpace(bucket) ? null : bucket, CancellationToken.None);
             categoryName = "";
             await LoadAsync();
         }

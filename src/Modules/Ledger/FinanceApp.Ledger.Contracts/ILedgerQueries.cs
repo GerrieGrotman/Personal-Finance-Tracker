@@ -11,7 +11,48 @@ public interface ILedgerQueries
         DateOnly to,
         string? text,
         CancellationToken cancellationToken);
+
+    Task<IReadOnlyList<ReportTransactionRow>> ReportTransactionsAsync(
+        Guid userId,
+        IReadOnlyDictionary<Guid, int> accountAccess,
+        DateOnly from,
+        DateOnly to,
+        int minimumAccess,
+        CancellationToken cancellationToken) =>
+        Task.FromResult<IReadOnlyList<ReportTransactionRow>>([]);
+
+    Task<IReadOnlyList<AccountBalanceRow>> AccountBalancesAsync(
+        Guid userId,
+        IReadOnlyDictionary<Guid, int> accountAccess,
+        CancellationToken cancellationToken) =>
+        Task.FromResult<IReadOnlyList<AccountBalanceRow>>([]);
 }
+
+public sealed record ReportTransactionRow(
+    Guid TransactionId,
+    Guid AccountId,
+    Guid OwnerId,
+    string AccountName,
+    DateOnly AccountOpened,
+    DateOnly Date,
+    string Description,
+    decimal Amount,
+    Guid? CategoryId,
+    string Channel,
+    Guid? CardId,
+    string? CardLast4,
+    string? CardLabel,
+    string Kind);
+
+public sealed record SnapshotPoint(DateOnly Date, decimal Balance, string Source);
+
+public sealed record AccountBalanceRow(
+    Guid AccountId,
+    Guid OwnerId,
+    string DisplayName,
+    DateOnly Opened,
+    decimal OpeningBalance,
+    IReadOnlyList<SnapshotPoint> Snapshots);
 
 public interface IAccountAccessQueries
 {

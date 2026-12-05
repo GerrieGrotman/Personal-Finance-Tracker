@@ -4,6 +4,8 @@ Read-only. It calls other modules' query APIs. It does not read their tables (R-
 
 Sub-areas, not extra modules: Excel export, Spending by card, Interest paid, Net balance.
 
-`ExportTransactions` is the phase 1 Excel slice (ClosedXML). It reads Ledger through `ILedgerQueries`, then applies account scope again. Unknown time is a blank cell. Presets, spending by card, interest and net balance are still later slices.
+`ExportTransactions` is the phase 1 Excel slice (ClosedXML). It reads Ledger through `ILedgerQueries`, then applies account scope again. Unknown time is a blank cell.
+
+`GetSpendingByCardMonth`, `GetInterestByAccountMonth`, `GetNetBalance` and `ExportPreset` (CGT proof, tax year March–February) read the same port. A totals-only share counts in spending and net balance and does not open a transaction list. Interest is net of rebates. A missing statement is not filed. Net balance uses the latest dated closing balance, or the opening balance when no statement has been filed.
 
 Excel export, when built, uses ClosedXML. A file contains only rows inside the caller's category and account scope, and its totals match that subset. Time is a blank cell when the source had no time.

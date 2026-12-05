@@ -53,6 +53,7 @@ public static class CategorisationModule
         });
 
         services.AddScoped<ICatalogue, SqlCatalogue>();
+        services.AddScoped<ICategorisationQueries, SqlCategorisationQueries>();
         services.AddScoped<IClassificationDecidedHandler, NoOpClassificationDecidedHandler>();
         services.AddScoped<ICategorisationApi, RulesCategorisationApi>();
         services.AddScoped<ICommandHandler<AddCategoryCommand, AddCategoryResult>, AddCategoryCommandHandler>();

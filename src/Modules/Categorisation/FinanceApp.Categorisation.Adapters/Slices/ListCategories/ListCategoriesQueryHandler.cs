@@ -10,6 +10,6 @@ internal sealed class ListCategoriesQueryHandler(ICatalogue catalogue)
     public async Task<IReadOnlyList<CategoryListItem>> Handle(ListCategoriesQuery query, AccessScope scope, CancellationToken cancellationToken)
     {
         var rows = await catalogue.ListCategoriesAsync(cancellationToken);
-        return rows.Select(row => new CategoryListItem(row.Id, row.Name)).ToArray();
+        return rows.Select(row => new CategoryListItem(row.Id, row.Name, row.Bucket)).ToArray();
     }
 }

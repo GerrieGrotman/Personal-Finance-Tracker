@@ -19,3 +19,4 @@
 - Approving a rule stores a new version. `DryRunRule` previews matches. `ClassificationDecidedEvent` writes the category id onto the ledger transaction once. Rejecting a rule drops it from the queue.
 - Blazor screens: sign-in, accounts with owners and sharing, cards, filtered transactions, categories and the rule queue, and Excel export. `Host.Local` serves the same endpoints for local use.
 - Statement import stores card identity, an interest or fee kind, and one dated closing balance per account. A repeated import stays idempotent.
+- Reports: spending by card, interest paid, net balance, and Excel presets for CGT proof and the March–February tax year. Scoped. Each can download an xlsx.

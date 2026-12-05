@@ -32,6 +32,84 @@ internal sealed class EfLedgerQueries(LedgerDbContext db) : ILedgerQueries
             .Select(row => new TransactionExportRow(row.Id, row.AccountId, row.OwnerId, row.Date, row.Time, row.TimeSource, row.Description, row.Amount, row.Balance, row.CategoryId))
             .ToListAsync(cancellationToken);
     }
+
+    public async Task<IReadOnlyList<ReportTransactionRow>> ReportTransactionsAsync(
+        Guid userId,
+        IReadOnlyDictionary<Guid, int> accountAccess,
+        DateOnly from,
+        DateOnly to,
+        int minimumAccess,
+        CancellationToken cancellationToken)
+    {
+        var scope = Scope(userId, accountAccess);
+        var level = (AccountAccessLevel)minimumAccess;
+        var filtered = scope.ApplyCategories(
+            scope.ApplyTo(
+                db.Transactions.AsNoTracking().Where(row => row.Date >= from && row.Date <= to),
+                row => row.AccountId,
+                row => row.OwnerId,
+                level),
+            row => row.CategoryId);
+        var rows = await filtered.ToListAsync(cancellationToken);
+        var accounts = await db.Accounts.AsNoTracking().ToDictionaryAsync(account => account.Id, cancellationToken);
+        var cards = await db.Cards.AsNoTracking().ToDictionaryAsync(card => card.Id, cancellationToken);
+        return rows.Select(row =>
+        {
+            accounts.TryGetValue(row.AccountId, out var account);
+            CardRow? card = null;
+            if (row.CardId is Guid cardId)
+            {
+                cards.TryGetValue(cardId, out card);
+            }
+
+            return new ReportTransactionRow(
+                row.Id,
+                row.AccountId,
+                row.OwnerId,
+                account?.DisplayName ?? "",
+                account?.OpeningDate ?? row.Date,
+                row.Date,
+                row.Description,
+                row.Amount,
+                row.CategoryId,
+                row.Channel,
+                row.CardId,
+                row.CardLast4 ?? card?.Last4,
+                card?.Label,
+                row.Kind);
+        }).ToArray();
+    }
+
+    public async Task<IReadOnlyList<AccountBalanceRow>> AccountBalancesAsync(
+        Guid userId,
+        IReadOnlyDictionary<Guid, int> accountAccess,
+        CancellationToken cancellationToken)
+    {
+        var scope = Scope(userId, accountAccess);
+        var accounts = await scope.ApplyTo(
+                db.Accounts.AsNoTracking(),
+                account => account.Id,
+                account => account.OwnerId,
+                AccountAccessLevel.Totals)
+            .ToListAsync(cancellationToken);
+        var ids = accounts.Select(account => account.Id).ToArray();
+        var snapshots = await db.BalanceSnapshots.AsNoTracking().Where(row => ids.Contains(row.AccountId)).ToListAsync(cancellationToken);
+        return accounts.Select(account => new AccountBalanceRow(
+            account.Id,
+            account.OwnerId,
+            account.DisplayName,
+            account.OpeningDate,
+            account.OpeningBalance,
+            snapshots.Where(row => row.AccountId == account.Id)
+                .Select(row => new SnapshotPoint(row.Date, row.Balance, row.Source))
+                .ToArray())).ToArray();
+    }
+
+    private static AccessScope Scope(Guid userId, IReadOnlyDictionary<Guid, int> accountAccess)
+    {
+        var grants = accountAccess.ToDictionary(pair => pair.Key, pair => (AccountAccessLevel)pair.Value);
+        return AccessScope.Create(new UserId(userId), false, [Right.View], null, grants);
+    }
 }
 
 internal sealed class EfAccountAccessQueries(LedgerDbContext db) : IAccountAccessQueries

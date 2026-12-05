@@ -23,3 +23,5 @@ None. Reporting does not publish integration events.
 ## Slices
 
 `ExportTransactions` builds an xlsx with ClosedXML from Ledger's query API. Unknown times are blank cells. Totals-only shares are excluded.
+
+`GetSpendingByCardMonth` is a card-by-month matrix with Cash, EFT/debit order and Unknown rows. A totals-only share is in the total and absent from the cell list. Farm, tax and employee-ra buckets can be left out. `GetInterestByAccountMonth` is net of rebates, with a headline, insight lines, and charged, rebate and received when expanded. A month with no statement is not filed. `GetNetBalance` sums the latest snapshot, or the opening balance, per owner and for the household, plus a monthly trend. `ExportPreset` writes CGT proof (capital-gain bucket) or a March–February tax year. Each of these can return an xlsx.

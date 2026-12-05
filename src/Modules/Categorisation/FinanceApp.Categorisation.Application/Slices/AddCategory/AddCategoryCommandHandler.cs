@@ -9,7 +9,7 @@ internal sealed class AddCategoryCommandHandler(ICatalogue catalogue, IIdGenerat
 {
     public async Task<Result<AddCategoryResult>> Handle(AddCategoryCommand command, CancellationToken cancellationToken)
     {
-        var category = Category.Create(new CategoryId(ids.NewGuid()), command.Name);
+        var category = Category.Create(new CategoryId(ids.NewGuid()), command.Name, command.Bucket);
         if (category.IsFailure)
         {
             return category.Error;
