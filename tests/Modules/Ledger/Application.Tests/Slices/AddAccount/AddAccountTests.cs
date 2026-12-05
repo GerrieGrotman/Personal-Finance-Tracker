@@ -83,6 +83,9 @@ public class AddAccountTests
             Added.Add(account);
             return Task.CompletedTask;
         }
+
+        public Task<Account?> GetAsync(AccountId id, CancellationToken cancellationToken) =>
+            Task.FromResult(Added.SingleOrDefault(account => account.Id == id));
     }
 
     private sealed class FakeOutbox : IIntegrationEventOutbox

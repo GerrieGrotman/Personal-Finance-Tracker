@@ -66,14 +66,15 @@ public sealed class AccessScope
     public IQueryable<T> ApplyTo<T>(
         IQueryable<T> query,
         Expression<Func<T, Guid>> accountColumn,
-        Expression<Func<T, Guid>> ownerColumn)
+        Expression<Func<T, Guid>> ownerColumn,
+        AccountAccessLevel minimum = AccountAccessLevel.Totals)
     {
         ArgumentNullException.ThrowIfNull(query);
         ArgumentNullException.ThrowIfNull(accountColumn);
         ArgumentNullException.ThrowIfNull(ownerColumn);
 
         var shared = AccountGrants
-            .Where(pair => pair.Value is AccountAccessLevel.Totals or AccountAccessLevel.Transactions)
+            .Where(pair => pair.Value >= minimum)
             .Select(pair => pair.Key)
             .ToArray();
 

@@ -21,6 +21,53 @@ internal sealed class AccountRow
     public Guid OwnerId { get; set; }
 }
 
+internal sealed class CardRow
+{
+    public Guid Id { get; set; }
+
+    public Guid AccountId { get; set; }
+
+    public Guid OwnerId { get; set; }
+
+    public string Last4 { get; set; } = "";
+
+    public string Label { get; set; } = "";
+
+    public bool IsActive { get; set; }
+}
+
+internal sealed class TransactionRow
+{
+    public Guid Id { get; set; }
+
+    public Guid AccountId { get; set; }
+
+    public Guid OwnerId { get; set; }
+
+    public DateOnly Date { get; set; }
+
+    public TimeOnly? Time { get; set; }
+
+    public string TimeSource { get; set; } = "";
+
+    public string Description { get; set; } = "";
+
+    public decimal Amount { get; set; }
+
+    public decimal Balance { get; set; }
+
+    public string Fingerprint { get; set; } = "";
+}
+
+internal sealed class AccountShareRow
+{
+    public Guid AccountId { get; set; }
+
+    public Guid GranteeUserId { get; set; }
+
+    public int Level { get; set; }
+}
+
 internal sealed class OutboxRow
 {
     public Guid EventId { get; set; }
@@ -50,6 +97,12 @@ internal sealed class LedgerDbContext(DbContextOptions<LedgerDbContext> options)
 
     public DbSet<OutboxRow> Outbox => Set<OutboxRow>();
 
+    public DbSet<CardRow> Cards => Set<CardRow>();
+
+    public DbSet<TransactionRow> Transactions => Set<TransactionRow>();
+
+    public DbSet<AccountShareRow> AccountShares => Set<AccountShareRow>();
+
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         var sqlite = options.Extensions.Any(extension =>
@@ -65,6 +118,32 @@ internal sealed class LedgerDbContext(DbContextOptions<LedgerDbContext> options)
             entity.Property(row => row.Type).HasMaxLength(40).IsRequired();
             entity.Property(row => row.MaskedNumber).HasMaxLength(32).IsRequired();
             entity.Property(row => row.OpeningBalance).HasPrecision(18, 2);
+        });
+
+        modelBuilder.Entity<CardRow>(entity =>
+        {
+            entity.ToTable("Cards", schema);
+            entity.HasKey(row => row.Id);
+            entity.Property(row => row.Last4).HasMaxLength(4).IsRequired();
+            entity.Property(row => row.Label).HasMaxLength(40).IsRequired();
+        });
+
+        modelBuilder.Entity<TransactionRow>(entity =>
+        {
+            entity.ToTable("Transactions", schema);
+            entity.HasKey(row => row.Id);
+            entity.Property(row => row.Description).HasMaxLength(200).IsRequired();
+            entity.Property(row => row.TimeSource).HasMaxLength(20).IsRequired();
+            entity.Property(row => row.Fingerprint).HasMaxLength(64).IsRequired();
+            entity.Property(row => row.Amount).HasPrecision(18, 2);
+            entity.Property(row => row.Balance).HasPrecision(18, 2);
+            entity.HasIndex(row => new { row.AccountId, row.Fingerprint }).IsUnique();
+        });
+
+        modelBuilder.Entity<AccountShareRow>(entity =>
+        {
+            entity.ToTable("AccountShares", schema);
+            entity.HasKey(row => new { row.AccountId, row.GranteeUserId });
         });
 
         modelBuilder.Entity<OutboxRow>(entity =>

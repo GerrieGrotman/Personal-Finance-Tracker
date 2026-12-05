@@ -18,12 +18,18 @@ Owns accounts, and later transactions, statement import and cards. Does not own 
 3. An account has an owner. `Account.Open`, `Opening_an_account_requires_an_owner`.
 4. Listing accounts applies account scope. The app Owner does not see an unshared account they do not own. `ListAccountsQueryHandler`, `The_app_owner_does_not_see_an_unshared_account`.
 
-## Slices in phase 0
+## Slices
 
 | Slice | Kind | Right | Behaviour |
 |---|---|---|---|
 | `AddAccount` | command | ManageAccounts | Opens an `Account`, saves it, enqueues `AccountChangedEvent` |
-| `ListAccounts` | query | View | Projects display name, institution, type, masked number, opening balance and owner. Filters by an optional display-name fragment. Scoped |
+| `ListAccounts` | query | View | Projects display name and owner. Scoped. A totals-only share is visible. |
+| `AddCard` | command | ManageAccounts | Card belongs to an owned account. Last 4 digits and a label. |
+| `RemoveCard` | command | ManageAccounts | Marks the card inactive. |
+| `ListCards` | query | View | Active cards the caller may see. Masked number. |
+| `ImportStatement` | command | Upload | Inserts parsed rows. Idempotent by fingerprint. Unknown time stays blank. Enqueues `TransactionsRecordedEvent` and asks Categorisation to classify. |
+| `ListTransactions` | query | View | Filters by text and dates. Transaction-level access only. A totals-only share is hidden. |
+| `ShareAccount` | command | ManageAccounts | Owner shares as totals or transactions. |
 
 ## Events out
 

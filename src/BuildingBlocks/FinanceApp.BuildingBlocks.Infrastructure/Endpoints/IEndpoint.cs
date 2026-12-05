@@ -5,6 +5,8 @@ public readonly record struct EndpointRoute(string Method, string Template)
     public static EndpointRoute Get(string template) => new("GET", template);
 
     public static EndpointRoute Post(string template) => new("POST", template);
+
+    public static EndpointRoute Delete(string template) => new("DELETE", template);
 }
 
 public sealed class EndpointRequest
@@ -12,6 +14,9 @@ public sealed class EndpointRequest
     public string? Body { get; init; }
 
     public IReadOnlyDictionary<string, string> Query { get; init; } =
+        new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+
+    public IReadOnlyDictionary<string, string> Route { get; init; } =
         new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
 }
 

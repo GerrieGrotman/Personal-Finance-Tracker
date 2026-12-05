@@ -1,0 +1,43 @@
+namespace FinanceApp.Ledger.Contracts.Api;
+
+public sealed record AddCardRequest(Guid AccountId, string Last4, string Label);
+
+public sealed record AddCardResponse(Guid CardId);
+
+public sealed record CardListItemDto(Guid CardId, Guid AccountId, string Masked, string Label, Guid OwnerId);
+
+public sealed record ImportTransactionRequest(
+    DateOnly Date,
+    TimeOnly? Time,
+    string? TimeSource,
+    string Description,
+    decimal Amount,
+    decimal Balance);
+
+public sealed record ImportStatementRequest(Guid AccountId, IReadOnlyList<ImportTransactionRequest> Transactions);
+
+public sealed record ImportStatementResponse(int Added, int AlreadyThere);
+
+public sealed record TransactionListItemDto(
+    Guid TransactionId,
+    Guid AccountId,
+    DateOnly Date,
+    TimeOnly? Time,
+    string TimeSource,
+    string Description,
+    decimal Amount,
+    decimal Balance,
+    Guid OwnerId);
+
+public sealed record ShareAccountRequest(Guid AccountId, Guid GranteeUserId, string Level);
+
+public sealed record TransactionExportRow(
+    Guid TransactionId,
+    Guid AccountId,
+    Guid OwnerId,
+    DateOnly Date,
+    TimeOnly? Time,
+    string TimeSource,
+    string Description,
+    decimal Amount,
+    decimal Balance);

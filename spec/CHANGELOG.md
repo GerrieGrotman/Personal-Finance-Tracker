@@ -11,3 +11,4 @@
 
 - ADR-0015 Accepted. Original documents go to the owner's Google Drive through `IDocumentFileStore`. Scope `drive.file`. The Gmail watcher stays in phase 4.
 - ADR-0012 spike: an 8 MB image and a two-page PDF stream under a 20 MB cap. Multipart is rejected by the API. File bytes go to Drive. Not deployed to Consumption.
+- Ledger phase 1 slices: cards, idempotent statement import, scoped transaction list, account sharing.

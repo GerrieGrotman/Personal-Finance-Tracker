@@ -21,13 +21,13 @@ public sealed class AccountsApi(
     public Task<HttpResponseData> List(
         [HttpTrigger(AuthorizationLevel.Anonymous, "get", Route = "accounts")] HttpRequestData request,
         CancellationToken cancellationToken) =>
-        Dispatch(request, "GET", cancellationToken);
+        Dispatch(request, "GET", "/accounts", cancellationToken);
 
     [Function("AddAccount")]
     public Task<HttpResponseData> Add(
         [HttpTrigger(AuthorizationLevel.Anonymous, "post", Route = "accounts")] HttpRequestData request,
         CancellationToken cancellationToken) =>
-        Dispatch(request, "POST", cancellationToken);
+        Dispatch(request, "POST", "/accounts", cancellationToken);
 
     [Function("AccountsOptions")]
     public HttpResponseData Options(
@@ -38,10 +38,49 @@ public sealed class AccountsApi(
         return response;
     }
 
+    [Function("ListCards")]
+    public Task<HttpResponseData> ListCards(
+        [HttpTrigger(AuthorizationLevel.Anonymous, "get", Route = "cards")] HttpRequestData request,
+        CancellationToken cancellationToken) =>
+        Dispatch(request, "GET", "/cards", cancellationToken);
+
+    [Function("AddCard")]
+    public Task<HttpResponseData> AddCard(
+        [HttpTrigger(AuthorizationLevel.Anonymous, "post", Route = "cards")] HttpRequestData request,
+        CancellationToken cancellationToken) =>
+        Dispatch(request, "POST", "/cards", cancellationToken);
+
+    [Function("RemoveCard")]
+    public Task<HttpResponseData> RemoveCard(
+        [HttpTrigger(AuthorizationLevel.Anonymous, "delete", Route = "cards/{cardId}")] HttpRequestData request,
+        string cardId,
+        CancellationToken cancellationToken) =>
+        Dispatch(request, "DELETE", "/cards/{cardId}", cancellationToken, new Dictionary<string, string> { ["cardId"] = cardId });
+
+    [Function("ImportStatement")]
+    public Task<HttpResponseData> ImportStatement(
+        [HttpTrigger(AuthorizationLevel.Anonymous, "post", Route = "statements")] HttpRequestData request,
+        CancellationToken cancellationToken) =>
+        Dispatch(request, "POST", "/statements", cancellationToken);
+
+    [Function("ListTransactions")]
+    public Task<HttpResponseData> ListTransactions(
+        [HttpTrigger(AuthorizationLevel.Anonymous, "get", Route = "transactions")] HttpRequestData request,
+        CancellationToken cancellationToken) =>
+        Dispatch(request, "GET", "/transactions", cancellationToken);
+
+    [Function("ShareAccount")]
+    public Task<HttpResponseData> ShareAccount(
+        [HttpTrigger(AuthorizationLevel.Anonymous, "post", Route = "account-shares")] HttpRequestData request,
+        CancellationToken cancellationToken) =>
+        Dispatch(request, "POST", "/account-shares", cancellationToken);
+
     private async Task<HttpResponseData> Dispatch(
         HttpRequestData request,
         string method,
-        CancellationToken cancellationToken)
+        string template,
+        CancellationToken cancellationToken,
+        IReadOnlyDictionary<string, string>? route = null)
     {
         if (request.Headers.TryGetValues("Content-Type", out var contentTypes)
             && contentTypes.Any(DirectUploadPolicy.IsMultipart))
@@ -69,7 +108,7 @@ public sealed class AccountsApi(
 
         var endpoint = endpoints.Single(candidate =>
             string.Equals(candidate.Route.Method, method, StringComparison.OrdinalIgnoreCase)
-            && candidate.Route.Template == "/accounts");
+            && candidate.Route.Template == template);
 
         var body = request.Body is null ? "" : await new StreamReader(request.Body).ReadToEndAsync(cancellationToken);
         var query = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
@@ -85,7 +124,7 @@ public sealed class AccountsApi(
             }
         }
 
-        var result = await endpoint.Handle(new EndpointRequest { Body = body, Query = query }, cancellationToken);
+        var result = await endpoint.Handle(new EndpointRequest { Body = body, Query = query, Route = route ?? new Dictionary<string, string>() }, cancellationToken);
         var response = request.CreateResponse((HttpStatusCode)result.Status);
         response.Headers.Add("Content-Type", "application/json");
         AddCors(response);
@@ -131,6 +170,6 @@ public sealed class AccountsApi(
     {
         response.Headers.Add("Access-Control-Allow-Origin", "*");
         response.Headers.Add("Access-Control-Allow-Headers", "Content-Type,X-User-Id,X-App-Owner,X-Correlation-Id");
-        response.Headers.Add("Access-Control-Allow-Methods", "GET,POST,OPTIONS");
+        response.Headers.Add("Access-Control-Allow-Methods", "GET,POST,DELETE,OPTIONS");
     }
 }

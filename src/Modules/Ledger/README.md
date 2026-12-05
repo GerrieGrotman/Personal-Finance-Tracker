@@ -9,6 +9,7 @@ Ledger owns accounts and, in later phases, transactions, statement import and ca
 | Contract | Kind | Used by |
 |---|---|---|
 | `AccountChangedEvent` | integration event | Enqueued when an account is opened. Consumers arrive with later modules. |
+| `TransactionsRecordedEvent` | integration event | Enqueued when an import adds transactions. Categorisation classifies them. |
 | `AddAccountRequest`, `AddAccountResponse`, `AccountListItemDto` | HTTP DTOs | Host.Web via `FinanceApp.ApiClient` |
 
 `ILedgerQueries` and `IAccountAccessQueries` are specified for phase 1 and are not in this assembly yet.
@@ -29,6 +30,7 @@ None yet.
 | Event | Raised when | Consumers |
 |---|---|---|
 | `AccountChangedEvent` | An account is opened | None in phase 0. The row is written to `ledger.Outbox` in the same save. |
+| `TransactionsRecordedEvent` | An import adds one or more transactions | Categorisation `OnTransactionsRecorded` |
 
 ## Slices
 
@@ -36,6 +38,12 @@ None yet.
 |---|---|---|
 | AddAccount | command | ManageAccounts |
 | ListAccounts | query | View |
+| AddCard | command | ManageAccounts |
+| RemoveCard | command | ManageAccounts |
+| ListCards | query | View |
+| ImportStatement | command | Upload |
+| ListTransactions | query | View |
+| ShareAccount | command | ManageAccounts |
 
 <!-- slice-index:start -->
 | Slice | Kind | Tests |

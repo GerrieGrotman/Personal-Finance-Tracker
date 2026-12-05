@@ -1,3 +1,4 @@
+using FinanceApp.Categorisation.Contracts;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 
@@ -9,6 +10,7 @@ public static class CategorisationModule
     {
         ArgumentNullException.ThrowIfNull(services);
         ArgumentNullException.ThrowIfNull(configuration);
+        services.AddSingleton<ICategorisationApi, NoOpCategorisationApi>();
         return services;
     }
 }

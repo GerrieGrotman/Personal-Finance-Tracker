@@ -7,10 +7,10 @@ Phase 0 registers the walking-skeleton slices. Other patterns are planned until 
 
 ## Planned
 
-- `Ledger/AddCard` (command creating an aggregate) — planned
+- `Ledger/AddCard` (command creating an aggregate)
 - `Documents/ConfirmMatch` (command with invariants and events) — planned
-- `Ledger/ListTransactions` (scoped list query with paging) — planned
+- `Ledger/ListTransactions` (scoped list query, account privacy)
 - `Documents/GetDocument` (scoped get-by-id) — planned
 - `Categorisation/OnTransactionsRecorded` (event consumer, inbox) — planned
-- `Ledger/ImportStatement` (idempotent import) — planned
+- `Ledger/ImportStatement` (idempotent import)
 - `Documents/UploadDocument` (port with an adapter) — planned

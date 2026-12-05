@@ -1,0 +1,15 @@
+using FinanceApp.Ledger.Domain.Transactions;
+
+namespace FinanceApp.Ledger.Application.Ports;
+
+internal interface ITransactionRepository
+{
+    Task AddAsync(LedgerTransaction transaction, CancellationToken cancellationToken);
+
+    Task<HashSet<string>> ExistingFingerprintsAsync(Guid accountId, IReadOnlyCollection<string> fingerprints, CancellationToken cancellationToken);
+}
+
+internal interface IAccountShareRepository
+{
+    Task SaveAsync(Guid accountId, Guid granteeUserId, int level, CancellationToken cancellationToken);
+}

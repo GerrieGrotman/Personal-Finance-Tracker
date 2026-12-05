@@ -92,4 +92,15 @@ internal sealed class Account : AggregateRoot<AccountId>
         account.Raise(new AccountOpenedDomainEvent(id, ownerId, name, now));
         return account;
     }
+
+    internal static Account Restore(
+        AccountId id,
+        string displayName,
+        string institution,
+        AccountType type,
+        string maskedNumber,
+        Money openingBalance,
+        DateOnly openingDate,
+        UserId ownerId) =>
+        new(id, displayName, institution, type, maskedNumber, openingBalance, openingDate, ownerId);
 }
