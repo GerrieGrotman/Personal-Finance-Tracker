@@ -59,6 +59,25 @@ internal sealed class TransactionRow
     public string Fingerprint { get; set; } = "";
 
     public Guid? CategoryId { get; set; }
+
+    public string Channel { get; set; } = "Unknown";
+
+    public Guid? CardId { get; set; }
+
+    public string? CardLast4 { get; set; }
+
+    public string Kind { get; set; } = "Other";
+}
+
+internal sealed class BalanceSnapshotRow
+{
+    public Guid AccountId { get; set; }
+
+    public DateOnly Date { get; set; }
+
+    public decimal Balance { get; set; }
+
+    public string Source { get; set; } = "Statement";
 }
 
 internal sealed class AccountShareRow
@@ -105,6 +124,8 @@ internal sealed class LedgerDbContext(DbContextOptions<LedgerDbContext> options)
 
     public DbSet<AccountShareRow> AccountShares => Set<AccountShareRow>();
 
+    public DbSet<BalanceSnapshotRow> BalanceSnapshots => Set<BalanceSnapshotRow>();
+
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         var sqlite = options.Extensions.Any(extension =>
@@ -139,7 +160,18 @@ internal sealed class LedgerDbContext(DbContextOptions<LedgerDbContext> options)
             entity.Property(row => row.Fingerprint).HasMaxLength(64).IsRequired();
             entity.Property(row => row.Amount).HasPrecision(18, 2);
             entity.Property(row => row.Balance).HasPrecision(18, 2);
+            entity.Property(row => row.Channel).HasMaxLength(20).IsRequired();
+            entity.Property(row => row.Kind).HasMaxLength(32).IsRequired();
+            entity.Property(row => row.CardLast4).HasMaxLength(4);
             entity.HasIndex(row => new { row.AccountId, row.Fingerprint }).IsUnique();
+        });
+
+        modelBuilder.Entity<BalanceSnapshotRow>(entity =>
+        {
+            entity.ToTable("BalanceSnapshots", schema);
+            entity.HasKey(row => new { row.AccountId, row.Date });
+            entity.Property(row => row.Balance).HasPrecision(18, 2);
+            entity.Property(row => row.Source).HasMaxLength(20).IsRequired();
         });
 
         modelBuilder.Entity<AccountShareRow>(entity =>

@@ -23,7 +23,9 @@ internal sealed class ImportStatementEndpoint(ISender sender) : IEndpoint
 
         var command = new ImportStatementCommand(
             body.AccountId,
-            body.Transactions.Select(row => new ImportRow(row.Date, row.Time, row.TimeSource, row.Description, row.Amount, row.Balance)).ToArray());
+            body.Transactions.Select(row => new ImportRow(row.Date, row.Time, row.TimeSource, row.Description, row.Amount, row.Balance, row.CardLast4, row.Channel, row.Kind)).ToArray(),
+            body.ClosingDate,
+            body.ClosingBalance);
         var result = await sender.Send(command, cancellationToken);
         return result.IsSuccess
             ? EndpointResult.Ok(new ImportStatementResponse(result.Value.Added, result.Value.AlreadyThere))

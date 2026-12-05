@@ -26,6 +26,12 @@ internal sealed class SqlCardRepository(LedgerDbContext db) : ICardRepository
         row.Label = card.Label;
     }
 
+    public async Task<IReadOnlyList<Card>> ListActiveForAccountAsync(AccountId accountId, CancellationToken cancellationToken)
+    {
+        var rows = await db.Cards.AsNoTracking().Where(card => card.AccountId == accountId.Value && card.IsActive).ToListAsync(cancellationToken);
+        return rows.Select(row => Card.Restore(new CardId(row.Id), new AccountId(row.AccountId), new UserId(row.OwnerId), row.Last4, row.Label, row.IsActive)).ToArray();
+    }
+
     private static CardRow Map(Card card) => new()
     {
         Id = card.Id.Value,

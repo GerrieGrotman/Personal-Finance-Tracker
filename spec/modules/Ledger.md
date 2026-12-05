@@ -27,7 +27,7 @@ Owns accounts, and later transactions, statement import and cards. Does not own 
 | `AddCard` | command | ManageAccounts | Card belongs to an owned account. Last 4 digits and a label. |
 | `RemoveCard` | command | ManageAccounts | Marks the card inactive. |
 | `ListCards` | query | View | Active cards the caller may see. Masked number. |
-| `ImportStatement` | command | Upload | Inserts parsed rows. Idempotent by fingerprint. Unknown time stays blank. Enqueues `TransactionsRecordedEvent` and asks Categorisation to classify. |
+| `ImportStatement` | command | Upload | Inserts parsed rows. Idempotent by fingerprint. Unknown time stays blank. A card last-4 is resolved through the account's cards; otherwise the row is Cash, EFT or Unknown. Kind distinguishes interest charged, rebate, received, and fees. The statement closing balance is stored once per account and date. |
 | `ListTransactions` | query | View | Filters by text and dates. Transaction-level access only. A totals-only share is hidden. |
 | `ShareAccount` | command | ManageAccounts | Owner shares as totals or transactions. |
 

@@ -12,9 +12,16 @@ public sealed record ImportTransactionRequest(
     string? TimeSource,
     string Description,
     decimal Amount,
-    decimal Balance);
+    decimal Balance,
+    string? CardLast4 = null,
+    string? Channel = null,
+    string? Kind = null);
 
-public sealed record ImportStatementRequest(Guid AccountId, IReadOnlyList<ImportTransactionRequest> Transactions);
+public sealed record ImportStatementRequest(
+    Guid AccountId,
+    IReadOnlyList<ImportTransactionRequest> Transactions,
+    DateOnly? ClosingDate = null,
+    decimal? ClosingBalance = null);
 
 public sealed record ImportStatementResponse(int Added, int AlreadyThere);
 

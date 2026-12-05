@@ -62,6 +62,7 @@ The four shells in 0.4 now have slices. This is the part that is true in the cod
 - **Category write-back.** A matching auto rule raises `ClassificationDecidedEvent`. Ledger `OnClassificationDecided` sets `CategoryId` only while the row has none.
 - **Rule versions.** Approve stores a new version and marks the previous row superseded. Reject marks it superseded and leaves the queue. `DryRunRule` returns descriptions the caller can already see. It does not approve the rule.
 - **Web UI.** `Host.Web` is Blazor WebAssembly: sign-in, sample roles, accounts (owners and sharing), cards, filtered transactions, categories and the rule queue (dry run, approve, reject), and Excel export. `Host.Local` dispatches the same `IEndpoint` list over HTTP so the UI can run without the Functions CLI. The Functions host remains `Host.Api`. Sample users `owner-subject`, `partner-subject` and `family-subject` are seeded only when `Identity:SeedSampleUsers` is true.
+- **Statement facts.** An imported row stores a card channel. A last-4 matches an active card on that account; otherwise the row is Cash, EFT/debit order, or Unknown. `TransactionKind` separates interest charged, interest rebate, interest received and fees from ordinary spend. Each import writes one dated closing balance per account (`BalanceSnapshots`). Posting the same statement again does not add a second row or a second snapshot.
 
 ---
 

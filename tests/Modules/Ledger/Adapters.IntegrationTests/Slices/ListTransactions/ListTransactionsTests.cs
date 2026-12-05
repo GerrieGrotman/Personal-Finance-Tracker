@@ -33,6 +33,7 @@ public sealed class ListTransactionsTests : IDisposable
         services.AddScoped<IAccountRepository, SqlAccountRepository>();
         services.AddScoped<ICardRepository, SqlCardRepository>();
         services.AddScoped<ITransactionRepository, SqlTransactionRepository>();
+        services.AddScoped<IBalanceSnapshotRepository, SqlBalanceSnapshotRepository>();
         services.AddScoped<IUnitOfWork, EfUnitOfWork>();
         services.AddScoped<IIntegrationEventOutbox, EfLedgerOutbox>();
         services.AddSingleton<ICategorisationApi>(new FakeClassifier());

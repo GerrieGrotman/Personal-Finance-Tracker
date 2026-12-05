@@ -56,6 +56,7 @@ public static class LedgerModule
         services.AddScoped<ICardRepository, SqlCardRepository>();
         services.AddScoped<ITransactionRepository, SqlTransactionRepository>();
         services.AddScoped<IAccountShareRepository, SqlAccountShareRepository>();
+        services.AddScoped<IBalanceSnapshotRepository, SqlBalanceSnapshotRepository>();
         services.AddScoped<IUnitOfWork, EfUnitOfWork>();
         services.AddScoped<IIntegrationEventOutbox, EfLedgerOutbox>();
         services.AddScoped<ILedgerQueries, EfLedgerQueries>();

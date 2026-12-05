@@ -10,6 +10,8 @@ namespace FinanceApp.Ledger.Application.Slices.ImportStatement;
 internal sealed class ImportStatementCommandHandler(
     IAccountRepository accounts,
     ITransactionRepository transactions,
+    ICardRepository cards,
+    IBalanceSnapshotRepository snapshots,
     IIntegrationEventOutbox outbox,
     IUnitOfWork unitOfWork,
     ICategorisationApi categorisation,
@@ -26,6 +28,7 @@ internal sealed class ImportStatementCommandHandler(
             return TransactionErrors.NotOwned;
         }
 
+        var activeCards = await cards.ListActiveForAccountAsync(account.Id, cancellationToken);
         var drafted = new List<LedgerTransaction>();
         foreach (var row in command.Transactions)
         {
@@ -45,6 +48,8 @@ internal sealed class ImportStatementCommandHandler(
                 return recorded.Error;
             }
 
+            var (channel, cardId, last4) = CardAttribution.Resolve(row.Channel, row.CardLast4, activeCards);
+            recorded.Value.Attribute(channel, cardId, last4, TransactionKinds.Parse(row.Kind));
             drafted.Add(recorded.Value);
         }
 
@@ -68,6 +73,11 @@ internal sealed class ImportStatementCommandHandler(
                 added.Select(item => new RecordedTransaction(item.Id.Value, item.AccountId.Value, item.Description, item.Amount.Amount)).ToArray()), cancellationToken);
         }
 
+        if (Closing(command, drafted) is { } closing)
+        {
+            await snapshots.UpsertAsync(account.Id.Value, closing.Date, closing.Balance, SnapshotSource.Statement, cancellationToken);
+        }
+
         await unitOfWork.CommitAsync(cancellationToken);
         if (added.Count > 0)
         {
@@ -77,6 +87,23 @@ internal sealed class ImportStatementCommandHandler(
         }
 
         return new ImportStatementResult(added.Count, drafted.Count - added.Count);
+    }
+
+    private static (DateOnly Date, decimal Balance)? Closing(ImportStatementCommand command, IReadOnlyList<LedgerTransaction> drafted)
+    {
+        if (command.ClosingDate is DateOnly date && command.ClosingBalance is decimal balance)
+        {
+            return (date, balance);
+        }
+
+        if (drafted.Count == 0)
+        {
+            return null;
+        }
+
+        var latest = drafted.Max(item => item.Moment.Date);
+        var row = drafted.Last(item => item.Moment.Date == latest);
+        return (latest, row.Balance.Amount);
     }
 
     private static TimeSource ParseSource(string? source) => source?.Trim().ToLowerInvariant() switch

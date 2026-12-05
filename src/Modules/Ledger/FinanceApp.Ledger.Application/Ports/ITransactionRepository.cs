@@ -13,6 +13,11 @@ internal interface ITransactionRepository
     Task<HashSet<string>> ExistingFingerprintsAsync(Guid accountId, IReadOnlyCollection<string> fingerprints, CancellationToken cancellationToken);
 }
 
+internal interface IBalanceSnapshotRepository
+{
+    Task UpsertAsync(Guid accountId, DateOnly date, decimal balance, SnapshotSource source, CancellationToken cancellationToken);
+}
+
 internal interface IAccountShareRepository
 {
     Task SaveAsync(Guid accountId, Guid granteeUserId, int level, CancellationToken cancellationToken);

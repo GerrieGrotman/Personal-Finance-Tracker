@@ -21,7 +21,11 @@ internal sealed class SqlTransactionRepository(LedgerDbContext db) : ITransactio
             Amount = transaction.Amount.Amount,
             Balance = transaction.Balance.Amount,
             Fingerprint = transaction.Fingerprint,
-            CategoryId = transaction.CategoryId
+            CategoryId = transaction.CategoryId,
+            Channel = transaction.Channel.ToString(),
+            CardId = transaction.CardId,
+            CardLast4 = transaction.CardLast4,
+            Kind = transaction.Kind.ToString()
         });
         return Task.CompletedTask;
     }
@@ -46,7 +50,11 @@ internal sealed class SqlTransactionRepository(LedgerDbContext db) : ITransactio
             row.Amount,
             row.Balance,
             row.Fingerprint,
-            row.CategoryId);
+            row.CategoryId,
+            Enum.TryParse<CardChannel>(row.Channel, out var channel) ? channel : CardChannel.Unknown,
+            row.CardId,
+            row.CardLast4,
+            Enum.TryParse<TransactionKind>(row.Kind, out var kind) ? kind : TransactionKind.Other);
     }
 
     public async Task SaveAsync(LedgerTransaction transaction, CancellationToken cancellationToken)
@@ -62,6 +70,27 @@ internal sealed class SqlTransactionRepository(LedgerDbContext db) : ITransactio
             .Select(row => row.Fingerprint)
             .ToListAsync(cancellationToken);
         return found.ToHashSet(StringComparer.Ordinal);
+    }
+}
+
+internal sealed class SqlBalanceSnapshotRepository(LedgerDbContext db) : IBalanceSnapshotRepository
+{
+    public async Task UpsertAsync(Guid accountId, DateOnly date, decimal balance, SnapshotSource source, CancellationToken cancellationToken)
+    {
+        var row = await db.BalanceSnapshots.FirstOrDefaultAsync(item => item.AccountId == accountId && item.Date == date, cancellationToken);
+        if (row is null)
+        {
+            db.BalanceSnapshots.Add(new BalanceSnapshotRow { AccountId = accountId, Date = date, Balance = balance, Source = source.ToString() });
+            return;
+        }
+
+        if (row.Balance == balance && row.Source == source.ToString())
+        {
+            return;
+        }
+
+        row.Balance = balance;
+        row.Source = source.ToString();
     }
 }
 

@@ -60,6 +60,14 @@ internal sealed class LedgerTransaction : AggregateRoot<TransactionId>
 
     public Guid? CategoryId { get; private set; }
 
+    public CardChannel Channel { get; private set; }
+
+    public Guid? CardId { get; private set; }
+
+    public string? CardLast4 { get; private set; }
+
+    public TransactionKind Kind { get; private set; }
+
     public void AssignCategory(Guid categoryId)
     {
         if (categoryId == Guid.Empty || CategoryId is not null)
@@ -68,6 +76,14 @@ internal sealed class LedgerTransaction : AggregateRoot<TransactionId>
         }
 
         CategoryId = categoryId;
+    }
+
+    public void Attribute(CardChannel channel, Guid? cardId, string? cardLast4, TransactionKind kind)
+    {
+        Channel = channel;
+        CardId = cardId;
+        CardLast4 = cardLast4;
+        Kind = kind;
     }
 
     public static Result<LedgerTransaction> Record(
@@ -109,7 +125,11 @@ internal sealed class LedgerTransaction : AggregateRoot<TransactionId>
         decimal amount,
         decimal balance,
         string fingerprint,
-        Guid? categoryId)
+        Guid? categoryId,
+        CardChannel channel = CardChannel.Unknown,
+        Guid? cardId = null,
+        string? cardLast4 = null,
+        TransactionKind kind = TransactionKind.Other)
     {
         var transaction = new LedgerTransaction(
             id,
@@ -121,6 +141,7 @@ internal sealed class LedgerTransaction : AggregateRoot<TransactionId>
             Money.Of(balance),
             fingerprint);
         transaction.CategoryId = categoryId;
+        transaction.Attribute(channel, cardId, cardLast4, kind);
         return transaction;
     }
 }
