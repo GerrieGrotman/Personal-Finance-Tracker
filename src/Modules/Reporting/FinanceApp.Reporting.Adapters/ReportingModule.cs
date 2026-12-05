@@ -26,7 +26,7 @@ public static class ReportingModule
         services.AddScoped<IScopedQueryHandler<GetSpendingByCardMonthQuery, SpendingReport>, GetSpendingByCardMonthQueryHandler>();
         services.AddScoped<IScopedQueryHandler<GetInterestByAccountMonthQuery, InterestReport>, GetInterestByAccountMonthQueryHandler>();
         services.AddScoped<IScopedQueryHandler<GetNetBalanceQuery, NetBalanceReport>, GetNetBalanceQueryHandler>();
-        services.AddScoped<IScopedQueryHandler<ExportPresetQuery, ExportFile>, ExportPresetQueryHandler>();
+        services.AddScoped<IScopedQueryHandler<ExportPresetQuery, PresetFile>, ExportPresetQueryHandler>();
         services.AddScoped<IValidator<ExportTransactionsQuery>, ExportTransactionsValidator>();
         services.AddScoped<IValidator<GetSpendingByCardMonthQuery>, GetSpendingByCardMonthValidator>();
         services.AddScoped<IValidator<GetInterestByAccountMonthQuery>, GetInterestByAccountMonthValidator>();

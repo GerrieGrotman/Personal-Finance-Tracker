@@ -3,14 +3,13 @@ using FinanceApp.BuildingBlocks.Domain;
 using FinanceApp.Categorisation.Contracts;
 using FinanceApp.Ledger.Contracts;
 using FinanceApp.Reporting.Application.Slices.ExportPreset;
-using FinanceApp.Reporting.Application.Slices.ExportTransactions;
 
 namespace FinanceApp.Reporting.Adapters.Slices.ExportPreset;
 
 internal sealed class ExportPresetQueryHandler(ILedgerQueries ledger, ICategorisationQueries categories)
-    : IScopedQueryHandler<ExportPresetQuery, ExportFile>
+    : IScopedQueryHandler<ExportPresetQuery, PresetFile>
 {
-    public async Task<ExportFile> Handle(ExportPresetQuery query, AccessScope scope, CancellationToken cancellationToken)
+    public async Task<PresetFile> Handle(ExportPresetQuery query, AccessScope scope, CancellationToken cancellationToken)
     {
         var year = new TaxYear(query.TaxYear);
         var grants = scope.AccountGrants.ToDictionary(pair => pair.Key, pair => (int)pair.Value);
@@ -43,6 +42,6 @@ internal sealed class ExportPresetQueryHandler(ILedgerQueries ledger, ICategoris
             }
         });
         var name = query.Preset == "cgt" ? $"cgt-proof-{query.TaxYear}.xlsx" : $"tax-year-{query.TaxYear}.xlsx";
-        return new ExportFile(Convert.FromBase64String(workbook), name);
+        return new PresetFile(Convert.FromBase64String(workbook), name);
     }
 }
