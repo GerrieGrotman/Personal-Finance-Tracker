@@ -18,6 +18,7 @@ internal sealed record InterestReport(
     decimal MonthlyAverage,
     string Headline,
     IReadOnlyList<string> AccountNames,
+    IReadOnlyList<Guid> AccountIds,
     IReadOnlyList<InterestMonth> Rows,
     IReadOnlyList<string> Insights,
     IReadOnlyList<InterestDetail> Details,

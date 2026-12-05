@@ -34,7 +34,9 @@
                         @for (var index = 0; index < row.Cells.Count; index++)
                         {
                             var cell = row.Cells[index];
-                            <td class="num">@cell.Text @Detail(cell)</td>
+                            var accountId = report.AccountIds[index];
+                            var month = row.Month;
+                            <td class="num"><button type="button" @onclick="() => OpenAsync(accountId, month)">@cell.Text @Detail(cell)</button></td>
                         }
                         <td>@row.Total</td>
                     </tr>
@@ -47,6 +49,16 @@
                 <li>@line</li>
             }
         </ul>
+        @if (report.Details.Count > 0)
+        {
+            <h2>Rows</h2>
+            <ul>
+                @foreach (var detail in report.Details)
+                {
+                    <li>@detail.Date.ToString("yyyy-MM-dd") @detail.Description @detail.Kind @detail.Amount.ToString("0.00")</li>
+                }
+            </ul>
+        }
         @if (report.WorkbookBase64 is not null)
         {
             <p><a href="@("data:application/vnd.openxmlformats-officedocument.spreadsheetml.sheet;base64," + report.WorkbookBase64)" download="interest-paid.xlsx">Download interest-paid.xlsx</a></p>
@@ -73,13 +85,17 @@
         ? $" (charged {cell.Charged:0.00}, rebate {cell.Rebate:0.00}, received {cell.Received:0.00})"
         : "";
 
-    private async Task LoadAsync()
+    private Task LoadAsync() => LoadCoreAsync(null, null);
+
+    private Task OpenAsync(Guid accountId, string month) => LoadCoreAsync(accountId, month);
+
+    private async Task LoadCoreAsync(Guid? accountId, string? month)
     {
         busy = true;
         message = null;
         try
         {
-            report = await Api.InterestAsync(DateOnly.FromDateTime(from), DateOnly.FromDateTime(to), null, null, includeFees, expanded, true, CancellationToken.None);
+            report = await Api.InterestAsync(DateOnly.FromDateTime(from), DateOnly.FromDateTime(to), accountId, month, includeFees, expanded, true, CancellationToken.None);
         }
         catch (Exception ex)
         {

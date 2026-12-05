@@ -37,6 +37,12 @@ public class GetInterestByAccountMonthTests
         Assert.Equal("-80.00", report.Rows[1].Cells[0].Text);
         Assert.Equal("not filed", report.Rows[2].Cells[0].Text);
         Assert.Contains(report.Insights, line => line.Contains("not filed", StringComparison.Ordinal));
+
+        var open = await handler.Handle(
+            new GetInterestByAccountMonthQuery(new DateOnly(2026, 2, 1), new DateOnly(2026, 4, 30), null, account, "2026-03", true, false, false),
+            scope,
+            CancellationToken.None);
+        Assert.Equal(2, open.Details.Count);
     }
 
     private static ReportTransactionRow Move(Guid account, Guid owner, DateOnly date, decimal amount, string kind) =>

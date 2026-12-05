@@ -29,7 +29,7 @@ public sealed record SpendingLineDto(string Key, string Label, string AccountNam
 
 public sealed record SpendingDetailDto(DateOnly Date, string Description, decimal Amount, string AccountName);
 
-public sealed record InterestReportDto(decimal Net, decimal MonthlyAverage, string Headline, IReadOnlyList<string> AccountNames, IReadOnlyList<InterestMonthDto> Rows, IReadOnlyList<string> Insights, IReadOnlyList<InterestDetailDto> Details, string? WorkbookBase64);
+public sealed record InterestReportDto(decimal Net, decimal MonthlyAverage, string Headline, IReadOnlyList<string> AccountNames, IReadOnlyList<Guid> AccountIds, IReadOnlyList<InterestMonthDto> Rows, IReadOnlyList<string> Insights, IReadOnlyList<InterestDetailDto> Details, string? WorkbookBase64);
 
 public sealed record InterestMonthDto(string Month, IReadOnlyList<InterestCellDto> Cells, string Total);
 
@@ -65,6 +65,12 @@ public sealed class FinanceApiClient(HttpClient http)
 
     public Task ShareAccountAsync(ShareAccountRequest request, CancellationToken cancellationToken) =>
         PostAsync("account-shares", request, cancellationToken);
+
+    public Task RecordBalanceAsync(Guid accountId, DateOnly date, decimal balance, CancellationToken cancellationToken) =>
+        PostAsync("balances", new { accountId, date, balance }, cancellationToken);
+
+    public Task ImportStatementAsync(ImportStatementRequest request, CancellationToken cancellationToken) =>
+        PostAsync("statements", request, cancellationToken);
 
     public Task<List<CardListItemDto>> ListCardsAsync(CancellationToken cancellationToken) =>
         GetAsync<List<CardListItemDto>>("cards", cancellationToken);

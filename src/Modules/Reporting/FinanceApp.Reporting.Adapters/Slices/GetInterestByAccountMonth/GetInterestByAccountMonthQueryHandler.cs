@@ -47,7 +47,7 @@ internal sealed class GetInterestByAccountMonthQueryHandler(ILedgerQueries ledge
         var insights = Insights(query, visible, accounts, table);
         var details = await Details(query, scope, grants, cancellationToken);
         string? workbook = query.Export ? WorkbookFile.Base64("Interest", sheet => Write(sheet, accounts, table, query.Expanded)) : null;
-        return new InterestReport(net, average, headline, accounts.Select(account => account.DisplayName).ToArray(), table, insights, details, workbook);
+        return new InterestReport(net, average, headline, accounts.Select(account => account.DisplayName).ToArray(), accounts.Select(account => account.AccountId).ToArray(), table, insights, details, workbook);
     }
 
     private static InterestCell Cell(AccountBalanceRow account, string month, IReadOnlyList<ReportTransactionRow> rows)
