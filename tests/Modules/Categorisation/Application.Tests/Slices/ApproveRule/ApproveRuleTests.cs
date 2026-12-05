@@ -9,7 +9,11 @@ public class ApproveRuleTests
     public void Approving_a_learned_rule_lets_it_auto_apply()
     {
         var rule = MappingRule.Propose(new RuleId(Guid.NewGuid()), "Grocer", new CategoryId(Guid.NewGuid()), 1, RuleSource.Learned).Value;
-        Assert.True(rule.Approve().IsSuccess);
-        Assert.True(rule.AutoApplies);
+        var next = rule.ApproveAsNewVersion(new RuleId(Guid.NewGuid()));
+        Assert.True(next.IsSuccess);
+        Assert.True(rule.Superseded);
+        Assert.False(rule.AutoApplies);
+        Assert.Equal(2, next.Value.Version);
+        Assert.True(next.Value.AutoApplies);
     }
 }

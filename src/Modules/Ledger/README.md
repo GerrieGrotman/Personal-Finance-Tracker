@@ -23,7 +23,9 @@ Ledger owns accounts and, in later phases, transactions, statement import and ca
 
 ## Events in
 
-None yet.
+| Event | From | Consumed by slice | Idempotency key |
+|---|---|---|---|
+| `ClassificationDecided` | Categorisation | `OnClassificationDecided` | The category is written only while the row has none |
 
 ## Events out
 
@@ -44,6 +46,7 @@ None yet.
 | ImportStatement | command | Upload |
 | ListTransactions | query | View |
 | ShareAccount | command | ManageAccounts |
+| OnClassificationDecided | event | — |
 
 <!-- slice-index:start -->
 | Slice | Kind | Tests |

@@ -6,7 +6,10 @@ Owns categories, areas and versioned rules. It does not own transactions or acco
 
 ## Public contracts
 
-None in phase 0. Later: `ICategorisationQueries` and `ClassificationDecidedEvent`.
+| Contract | Kind | Used by |
+|---|---|---|
+| `ICategorisationApi` | port | Ledger import classifies new rows |
+| `ClassificationDecidedEvent` | integration event | Ledger writes the category id onto the transaction |
 
 ## Invariants
 
@@ -20,8 +23,12 @@ No invariants are implemented in this shell. When rules exist, a `manual` classi
 
 ## Events out
 
-None yet. Later: `ClassificationDecidedEvent`, `RuleApprovedEvent`.
+| Event | Raised when | Consumers |
+|---|---|---|
+| `ClassificationDecidedEvent` | An auto rule matches a transaction | Ledger `OnClassificationDecided` |
+
+`RuleApprovedEvent` is not raised yet. Approving a learned or ai-suggested rule stores a new version and marks the previous row superseded.
 
 ## Slices
 
-AddCategory, AddArea, ProposeRule, ApproveRule, ListPendingRules, and OnTransactionsRecorded. A learned rule does not auto-apply until it is approved.
+AddCategory, AddArea, ProposeRule, ApproveRule, RejectRule, ListPendingRules, DryRunRule, and OnTransactionsRecorded. A learned rule does not auto-apply until it is approved. Approval writes version 2 and leaves version 1 in place. DryRunRule lists descriptions the rule would match. It does not approve the rule. A rejected rule leaves the queue and does not auto-apply.

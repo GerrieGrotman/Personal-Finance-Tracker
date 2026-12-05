@@ -1,4 +1,6 @@
 using FinanceApp.BuildingBlocks.Application;
+using FinanceApp.Categorisation.Contracts.Events;
+using FinanceApp.Ledger.Application.Slices.OnClassificationDecided;
 using FinanceApp.BuildingBlocks.Infrastructure.Endpoints;
 using FinanceApp.Ledger.Adapters.Persistence;
 using FinanceApp.Ledger.Adapters.Slices.AddAccount;
@@ -57,6 +59,8 @@ public static class LedgerModule
         services.AddScoped<IUnitOfWork, EfUnitOfWork>();
         services.AddScoped<IIntegrationEventOutbox, EfLedgerOutbox>();
         services.AddScoped<ILedgerQueries, EfLedgerQueries>();
+        services.AddScoped<OnClassificationDecidedHandler>();
+        services.AddScoped<IClassificationDecidedHandler, ClassificationDecidedConsumer>();
         services.AddScoped<IAccountAccessQueries, EfAccountAccessQueries>();
         services.AddScoped<ICommandHandler<AddAccountCommand, AddAccountResult>, AddAccountCommandHandler>();
         services.AddScoped<ICommandHandler<AddCardCommand, AddCardResult>, AddCardCommandHandler>();

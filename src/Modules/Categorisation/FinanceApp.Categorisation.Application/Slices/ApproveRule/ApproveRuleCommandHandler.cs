@@ -5,7 +5,7 @@ using FinanceApp.Categorisation.Domain.Rules;
 
 namespace FinanceApp.Categorisation.Application.Slices.ApproveRule;
 
-internal sealed class ApproveRuleCommandHandler(ICatalogue catalogue) : ICommandHandler<ApproveRuleCommand, ApproveRuleResult>
+internal sealed class ApproveRuleCommandHandler(ICatalogue catalogue, IIdGenerator ids) : ICommandHandler<ApproveRuleCommand, ApproveRuleResult>
 {
     public async Task<Result<ApproveRuleResult>> Handle(ApproveRuleCommand command, CancellationToken cancellationToken)
     {
@@ -15,14 +15,15 @@ internal sealed class ApproveRuleCommandHandler(ICatalogue catalogue) : ICommand
             return CatalogueErrors.NotPending;
         }
 
-        var approved = rule.Approve();
+        var approved = rule.ApproveAsNewVersion(new RuleId(ids.NewGuid()));
         if (approved.IsFailure)
         {
             return approved.Error;
         }
 
         await catalogue.SaveRuleAsync(rule, cancellationToken);
+        await catalogue.AddRuleAsync(approved.Value, cancellationToken);
         await catalogue.CommitAsync(cancellationToken);
-        return new ApproveRuleResult(rule.Id.Value);
+        return new ApproveRuleResult(approved.Value.Id.Value);
     }
 }

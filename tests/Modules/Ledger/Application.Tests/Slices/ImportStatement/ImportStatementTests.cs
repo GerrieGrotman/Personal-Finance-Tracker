@@ -76,6 +76,9 @@ public class ImportStatementTests
     {
         public List<LedgerTransaction> Added { get; } = [];
         public Task AddAsync(LedgerTransaction transaction, CancellationToken cancellationToken) { Added.Add(transaction); return Task.CompletedTask; }
+        public Task<LedgerTransaction?> GetAsync(Guid transactionId, CancellationToken cancellationToken) =>
+            Task.FromResult(Added.SingleOrDefault(item => item.Id.Value == transactionId));
+        public Task SaveAsync(LedgerTransaction transaction, CancellationToken cancellationToken) => Task.CompletedTask;
         public Task<HashSet<string>> ExistingFingerprintsAsync(Guid accountId, IReadOnlyCollection<string> fingerprints, CancellationToken cancellationToken) =>
             Task.FromResult(Added.Select(item => item.Fingerprint).ToHashSet(StringComparer.Ordinal));
     }

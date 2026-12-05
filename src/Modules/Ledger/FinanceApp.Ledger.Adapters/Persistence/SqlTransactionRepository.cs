@@ -1,3 +1,4 @@
+using FinanceApp.BuildingBlocks.Domain;
 using FinanceApp.Ledger.Application.Ports;
 using FinanceApp.Ledger.Domain.Transactions;
 using Microsoft.EntityFrameworkCore;
@@ -19,9 +20,39 @@ internal sealed class SqlTransactionRepository(LedgerDbContext db) : ITransactio
             Description = transaction.Description,
             Amount = transaction.Amount.Amount,
             Balance = transaction.Balance.Amount,
-            Fingerprint = transaction.Fingerprint
+            Fingerprint = transaction.Fingerprint,
+            CategoryId = transaction.CategoryId
         });
         return Task.CompletedTask;
+    }
+
+    public async Task<LedgerTransaction?> GetAsync(Guid transactionId, CancellationToken cancellationToken)
+    {
+        var row = await db.Transactions.FirstOrDefaultAsync(item => item.Id == transactionId, cancellationToken);
+        if (row is null)
+        {
+            return null;
+        }
+
+        Enum.TryParse<TimeSource>(row.TimeSource, out var source);
+        return LedgerTransaction.Restore(
+            new TransactionId(row.Id),
+            new AccountId(row.AccountId),
+            new UserId(row.OwnerId),
+            row.Date,
+            row.Time,
+            source,
+            row.Description,
+            row.Amount,
+            row.Balance,
+            row.Fingerprint,
+            row.CategoryId);
+    }
+
+    public async Task SaveAsync(LedgerTransaction transaction, CancellationToken cancellationToken)
+    {
+        var row = await db.Transactions.FirstAsync(item => item.Id == transaction.Id.Value, cancellationToken);
+        row.CategoryId = transaction.CategoryId;
     }
 
     public async Task<HashSet<string>> ExistingFingerprintsAsync(Guid accountId, IReadOnlyCollection<string> fingerprints, CancellationToken cancellationToken)

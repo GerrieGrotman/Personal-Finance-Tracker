@@ -28,7 +28,7 @@ internal sealed class SqlCatalogue(CategorisationDbContext db) : ICatalogue
     public async Task<MappingRule?> GetRuleAsync(RuleId id, CancellationToken cancellationToken)
     {
         var row = await db.Rules.FirstOrDefaultAsync(rule => rule.Id == id.Value, cancellationToken);
-        return row is null ? null : MappingRule.Restore(new RuleId(row.Id), row.Token, new CategoryId(row.CategoryId), row.Priority, (RuleSource)row.Source);
+        return row is null ? null : MappingRule.Restore(new RuleId(row.Id), row.Token, new CategoryId(row.CategoryId), row.Priority, (RuleSource)row.Source, row.Version, row.Superseded);
     }
 
     public async Task SaveRuleAsync(MappingRule rule, CancellationToken cancellationToken)
@@ -37,17 +37,19 @@ internal sealed class SqlCatalogue(CategorisationDbContext db) : ICatalogue
         row.Source = (int)rule.Source;
         row.Token = rule.Token;
         row.Priority = rule.Priority;
+        row.Version = rule.Version;
+        row.Superseded = rule.Superseded;
     }
 
     public async Task<IReadOnlyList<MappingRule>> AutoRulesAsync(CancellationToken cancellationToken)
     {
-        var rows = await db.Rules.AsNoTracking().Where(rule => rule.Source == (int)RuleSource.Rule || rule.Source == (int)RuleSource.Me).ToListAsync(cancellationToken);
+        var rows = await db.Rules.AsNoTracking().Where(rule => !rule.Superseded && (rule.Source == (int)RuleSource.Rule || rule.Source == (int)RuleSource.Me)).ToListAsync(cancellationToken);
         return rows.Select(Restore).ToArray();
     }
 
     public async Task<IReadOnlyList<MappingRule>> PendingAsync(CancellationToken cancellationToken)
     {
-        var rows = await db.Rules.AsNoTracking().Where(rule => rule.Source == (int)RuleSource.Learned || rule.Source == (int)RuleSource.AiSuggested).ToListAsync(cancellationToken);
+        var rows = await db.Rules.AsNoTracking().Where(rule => !rule.Superseded && (rule.Source == (int)RuleSource.Learned || rule.Source == (int)RuleSource.AiSuggested)).ToListAsync(cancellationToken);
         return rows.Select(Restore).ToArray();
     }
 
@@ -74,7 +76,7 @@ internal sealed class SqlCatalogue(CategorisationDbContext db) : ICatalogue
     public Task CommitAsync(CancellationToken cancellationToken) => db.SaveChangesAsync(cancellationToken);
 
     private static MappingRule Restore(RuleRow row) =>
-        MappingRule.Restore(new RuleId(row.Id), row.Token, new CategoryId(row.CategoryId), row.Priority, (RuleSource)row.Source);
+        MappingRule.Restore(new RuleId(row.Id), row.Token, new CategoryId(row.CategoryId), row.Priority, (RuleSource)row.Source, row.Version, row.Superseded);
 
     private static RuleRow Map(MappingRule rule) => new()
     {
@@ -82,6 +84,8 @@ internal sealed class SqlCatalogue(CategorisationDbContext db) : ICatalogue
         Token = rule.Token,
         CategoryId = rule.CategoryId.Value,
         Priority = rule.Priority,
-        Source = (int)rule.Source
+        Source = (int)rule.Source,
+        Version = rule.Version,
+        Superseded = rule.Superseded
     };
 }

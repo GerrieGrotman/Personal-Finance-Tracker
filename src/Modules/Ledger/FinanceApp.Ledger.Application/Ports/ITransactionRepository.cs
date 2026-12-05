@@ -6,6 +6,10 @@ internal interface ITransactionRepository
 {
     Task AddAsync(LedgerTransaction transaction, CancellationToken cancellationToken);
 
+    Task<LedgerTransaction?> GetAsync(Guid transactionId, CancellationToken cancellationToken);
+
+    Task SaveAsync(LedgerTransaction transaction, CancellationToken cancellationToken);
+
     Task<HashSet<string>> ExistingFingerprintsAsync(Guid accountId, IReadOnlyCollection<string> fingerprints, CancellationToken cancellationToken);
 }
 

@@ -1,5 +1,6 @@
 using FinanceApp.BuildingBlocks.Application;
 using FinanceApp.Categorisation.Adapters.Persistence;
+using FinanceApp.Categorisation.Contracts.Events;
 using FinanceApp.Categorisation.Application.Ports;
 using FinanceApp.Categorisation.Application.Slices.AddCategory;
 using FinanceApp.Categorisation.Application.Slices.ApproveRule;
@@ -44,15 +45,19 @@ public sealed class OnTransactionsRecordedTests : IDisposable
             Guid.Parse("bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb"),
             [new RecordedTransaction(transactionId, Guid.Parse("aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa"), "Corner Grocer", -80m)]);
 
-        await HandleAsync(integrationEvent);
+        var ledger = new RecordingLedger();
+        await HandleAsync(integrationEvent, ledger);
         Assert.Equal(0, await CountClassificationsAsync());
+        Assert.Empty(ledger.Events);
 
         await ApproveAsync(ruleId);
         var again = integrationEvent with { EventId = Guid.Parse("eeeeeeee-eeee-eeee-eeee-eeeeeeeeeeee") };
-        await HandleAsync(again);
+        await HandleAsync(again, ledger);
         Assert.Equal(1, await CountClassificationsAsync());
-        await HandleAsync(again);
+        Assert.Equal(categoryId, Assert.Single(ledger.Events).CategoryId);
+        await HandleAsync(again, ledger);
         Assert.Equal(1, await CountClassificationsAsync());
+        Assert.Single(ledger.Events);
     }
 
     private async Task<Guid> AddCategoryAsync(string name)
@@ -76,10 +81,14 @@ public sealed class OnTransactionsRecordedTests : IDisposable
         Assert.True((await handler.Handle(new ApproveRuleCommand(ruleId), CancellationToken.None)).IsSuccess);
     }
 
-    private async Task HandleAsync(TransactionsRecordedEvent integrationEvent)
+    private async Task HandleAsync(TransactionsRecordedEvent integrationEvent, RecordingLedger ledger)
     {
         await using var scope = _services.CreateAsyncScope();
-        var handler = new OnTransactionsRecordedHandler(scope.ServiceProvider.GetRequiredService<ICatalogue>());
+        var handler = new OnTransactionsRecordedHandler(
+            scope.ServiceProvider.GetRequiredService<ICatalogue>(),
+            new FixedClock(),
+            new GuidIdGenerator(),
+            ledger);
         await handler.Handle(integrationEvent, CancellationToken.None);
     }
 
@@ -98,5 +107,21 @@ public sealed class OnTransactionsRecordedTests : IDisposable
     private sealed class GuidIdGenerator : IIdGenerator
     {
         public Guid NewGuid() => Guid.NewGuid();
+    }
+
+    private sealed class FixedClock : IClock
+    {
+        public DateTimeOffset UtcNow => DateTimeOffset.UnixEpoch;
+    }
+
+    private sealed class RecordingLedger : IClassificationDecidedHandler
+    {
+        public List<ClassificationDecidedEvent> Events { get; } = [];
+
+        public Task HandleAsync(ClassificationDecidedEvent integrationEvent, CancellationToken cancellationToken)
+        {
+            Events.Add(integrationEvent);
+            return Task.CompletedTask;
+        }
     }
 }

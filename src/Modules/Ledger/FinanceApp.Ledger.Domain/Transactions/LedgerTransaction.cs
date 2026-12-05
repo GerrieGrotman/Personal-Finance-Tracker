@@ -58,6 +58,18 @@ internal sealed class LedgerTransaction : AggregateRoot<TransactionId>
 
     public string Fingerprint { get; }
 
+    public Guid? CategoryId { get; private set; }
+
+    public void AssignCategory(Guid categoryId)
+    {
+        if (categoryId == Guid.Empty || CategoryId is not null)
+        {
+            return;
+        }
+
+        CategoryId = categoryId;
+    }
+
     public static Result<LedgerTransaction> Record(
         TransactionId id,
         AccountId accountId,
@@ -84,5 +96,31 @@ internal sealed class LedgerTransaction : AggregateRoot<TransactionId>
         var running = Money.Of(balance);
         var fingerprint = TransactionFingerprint.Of(accountId, date, money.Amount, description, running.Amount);
         return new LedgerTransaction(id, accountId, ownerId, moment, description.Trim(), money, running, fingerprint);
+    }
+
+    internal static LedgerTransaction Restore(
+        TransactionId id,
+        AccountId accountId,
+        UserId ownerId,
+        DateOnly date,
+        TimeOnly? time,
+        TimeSource source,
+        string description,
+        decimal amount,
+        decimal balance,
+        string fingerprint,
+        Guid? categoryId)
+    {
+        var transaction = new LedgerTransaction(
+            id,
+            accountId,
+            ownerId,
+            TransactionMoment.Create(date, time, source),
+            description,
+            Money.Of(amount),
+            Money.Of(balance),
+            fingerprint);
+        transaction.CategoryId = categoryId;
+        return transaction;
     }
 }

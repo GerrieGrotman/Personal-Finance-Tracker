@@ -57,12 +57,13 @@ internal sealed class Area : AggregateRoot<AreaId>
 
 internal sealed class MappingRule : AggregateRoot<RuleId>
 {
-    private MappingRule(RuleId id, string token, CategoryId categoryId, int priority, RuleSource source) : base(id)
+    private MappingRule(RuleId id, string token, CategoryId categoryId, int priority, RuleSource source, int version) : base(id)
     {
         Token = token;
         CategoryId = categoryId;
         Priority = priority;
         Source = source;
+        Version = version;
     }
 
     public string Token { get; }
@@ -73,7 +74,11 @@ internal sealed class MappingRule : AggregateRoot<RuleId>
 
     public RuleSource Source { get; private set; }
 
-    public bool AutoApplies => Source is RuleSource.Rule or RuleSource.Me;
+    public int Version { get; }
+
+    public bool Superseded { get; private set; }
+
+    public bool AutoApplies => !Superseded && Source is RuleSource.Rule or RuleSource.Me;
 
     public static Result<MappingRule> Propose(RuleId id, string token, CategoryId categoryId, int priority, RuleSource source)
     {
@@ -82,25 +87,40 @@ internal sealed class MappingRule : AggregateRoot<RuleId>
             return CatalogueErrors.TokenRequired;
         }
 
-        return new MappingRule(id, token.Trim(), categoryId, priority, source);
+        return new MappingRule(id, token.Trim(), categoryId, priority, source, 1);
     }
 
     public bool Matches(string description) =>
         description.Contains(Token, StringComparison.OrdinalIgnoreCase);
 
-    public Result<bool> Approve()
+    public Result<MappingRule> ApproveAsNewVersion(RuleId newId)
     {
-        if (Source is not (RuleSource.Learned or RuleSource.AiSuggested))
+        if (Superseded || Source is not (RuleSource.Learned or RuleSource.AiSuggested))
         {
             return CatalogueErrors.NotPending;
         }
 
-        Source = RuleSource.Rule;
+        Superseded = true;
+        return new MappingRule(newId, Token, CategoryId, Priority, RuleSource.Rule, Version + 1);
+    }
+
+    public Result<bool> Reject()
+    {
+        if (Superseded || Source is not (RuleSource.Learned or RuleSource.AiSuggested))
+        {
+            return CatalogueErrors.NotPending;
+        }
+
+        Superseded = true;
         return true;
     }
 
-    internal static MappingRule Restore(RuleId id, string token, CategoryId categoryId, int priority, RuleSource source) =>
-        new(id, token, categoryId, priority, source);
+    internal static MappingRule Restore(RuleId id, string token, CategoryId categoryId, int priority, RuleSource source, int version, bool superseded)
+    {
+        var rule = new MappingRule(id, token, categoryId, priority, source, version);
+        rule.Superseded = superseded;
+        return rule;
+    }
 }
 
 internal static class RuleBook

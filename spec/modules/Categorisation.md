@@ -2,7 +2,7 @@
 
 Owns the category catalogue, areas and rules. Other modules store a category id, never a copy of the catalogue rules (R-10).
 
-Slices: AddCategory, AddArea, ProposeRule, ApproveRule, ListPendingRules, OnTransactionsRecorded. A learned rule does not auto-apply. Approving it sets the source to `rule`. Import calls `ICategorisationApi`, which uses the same matcher. The event consumer is idempotent by event id.
+Slices: AddCategory, AddArea, ProposeRule, ApproveRule, RejectRule, ListPendingRules, DryRunRule, OnTransactionsRecorded. A learned rule does not auto-apply. Approving it stores a new version with source `rule` and marks the previous row superseded. Rejecting it marks the row superseded without a new version. `DryRunRule` lists matching descriptions the caller can already see and does not change the rule. Import calls `ICategorisationApi`, which uses the same matcher and then raises `ClassificationDecidedEvent`. The event consumer is idempotent by event id. Ledger writes the category id only while the transaction has none, so a later event does not replace it.
 
 ## Rules, when the slices exist
 
@@ -17,4 +17,4 @@ The review queue is a screen the host composes. It is not a module (R-11).
 ## Events
 
 In: `TransactionsRecordedEvent`, consumed by `OnTransactionsRecorded`.
-Out, later: `ClassificationDecidedEvent`, `RuleApprovedEvent`.
+Out: `ClassificationDecidedEvent`, consumed by Ledger `OnClassificationDecided`. `RuleApprovedEvent` is not raised yet.

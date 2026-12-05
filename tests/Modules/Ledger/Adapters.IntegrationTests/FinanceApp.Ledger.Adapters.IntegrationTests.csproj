@@ -14,6 +14,7 @@
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="..\..\..\..\src\Modules\Ledger\FinanceApp.Ledger.Adapters\FinanceApp.Ledger.Adapters.csproj" />
+    <ProjectReference Include="..\..\..\..\src\Modules\Categorisation\FinanceApp.Categorisation.Adapters\FinanceApp.Categorisation.Adapters.csproj" />
     <ProjectReference Include="..\..\..\..\src\BuildingBlocks\FinanceApp.BuildingBlocks.Application\FinanceApp.BuildingBlocks.Application.csproj" />
   </ItemGroup>
 </Project>

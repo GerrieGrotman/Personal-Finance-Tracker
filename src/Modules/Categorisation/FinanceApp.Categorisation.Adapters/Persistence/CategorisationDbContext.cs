@@ -21,6 +21,8 @@ internal sealed class RuleRow
     public Guid CategoryId { get; set; }
     public int Priority { get; set; }
     public int Source { get; set; }
+    public int Version { get; set; } = 1;
+    public bool Superseded { get; set; }
 }
 
 internal sealed class ClassificationRow

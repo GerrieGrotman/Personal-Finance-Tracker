@@ -54,6 +54,14 @@ The walking skeleton is on `main`. Where the code differs from the target in thi
 - **Document bytes (ADR-0015, 2026-12-05).** Original files go to the owner's Google Drive through `IDocumentFileStore`. The API stores the file id. The Gmail watcher stays in phase 4.
 - **Not in this run:** the `finance-module` template, `tools/OutboxAdmin`, PublicAPI analyser files, a generated OpenAPI pipeline (the checked-in `spec/api/openapi.json` is hand-written for the two account routes), and Azure deployment.
 
+### 0.5 Phase 1 so far (2026-12-05)
+
+The four shells in 0.4 now have slices. This is the part that is true in the code:
+
+- **Request scope.** `ComposedAccessScopeProvider` runs for every request, including `X-User-Id`. It loads `IAccountAccessQueries` and the allow-list category grants. `SeesAllCategories` is true only when the stored role is Owner. `IsAppOwner` does not add accounts or categories. Transaction queries call `ApplyCategories`. An unscoped transaction query fails AT-06.
+- **Category write-back.** A matching auto rule raises `ClassificationDecidedEvent`. Ledger `OnClassificationDecided` sets `CategoryId` only while the row has none.
+- **Rule versions.** Approve stores a new version and marks the previous row superseded. Reject marks it superseded and leaves the queue. `DryRunRule` returns descriptions the caller can already see. It does not approve the rule.
+
 ---
 
 ## 1. Principle: Clean Architecture is the umbrella

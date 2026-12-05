@@ -22,4 +22,4 @@ None yet. Later: `UserChangedEvent`.
 
 ## Slices
 
-AddAllowListEntry, GrantCategory, and SignIn. The allow-list key is an opaque subject, not an address. `GoogleIdTokenValidator` checks a Google ID token when `Auth:Google:ClientId` is set. Account sharing itself is Ledger `ShareAccount`. The request scope in stub mode is still the phase 0 provider.
+AddAllowListEntry, GrantCategory, and SignIn. The allow-list key is an opaque subject, not an address. `GoogleIdTokenValidator` checks a Google ID token when `Auth:Google:ClientId` is set. Account sharing itself is Ledger `ShareAccount`. Every request, including the stub `X-User-Id` path, loads account shares and category grants through `ComposedAccessScopeProvider`. `SeesAllCategories` is set only when the stored role is Owner. The app-owner header does not add accounts or categories.

@@ -14,5 +14,6 @@
     <InternalsVisibleTo Include="FinanceApp.Categorisation.Adapters" />
     <InternalsVisibleTo Include="FinanceApp.Categorisation.Application.Tests" />
     <InternalsVisibleTo Include="FinanceApp.Categorisation.Adapters.IntegrationTests" />
+    <InternalsVisibleTo Include="FinanceApp.Ledger.Adapters.IntegrationTests" />
   </ItemGroup>
 </Project>

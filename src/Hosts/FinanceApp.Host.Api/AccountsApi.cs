@@ -117,6 +117,20 @@ public sealed class AccountsApi(
         CancellationToken cancellationToken) =>
         Dispatch(request, "GET", "/rules/pending", cancellationToken);
 
+    [Function("RejectRule")]
+    public Task<HttpResponseData> RejectRule(
+        [HttpTrigger(AuthorizationLevel.Anonymous, "post", Route = "rules/{ruleId}/reject")] HttpRequestData request,
+        string ruleId,
+        CancellationToken cancellationToken) =>
+        Dispatch(request, "POST", "/rules/{ruleId}/reject", cancellationToken, new Dictionary<string, string> { ["ruleId"] = ruleId });
+
+    [Function("DryRunRule")]
+    public Task<HttpResponseData> DryRunRule(
+        [HttpTrigger(AuthorizationLevel.Anonymous, "get", Route = "rules/{ruleId}/dry-run")] HttpRequestData request,
+        string ruleId,
+        CancellationToken cancellationToken) =>
+        Dispatch(request, "GET", "/rules/{ruleId}/dry-run", cancellationToken, new Dictionary<string, string> { ["ruleId"] = ruleId });
+
     [Function("ApproveRule")]
     public Task<HttpResponseData> ApproveRule(
         [HttpTrigger(AuthorizationLevel.Anonymous, "post", Route = "rules/{ruleId}/approve")] HttpRequestData request,
