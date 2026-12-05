@@ -11,37 +11,138 @@ public sealed class FinanceApiException(int statusCode, string body) : Exception
     public string Body { get; } = body;
 }
 
+public sealed record CategoryItemDto(Guid CategoryId, string Name);
+
+public sealed record PendingRuleDto(Guid RuleId, string Token, Guid CategoryId, int Priority);
+
+public sealed record DryRunDto(int Version, IReadOnlyList<string> Descriptions);
+
+public sealed record SignInDto(string Subject, string Role, IReadOnlyList<Guid> CategoryIds);
+
+public sealed record ExportDto(string FileName, string ContentBase64);
+
 public sealed class FinanceApiClient(HttpClient http)
 {
     private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web);
 
-    public async Task<IReadOnlyList<AccountListItemDto>> ListAccountsAsync(
-        string? displayNameContains,
-        CancellationToken cancellationToken)
+    public Task<List<AccountListItemDto>> ListAccountsAsync(string? displayNameContains, CancellationToken cancellationToken)
     {
         var path = string.IsNullOrWhiteSpace(displayNameContains)
             ? "accounts"
             : "accounts?displayNameContains=" + Uri.EscapeDataString(displayNameContains);
-        using var response = await http.GetAsync(path, cancellationToken);
-        var body = await response.Content.ReadAsStringAsync(cancellationToken);
-        if (!response.IsSuccessStatusCode)
-        {
-            throw new FinanceApiException((int)response.StatusCode, body);
-        }
-
-        return JsonSerializer.Deserialize<List<AccountListItemDto>>(body, Json) ?? [];
+        return GetAsync<List<AccountListItemDto>>(path, cancellationToken);
     }
 
     public async Task<AddAccountResponse> AddAccountAsync(AddAccountRequest request, CancellationToken cancellationToken)
     {
         using var response = await http.PostAsJsonAsync("accounts", request, Json, cancellationToken);
+        return await ReadAsync<AddAccountResponse>(response, cancellationToken);
+    }
+
+    public Task ShareAccountAsync(ShareAccountRequest request, CancellationToken cancellationToken) =>
+        PostAsync("account-shares", request, cancellationToken);
+
+    public Task<List<CardListItemDto>> ListCardsAsync(CancellationToken cancellationToken) =>
+        GetAsync<List<CardListItemDto>>("cards", cancellationToken);
+
+    public Task AddCardAsync(AddCardRequest request, CancellationToken cancellationToken) =>
+        PostAsync("cards", request, cancellationToken);
+
+    public async Task RemoveCardAsync(Guid cardId, CancellationToken cancellationToken)
+    {
+        using var response = await http.DeleteAsync("cards/" + cardId, cancellationToken);
+        await ReadAsync<object>(response, cancellationToken);
+    }
+
+    public Task<List<TransactionListItemDto>> ListTransactionsAsync(Guid? accountId, DateOnly? from, DateOnly? to, string? text, CancellationToken cancellationToken)
+    {
+        var query = new List<string>();
+        if (accountId is Guid id)
+        {
+            query.Add("accountId=" + id);
+        }
+
+        if (from is DateOnly start)
+        {
+            query.Add("from=" + start.ToString("yyyy-MM-dd"));
+        }
+
+        if (to is DateOnly end)
+        {
+            query.Add("to=" + end.ToString("yyyy-MM-dd"));
+        }
+
+        if (!string.IsNullOrWhiteSpace(text))
+        {
+            query.Add("text=" + Uri.EscapeDataString(text));
+        }
+
+        var path = query.Count == 0 ? "transactions" : "transactions?" + string.Join('&', query);
+        return GetAsync<List<TransactionListItemDto>>(path, cancellationToken);
+    }
+
+    public Task<List<CategoryItemDto>> ListCategoriesAsync(CancellationToken cancellationToken) =>
+        GetAsync<List<CategoryItemDto>>("categories", cancellationToken);
+
+    public Task AddCategoryAsync(string name, CancellationToken cancellationToken) =>
+        PostAsync("categories", new { name }, cancellationToken);
+
+    public Task ProposeRuleAsync(string token, Guid categoryId, int priority, string source, CancellationToken cancellationToken) =>
+        PostAsync("rules", new { token, categoryId, priority, source }, cancellationToken);
+
+    public Task<List<PendingRuleDto>> ListPendingRulesAsync(CancellationToken cancellationToken) =>
+        GetAsync<List<PendingRuleDto>>("rules/pending", cancellationToken);
+
+    public Task ApproveRuleAsync(Guid ruleId, CancellationToken cancellationToken) =>
+        PostAsync("rules/" + ruleId + "/approve", new { }, cancellationToken);
+
+    public Task RejectRuleAsync(Guid ruleId, CancellationToken cancellationToken) =>
+        PostAsync("rules/" + ruleId + "/reject", new { }, cancellationToken);
+
+    public Task<DryRunDto> DryRunRuleAsync(Guid ruleId, DateOnly from, DateOnly to, CancellationToken cancellationToken) =>
+        GetAsync<DryRunDto>($"rules/{ruleId}/dry-run?from={from:yyyy-MM-dd}&to={to:yyyy-MM-dd}", cancellationToken);
+
+    public Task GrantCategoryAsync(string subject, Guid categoryId, CancellationToken cancellationToken) =>
+        PostAsync("category-grants", new { subject, categoryId }, cancellationToken);
+
+    public Task<SignInDto> SignInAsync(string token, CancellationToken cancellationToken) =>
+        PostReadAsync<SignInDto>("sign-in", new { token }, cancellationToken);
+
+    public Task<ExportDto> ExportTransactionsAsync(DateOnly from, DateOnly to, string? text, CancellationToken cancellationToken) =>
+        PostReadAsync<ExportDto>("exports/transactions", new { from, to, text }, cancellationToken);
+
+    private async Task<T> GetAsync<T>(string path, CancellationToken cancellationToken) where T : class
+    {
+        using var response = await http.GetAsync(path, cancellationToken);
+        return await ReadAsync<T>(response, cancellationToken);
+    }
+
+    private async Task PostAsync(string path, object body, CancellationToken cancellationToken)
+    {
+        using var response = await http.PostAsJsonAsync(path, body, Json, cancellationToken);
+        await ReadAsync<object>(response, cancellationToken);
+    }
+
+    private async Task<T> PostReadAsync<T>(string path, object body, CancellationToken cancellationToken)
+    {
+        using var response = await http.PostAsJsonAsync(path, body, Json, cancellationToken);
+        return await ReadAsync<T>(response, cancellationToken);
+    }
+
+    private static async Task<T> ReadAsync<T>(HttpResponseMessage response, CancellationToken cancellationToken)
+    {
         var body = await response.Content.ReadAsStringAsync(cancellationToken);
         if (!response.IsSuccessStatusCode)
         {
             throw new FinanceApiException((int)response.StatusCode, body);
         }
 
-        return JsonSerializer.Deserialize<AddAccountResponse>(body, Json)
+        if (typeof(T) == typeof(object))
+        {
+            return (T)(object)body;
+        }
+
+        return JsonSerializer.Deserialize<T>(body, Json)
             ?? throw new FinanceApiException((int)response.StatusCode, "Empty response.");
     }
 }

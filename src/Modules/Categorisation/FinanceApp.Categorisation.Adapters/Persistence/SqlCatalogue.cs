@@ -13,6 +13,12 @@ internal sealed class SqlCatalogue(CategorisationDbContext db) : ICatalogue
         return Task.CompletedTask;
     }
 
+    public async Task<IReadOnlyList<(Guid Id, string Name)>> ListCategoriesAsync(CancellationToken cancellationToken)
+    {
+        var rows = await db.Categories.AsNoTracking().OrderBy(row => row.Name).ToListAsync(cancellationToken);
+        return rows.Select(row => (row.Id, row.Name)).ToArray();
+    }
+
     public Task AddAreaAsync(Area area, CancellationToken cancellationToken)
     {
         db.Areas.Add(new AreaRow { Id = area.Id.Value, Name = area.Name });

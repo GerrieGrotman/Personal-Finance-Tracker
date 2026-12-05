@@ -12,6 +12,15 @@ public sealed class UserSession
 
     public bool IsAppOwner { get; set; } = true;
 
+    public event Action? Changed;
+
+    public void Use(Guid id, bool appOwner)
+    {
+        UserId = id;
+        IsAppOwner = appOwner;
+        Changed?.Invoke();
+    }
+
     public string RoleLabel => UserId == PartnerId
         ? "partner"
         : UserId == FamilyMemberId
@@ -27,7 +36,11 @@ public sealed class AuthHeaderHandler(UserSession session) : DelegatingHandler
         request.Headers.TryAddWithoutValidation("X-User-Id", session.UserId.ToString());
         request.Headers.Remove("X-App-Owner");
         request.Headers.TryAddWithoutValidation("X-App-Owner", session.IsAppOwner ? "true" : "false");
-        request.Headers.Accept.Add(new MediaTypeWithQualityHeaderValue("application/json"));
+        if (!request.Headers.Accept.Any())
+        {
+            request.Headers.Accept.Add(new MediaTypeWithQualityHeaderValue("application/json"));
+        }
+
         return base.SendAsync(request, cancellationToken);
     }
 }

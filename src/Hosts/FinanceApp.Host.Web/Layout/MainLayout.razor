@@ -1,11 +1,29 @@
 @inherits LayoutComponentBase
+@inject UserSession Session
 
 <div class="shell">
     <header>
         <p class="mark">Household ledger</p>
-        <h1>Accounts</h1>
+        <nav>
+            <NavLink href="/">Sign in</NavLink>
+            <NavLink href="accounts">Accounts</NavLink>
+            <NavLink href="cards">Cards</NavLink>
+            <NavLink href="transactions">Transactions</NavLink>
+            <NavLink href="categories">Categories</NavLink>
+            <NavLink href="export">Export</NavLink>
+        </nav>
+        <div class="roles" role="group" aria-label="Sample role">
+            <button type="button" class="@RoleClass(UserSession.OwnerId)" @onclick="() => Session.Use(UserSession.OwnerId, true)">Owner</button>
+            <button type="button" class="@RoleClass(UserSession.PartnerId)" @onclick="() => Session.Use(UserSession.PartnerId, false)">Partner</button>
+            <button type="button" class="@RoleClass(UserSession.FamilyMemberId)" @onclick="() => Session.Use(UserSession.FamilyMemberId, false)">Family member</button>
+        </div>
+        <p class="who">Signed in as <strong>@Session.RoleLabel</strong>@(Session.IsAppOwner ? " (app owner flag on, still scoped)" : "")</p>
     </header>
     <main>
         @Body
     </main>
 </div>
+
+@code {
+    private string RoleClass(Guid id) => Session.UserId == id ? "role on" : "role";
+}

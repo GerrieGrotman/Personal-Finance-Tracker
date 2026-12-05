@@ -12,7 +12,9 @@ builder.Services.AddScoped<AuthHeaderHandler>();
 builder.Services.AddScoped(sp =>
 {
     var configured = builder.Configuration["ApiBaseUrl"] ?? "http://localhost:7071/api/";
-    return new HttpClient(sp.GetRequiredService<AuthHeaderHandler>())
+    var handler = sp.GetRequiredService<AuthHeaderHandler>();
+    handler.InnerHandler = new HttpClientHandler();
+    return new HttpClient(handler)
     {
         BaseAddress = new Uri(configured)
     };

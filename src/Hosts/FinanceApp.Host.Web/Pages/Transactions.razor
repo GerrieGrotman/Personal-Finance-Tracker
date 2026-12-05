@@ -1,0 +1,123 @@
+@page "/transactions"
+@inject FinanceApiClient Api
+@inject UserSession Session
+@implements IDisposable
+
+<PageTitle>Transactions</PageTitle>
+
+<section class="panel">
+    <h2>Filters</h2>
+    <form @onsubmit="LoadAsync" @onsubmit:preventDefault="true" class="filters">
+        <label>Account
+            <select @bind="accountId">
+                <option value="">All visible</option>
+                @foreach (var account in accounts)
+                {
+                    <option value="@account.AccountId">@account.DisplayName</option>
+                }
+            </select>
+        </label>
+        <label>From <input @bind="from" type="date" /></label>
+        <label>To <input @bind="to" type="date" /></label>
+        <label>Text <input @bind="text" placeholder="Grocer" /></label>
+        <button type="submit" class="primary" disabled="@busy">Apply</button>
+    </form>
+    @if (!string.IsNullOrEmpty(message))
+    {
+        <p class="message" role="status">@message</p>
+    }
+</section>
+
+<section class="panel">
+    <h2>Transactions</h2>
+    @if (rows.Count == 0)
+    {
+        <p>No transactions match.</p>
+    }
+    else
+    {
+        <table>
+            <thead>
+                <tr><th>Date</th><th>Time</th><th>Description</th><th>Amount</th><th>Balance</th></tr>
+            </thead>
+            <tbody>
+                @foreach (var row in rows)
+                {
+                    <tr>
+                        <td>@row.Date.ToString("yyyy-MM-dd")</td>
+                        <td>@(row.Time?.ToString("HH:mm") ?? "")</td>
+                        <td>@row.Description</td>
+                        <td class="num">@row.Amount.ToString("0.00")</td>
+                        <td class="num">@row.Balance.ToString("0.00")</td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    }
+</section>
+
+@code {
+    private List<AccountListItemDto> accounts = [];
+    private List<TransactionListItemDto> rows = [];
+    private string accountId = "";
+    private DateTime? from = new DateTime(2026, 3, 1);
+    private DateTime? to = new DateTime(2027, 2, 28);
+    private string text = "";
+    private string? message;
+    private bool busy;
+
+    protected override async Task OnInitializedAsync()
+    {
+        Session.Changed += OnChanged;
+        await LoadAsync();
+    }
+
+    private void OnChanged() => _ = InvokeAsync(LoadAsync);
+
+    public void Dispose() => Session.Changed -= OnChanged;
+
+    private int loadVersion;
+
+    private async Task LoadAsync()
+    {
+        var version = ++loadVersion;
+        busy = true;
+        message = null;
+        try
+        {
+            var nextAccounts = (await Api.ListAccountsAsync(null, CancellationToken.None)).ToList();
+            Guid? filter = Guid.TryParse(accountId, out var id) ? id : null;
+            var nextRows = (await Api.ListTransactionsAsync(
+                filter,
+                from is null ? null : DateOnly.FromDateTime(from.Value),
+                to is null ? null : DateOnly.FromDateTime(to.Value),
+                string.IsNullOrWhiteSpace(text) ? null : text.Trim(),
+                CancellationToken.None)).ToList();
+            if (version != loadVersion)
+            {
+                return;
+            }
+
+            accounts = nextAccounts;
+            rows = nextRows;
+        }
+        catch (Exception ex)
+        {
+            if (version != loadVersion)
+            {
+                return;
+            }
+
+            rows = [];
+            message = ex is FinanceApiException api ? api.Body : ex.Message;
+        }
+        finally
+        {
+            if (version == loadVersion)
+            {
+                busy = false;
+                StateHasChanged();
+            }
+        }
+    }
+}

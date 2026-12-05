@@ -61,4 +61,24 @@ public static class IdentityModule
         using var scope = services.CreateScope();
         scope.ServiceProvider.GetRequiredService<IdentityDbContext>().Database.EnsureCreated();
     }
+
+    public static void SeedSampleUsers(IServiceProvider services)
+    {
+        using var scope = services.CreateScope();
+        var db = scope.ServiceProvider.GetRequiredService<IdentityDbContext>();
+        Add(db, Guid.Parse("11111111-1111-1111-1111-111111111111"), "owner-subject", "Owner");
+        Add(db, Guid.Parse("22222222-2222-2222-2222-222222222222"), "partner-subject", "Member");
+        Add(db, Guid.Parse("33333333-3333-3333-3333-333333333333"), "family-subject", "Member");
+        db.SaveChanges();
+    }
+
+    private static void Add(IdentityDbContext db, Guid id, string subject, string role)
+    {
+        if (db.Entries.Any(entry => entry.Id == id))
+        {
+            return;
+        }
+
+        db.Entries.Add(new EntryRow { Id = id, Subject = subject, Role = role });
+    }
 }

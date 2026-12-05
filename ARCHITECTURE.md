@@ -61,6 +61,7 @@ The four shells in 0.4 now have slices. This is the part that is true in the cod
 - **Request scope.** `ComposedAccessScopeProvider` runs for every request, including `X-User-Id`. It loads `IAccountAccessQueries` and the allow-list category grants. `SeesAllCategories` is true only when the stored role is Owner. `IsAppOwner` does not add accounts or categories. Transaction queries call `ApplyCategories`. An unscoped transaction query fails AT-06.
 - **Category write-back.** A matching auto rule raises `ClassificationDecidedEvent`. Ledger `OnClassificationDecided` sets `CategoryId` only while the row has none.
 - **Rule versions.** Approve stores a new version and marks the previous row superseded. Reject marks it superseded and leaves the queue. `DryRunRule` returns descriptions the caller can already see. It does not approve the rule.
+- **Web UI.** `Host.Web` is Blazor WebAssembly: sign-in, sample roles, accounts (owners and sharing), cards, filtered transactions, categories and the rule queue (dry run, approve, reject), and Excel export. `Host.Local` dispatches the same `IEndpoint` list over HTTP so the UI can run without the Functions CLI. The Functions host remains `Host.Api`. Sample users `owner-subject`, `partner-subject` and `family-subject` are seeded only when `Identity:SeedSampleUsers` is true.
 
 ---
 

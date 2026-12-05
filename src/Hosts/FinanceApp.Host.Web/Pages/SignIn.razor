@@ -1,0 +1,49 @@
+@page "/"
+@inject FinanceApiClient Api
+
+<PageTitle>Sign in</PageTitle>
+
+<section class="panel">
+    <h2>Sign in</h2>
+    <p class="lede">
+        Local use picks a sample role above. Those ids are the stub <code>X-User-Id</code> path.
+        A Google ID token is checked only when a client id is configured.
+    </p>
+    <form @onsubmit="SubmitAsync" @onsubmit:preventDefault="true">
+        <label>ID token <input @bind="token" required placeholder="paste a token" /></label>
+        <button type="submit" class="primary" disabled="@busy">Check token</button>
+    </form>
+    @if (!string.IsNullOrEmpty(message))
+    {
+        <p class="message" role="status">@message</p>
+    }
+</section>
+
+@code {
+    private string token = "";
+    private string? message;
+    private bool busy;
+
+    private async Task SubmitAsync()
+    {
+        busy = true;
+        message = null;
+        try
+        {
+            var signedIn = await Api.SignInAsync(token.Trim(), CancellationToken.None);
+            message = $"Signed in as {signedIn.Subject}, role {signedIn.Role}.";
+        }
+        catch (FinanceApiException ex)
+        {
+            message = ex.Body;
+        }
+        catch (Exception ex)
+        {
+            message = ex.Message;
+        }
+        finally
+        {
+            busy = false;
+        }
+    }
+}

@@ -1,0 +1,164 @@
+@page "/cards"
+@inject FinanceApiClient Api
+@inject UserSession Session
+@implements IDisposable
+
+<PageTitle>Cards</PageTitle>
+
+<section class="panel">
+    <h2>Add a card</h2>
+    <form @onsubmit="AddAsync" @onsubmit:preventDefault="true">
+        <label>Account
+            <select @bind="accountId">
+                <option value="">Choose</option>
+                @foreach (var account in accounts)
+                {
+                    <option value="@account.AccountId">@account.DisplayName</option>
+                }
+            </select>
+        </label>
+        <label>Last 4 <input @bind="last4" maxlength="4" required placeholder="1001" /></label>
+        <label>Label <input @bind="label" maxlength="40" required placeholder="Household card" /></label>
+        <button type="submit" class="primary" disabled="@busy">Add card</button>
+    </form>
+    @if (!string.IsNullOrEmpty(message))
+    {
+        <p class="message" role="status">@message</p>
+    }
+</section>
+
+<section class="panel">
+    <div class="row">
+        <h2>Cards</h2>
+        <button type="button" @onclick="LoadAsync" disabled="@busy">Refresh</button>
+    </div>
+    @if (cards.Count == 0)
+    {
+        <p>No cards for this role.</p>
+    }
+    else
+    {
+        <table>
+            <thead>
+                <tr><th>Label</th><th>Masked</th><th>Account</th><th></th></tr>
+            </thead>
+            <tbody>
+                @foreach (var card in cards)
+                {
+                    <tr>
+                        <td>@card.Label</td>
+                        <td>@card.Masked</td>
+                        <td>@AccountName(card.AccountId)</td>
+                        <td><button type="button" @onclick="() => RemoveAsync(card.CardId)">Remove</button></td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    }
+</section>
+
+@code {
+    private List<AccountListItemDto> accounts = [];
+    private List<CardListItemDto> cards = [];
+    private string accountId = "";
+    private string last4 = "1001";
+    private string label = "Household card";
+    private string? message;
+    private bool busy;
+
+    protected override async Task OnInitializedAsync()
+    {
+        Session.Changed += OnChanged;
+        await LoadAsync();
+    }
+
+    private void OnChanged() => _ = InvokeAsync(LoadAsync);
+
+    public void Dispose() => Session.Changed -= OnChanged;
+
+    private string AccountName(Guid id) => accounts.FirstOrDefault(account => account.AccountId == id)?.DisplayName ?? "account";
+
+    private int loadVersion;
+
+    private async Task LoadAsync()
+    {
+        var version = ++loadVersion;
+        busy = true;
+        try
+        {
+            var nextAccounts = (await Api.ListAccountsAsync(null, CancellationToken.None)).ToList();
+            var nextCards = (await Api.ListCardsAsync(CancellationToken.None)).ToList();
+            if (version != loadVersion)
+            {
+                return;
+            }
+
+            accounts = nextAccounts;
+            cards = nextCards;
+        }
+        catch (Exception ex)
+        {
+            if (version != loadVersion)
+            {
+                return;
+            }
+
+            accounts = [];
+            cards = [];
+            message = ex is FinanceApiException api ? api.Body : ex.Message;
+        }
+        finally
+        {
+            if (version == loadVersion)
+            {
+                busy = false;
+                StateHasChanged();
+            }
+        }
+    }
+
+    private async Task AddAsync()
+    {
+        if (!Guid.TryParse(accountId, out var id))
+        {
+            message = "Choose an account.";
+            return;
+        }
+
+        busy = true;
+        message = null;
+        try
+        {
+            await Api.AddCardAsync(new AddCardRequest(id, last4.Trim(), label.Trim()), CancellationToken.None);
+            message = "Card added.";
+            await LoadAsync();
+        }
+        catch (FinanceApiException ex)
+        {
+            message = ex.Body;
+        }
+        finally
+        {
+            busy = false;
+        }
+    }
+
+    private async Task RemoveAsync(Guid cardId)
+    {
+        busy = true;
+        message = null;
+        try
+        {
+            await Api.RemoveCardAsync(cardId, CancellationToken.None);
+            await LoadAsync();
+        }
+        catch (FinanceApiException ex)
+        {
+            message = ex.Body;
+        }
+        finally
+        {
+            busy = false;
+        }
+    }
+}

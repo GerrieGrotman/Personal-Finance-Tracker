@@ -121,6 +121,8 @@ Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "Identity", "Identity", "{A6
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "FinanceApp.Identity.Application.Tests", "tests\Modules\Identity\Application.Tests\FinanceApp.Identity.Application.Tests.csproj", "{47335D13-EDC8-4C6D-B6DD-A42F2BED6C9A}"
 EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "FinanceApp.Host.Local", "src\Hosts\FinanceApp.Host.Local\FinanceApp.Host.Local.csproj", "{B96DFCF2-96E8-4FF5-932E-B3060B06BA34}"
+EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
 		Debug|Any CPU = Debug|Any CPU
@@ -290,6 +292,10 @@ Global
 		{47335D13-EDC8-4C6D-B6DD-A42F2BED6C9A}.Debug|Any CPU.Build.0 = Debug|Any CPU
 		{47335D13-EDC8-4C6D-B6DD-A42F2BED6C9A}.Release|Any CPU.ActiveCfg = Release|Any CPU
 		{47335D13-EDC8-4C6D-B6DD-A42F2BED6C9A}.Release|Any CPU.Build.0 = Release|Any CPU
+		{B96DFCF2-96E8-4FF5-932E-B3060B06BA34}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{B96DFCF2-96E8-4FF5-932E-B3060B06BA34}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{B96DFCF2-96E8-4FF5-932E-B3060B06BA34}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{B96DFCF2-96E8-4FF5-932E-B3060B06BA34}.Release|Any CPU.Build.0 = Release|Any CPU
 	EndGlobalSection
 	GlobalSection(NestedProjects) = preSolution
 		{02A8D147-AE23-4882-9A55-AD4F8CB3E14A} = {80DB6CA0-B068-422F-BF97-F854CCEC67F4}
@@ -348,5 +354,6 @@ Global
 		{5E300534-BFD5-4134-B690-3F0A271BD428} = {154B0AFB-A68A-427E-A0D3-EE570F791C1F}
 		{A6FB475A-81A0-4A1E-AFBC-3D77871C5DB1} = {7E6CCDD7-2831-4FF0-9A01-F1B303921E71}
 		{47335D13-EDC8-4C6D-B6DD-A42F2BED6C9A} = {A6FB475A-81A0-4A1E-AFBC-3D77871C5DB1}
+		{B96DFCF2-96E8-4FF5-932E-B3060B06BA34} = {A8CE143F-18EC-4850-9F3E-E823D15B6F23}
 	EndGlobalSection
 EndGlobal

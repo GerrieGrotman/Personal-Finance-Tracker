@@ -17,3 +17,4 @@
 - Identity: allow-list, category grants, sign-in, and Google ID-token validation when a client id is configured. The stub header remains for local use.
 - Every request, including the stub user id, loads account shares and category grants. A missing grant hides the categorised row. The app-owner flag does not add rows.
 - Approving a rule stores a new version. `DryRunRule` previews matches. `ClassificationDecidedEvent` writes the category id onto the ledger transaction once. Rejecting a rule drops it from the queue.
+- Blazor screens: sign-in, accounts with owners and sharing, cards, filtered transactions, categories and the rule queue, and Excel export. `Host.Local` serves the same endpoints for local use.

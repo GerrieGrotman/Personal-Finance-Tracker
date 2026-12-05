@@ -5,6 +5,7 @@ namespace FinanceApp.Categorisation.Application.Ports;
 internal interface ICatalogue
 {
     Task AddCategoryAsync(Category category, CancellationToken cancellationToken);
+    Task<IReadOnlyList<(Guid Id, string Name)>> ListCategoriesAsync(CancellationToken cancellationToken);
     Task AddAreaAsync(Area area, CancellationToken cancellationToken);
     Task AddRuleAsync(MappingRule rule, CancellationToken cancellationToken);
     Task<MappingRule?> GetRuleAsync(RuleId id, CancellationToken cancellationToken);

@@ -31,4 +31,4 @@ No invariants are implemented in this shell. When rules exist, a `manual` classi
 
 ## Slices
 
-AddCategory, AddArea, ProposeRule, ApproveRule, RejectRule, ListPendingRules, DryRunRule, and OnTransactionsRecorded. A learned rule does not auto-apply until it is approved. Approval writes version 2 and leaves version 1 in place. DryRunRule lists descriptions the rule would match. It does not approve the rule. A rejected rule leaves the queue and does not auto-apply.
+AddCategory, ListCategories, AddArea, ProposeRule, ApproveRule, RejectRule, ListPendingRules, DryRunRule, and OnTransactionsRecorded. A learned rule does not auto-apply until it is approved. Approval writes version 2 and leaves version 1 in place. DryRunRule lists descriptions the rule would match. It does not approve the rule. A rejected rule leaves the queue and does not auto-apply.

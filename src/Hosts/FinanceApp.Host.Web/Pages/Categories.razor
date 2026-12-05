@@ -1,0 +1,313 @@
+@page "/categories"
+@inject FinanceApiClient Api
+@inject UserSession Session
+@implements IDisposable
+
+<PageTitle>Categories</PageTitle>
+
+<section class="panel">
+    <h2>Category</h2>
+    <form @onsubmit="AddCategoryAsync" @onsubmit:preventDefault="true" class="filters">
+        <label>Name <input @bind="categoryName" required placeholder="Groceries" /></label>
+        <button type="submit" class="primary" disabled="@busy">Add category</button>
+    </form>
+    @if (categories.Count == 0)
+    {
+        <p>No categories yet.</p>
+    }
+    else
+    {
+        <ul>
+            @foreach (var category in categories)
+            {
+                <li>@category.Name</li>
+            }
+        </ul>
+    }
+</section>
+
+<section class="panel">
+    <h2>Rule</h2>
+    <form @onsubmit="ProposeAsync" @onsubmit:preventDefault="true">
+        <label>Token <input @bind="token" required placeholder="Grocer" /></label>
+        <label>Category
+            <select @bind="categoryId">
+                <option value="">Choose</option>
+                @foreach (var category in categories)
+                {
+                    <option value="@category.CategoryId">@category.Name</option>
+                }
+            </select>
+        </label>
+        <label>Priority <input @bind="priority" type="number" /></label>
+        <label>Source
+            <select @bind="source">
+                <option value="learned">learned</option>
+                <option value="ai-suggested">ai-suggested</option>
+                <option value="rule">rule</option>
+                <option value="me">me</option>
+            </select>
+        </label>
+        <button type="submit" class="primary" disabled="@busy">Propose</button>
+    </form>
+</section>
+
+<section class="panel">
+    <div class="row">
+        <h2>Review queue</h2>
+        <button type="button" @onclick="LoadAsync" disabled="@busy">Refresh</button>
+    </div>
+    @if (pending.Count == 0)
+    {
+        <p>Nothing waiting.</p>
+    }
+    else
+    {
+        <table>
+            <thead>
+                <tr><th>Token</th><th>Category</th><th>Priority</th><th></th></tr>
+            </thead>
+            <tbody>
+                @foreach (var rule in pending)
+                {
+                    <tr>
+                        <td>@rule.Token</td>
+                        <td>@CategoryName(rule.CategoryId)</td>
+                        <td>@rule.Priority</td>
+                        <td class="actions">
+                            <button type="button" @onclick="() => DryRunAsync(rule.RuleId)">Dry run</button>
+                            <button type="button" @onclick="() => ApproveAsync(rule.RuleId)">Approve</button>
+                            <button type="button" @onclick="() => RejectAsync(rule.RuleId)">Reject</button>
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    }
+    @if (hits is not null)
+    {
+        <p>Dry run version @hits.Version: @(hits.Descriptions.Count == 0 ? "no matches" : string.Join(", ", hits.Descriptions))</p>
+    }
+    @if (!string.IsNullOrEmpty(message))
+    {
+        <p class="message" role="status">@message</p>
+    }
+</section>
+
+<section class="panel">
+    <h2>Grant a category</h2>
+    <form @onsubmit="GrantAsync" @onsubmit:preventDefault="true" class="filters">
+        <label>Subject
+            <select @bind="grantSubject">
+                <option value="partner-subject">partner-subject</option>
+                <option value="family-subject">family-subject</option>
+            </select>
+        </label>
+        <label>Category
+            <select @bind="grantCategoryId">
+                <option value="">Choose</option>
+                @foreach (var category in categories)
+                {
+                    <option value="@category.CategoryId">@category.Name</option>
+                }
+            </select>
+        </label>
+        <button type="submit" class="primary" disabled="@busy">Grant</button>
+    </form>
+</section>
+
+@code {
+    private List<CategoryItemDto> categories = [];
+    private List<PendingRuleDto> pending = [];
+    private string categoryName = "";
+    private string token = "";
+    private string categoryId = "";
+    private int priority = 10;
+    private string source = "learned";
+    private string grantSubject = "partner-subject";
+    private string grantCategoryId = "";
+    private DryRunDto? hits;
+    private string? message;
+    private bool busy;
+
+    protected override async Task OnInitializedAsync()
+    {
+        Session.Changed += OnChanged;
+        await LoadAsync();
+    }
+
+    private void OnChanged() => _ = InvokeAsync(LoadAsync);
+
+    public void Dispose() => Session.Changed -= OnChanged;
+
+    private string CategoryName(Guid id) => categories.FirstOrDefault(category => category.CategoryId == id)?.Name ?? "category";
+
+    private int loadVersion;
+
+    private async Task LoadAsync()
+    {
+        var version = ++loadVersion;
+        busy = true;
+        try
+        {
+            var nextCategories = (await Api.ListCategoriesAsync(CancellationToken.None)).ToList();
+            var nextPending = (await Api.ListPendingRulesAsync(CancellationToken.None)).ToList();
+            if (version != loadVersion)
+            {
+                return;
+            }
+
+            categories = nextCategories;
+            pending = nextPending;
+        }
+        catch (Exception ex)
+        {
+            if (version != loadVersion)
+            {
+                return;
+            }
+
+            categories = [];
+            pending = [];
+            message = ex is FinanceApiException api ? api.Body : ex.Message;
+        }
+        finally
+        {
+            if (version == loadVersion)
+            {
+                busy = false;
+                StateHasChanged();
+            }
+        }
+    }
+
+    private async Task AddCategoryAsync()
+    {
+        busy = true;
+        message = null;
+        try
+        {
+            await Api.AddCategoryAsync(categoryName.Trim(), CancellationToken.None);
+            categoryName = "";
+            await LoadAsync();
+        }
+        catch (FinanceApiException ex)
+        {
+            message = ex.Body;
+        }
+        finally
+        {
+            busy = false;
+        }
+    }
+
+    private async Task ProposeAsync()
+    {
+        if (!Guid.TryParse(categoryId, out var id))
+        {
+            message = "Choose a category.";
+            return;
+        }
+
+        busy = true;
+        message = null;
+        try
+        {
+            await Api.ProposeRuleAsync(token.Trim(), id, priority, source, CancellationToken.None);
+            token = "";
+            await LoadAsync();
+        }
+        catch (FinanceApiException ex)
+        {
+            message = ex.Body;
+        }
+        finally
+        {
+            busy = false;
+        }
+    }
+
+    private async Task ApproveAsync(Guid ruleId)
+    {
+        busy = true;
+        message = null;
+        try
+        {
+            await Api.ApproveRuleAsync(ruleId, CancellationToken.None);
+            hits = null;
+            message = "Approved as a new version.";
+            await LoadAsync();
+        }
+        catch (FinanceApiException ex)
+        {
+            message = ex.Body;
+        }
+        finally
+        {
+            busy = false;
+        }
+    }
+
+    private async Task RejectAsync(Guid ruleId)
+    {
+        busy = true;
+        message = null;
+        try
+        {
+            await Api.RejectRuleAsync(ruleId, CancellationToken.None);
+            message = "Rejected.";
+            await LoadAsync();
+        }
+        catch (FinanceApiException ex)
+        {
+            message = ex.Body;
+        }
+        finally
+        {
+            busy = false;
+        }
+    }
+
+    private async Task DryRunAsync(Guid ruleId)
+    {
+        busy = true;
+        message = null;
+        try
+        {
+            hits = await Api.DryRunRuleAsync(ruleId, new DateOnly(2000, 1, 1), new DateOnly(2100, 1, 1), CancellationToken.None);
+        }
+        catch (FinanceApiException ex)
+        {
+            message = ex.Body;
+        }
+        finally
+        {
+            busy = false;
+        }
+    }
+
+    private async Task GrantAsync()
+    {
+        if (!Guid.TryParse(grantCategoryId, out var id))
+        {
+            message = "Choose a category.";
+            return;
+        }
+
+        busy = true;
+        message = null;
+        try
+        {
+            await Api.GrantCategoryAsync(grantSubject, id, CancellationToken.None);
+            message = "Grant saved.";
+        }
+        catch (FinanceApiException ex)
+        {
+            message = ex.Body;
+        }
+        finally
+        {
+            busy = false;
+        }
+    }
+}
