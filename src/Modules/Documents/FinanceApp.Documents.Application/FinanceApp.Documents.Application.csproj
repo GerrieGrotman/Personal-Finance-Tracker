@@ -6,4 +6,8 @@
     <ProjectReference Include="../../../BuildingBlocks/FinanceApp.BuildingBlocks.Domain/FinanceApp.BuildingBlocks.Domain.csproj" />
     <ProjectReference Include="../../../BuildingBlocks/FinanceApp.BuildingBlocks.Contracts/FinanceApp.BuildingBlocks.Contracts.csproj" />
   </ItemGroup>
+  <ItemGroup>
+    <InternalsVisibleTo Include="FinanceApp.Documents.Adapters" />
+    <InternalsVisibleTo Include="FinanceApp.Documents.Adapters.Tests" />
+  </ItemGroup>
 </Project>

@@ -51,6 +51,7 @@ The walking skeleton is on `main`. Where the code differs from the target in thi
 - **SDK analysers.** `Directory.Build.props` sets `AnalysisMode` to `None`. The latest CA rules (for example CA1822) fail the build on the shapes in this file. Nullable, the banned-API analyser and the Tier 1 tests are the gates. Turn CA rules back on when they are tuned, not before.
 - **AT-19** matches `Account` inside names such as `ListAccounts` and `accountColumn`. A trailing word boundary would miss those.
 - **Slice template post-action.** `dotnet new finance-slice` does not run SpecCheck itself. A script post-action asks for confirmation and then runs in the output folder, which blocks CI. After scaffolding, run `dotnet run --project tools/SpecCheck -- --fix-index` from the repo root.
+- **Document bytes (ADR-0015, 2026-12-05).** Original files go to the owner's Google Drive through `IDocumentFileStore`. The API stores the file id. The Gmail watcher stays in phase 4.
 - **Not in this run:** the `finance-module` template, `tools/OutboxAdmin`, PublicAPI analyser files, a generated OpenAPI pipeline (the checked-in `spec/api/openapi.json` is hand-written for the two account routes), and Azure deployment.
 
 ---

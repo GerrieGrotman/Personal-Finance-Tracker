@@ -50,9 +50,9 @@ static void CompareAdrs(string root, List<string> failures)
         return;
     }
 
-    if (spec.Length != 14)
+    if (spec.Length < 15 || !spec.Contains("0015-drive-document-storage.md"))
     {
-        failures.Add($"Expected 14 ADR files, found {spec.Length}.");
+        failures.Add($"Expected ADR-0015 and at least 15 ADR files, found {spec.Length}.");
     }
 
     foreach (var name in spec)

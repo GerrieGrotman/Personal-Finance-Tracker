@@ -82,8 +82,11 @@ Sign-in is Google, checked in the API, with an allow-list of invited addresses. 
 
 .NET. Azure SQL is the database (ADR-0007). EF Core for writes and projections (ADR-0008). Phase 0 tests use SQLite. Excel export uses ClosedXML. The desktop worker can keep calling the existing Python OCR and the first bank parser instead of rewriting them.
 
+## Decisions since phase 0
+
+- Original documents (slip and invoice images, PDFs, statements) are stored in the owner's Google Drive (ADR-0015). The Documents module keeps a provider-neutral `IDocumentFileStore`. The Drive adapter uses an app folder and stores the file id on the document. OAuth scope is `drive.file`. Blob or OneDrive would be a different adapter.
+- The Gmail invoice watcher stays in phase 4.
+
 ## Open points
 
-- ADR-0012: whether a catch-all Functions route can host file upload. Not spiked in phase 0.
-- Where original files live: a Drive folder, a OneDrive folder, or Blob. The API only stores a reference.
-- The Gmail watcher is phase 4 in the architecture. Whether it moves earlier is still an Owner choice.
+- ADR-0012 records whether file bytes can travel through the Functions host. See that ADR for the spike result.

@@ -1,3 +1,5 @@
+using FinanceApp.Documents.Adapters.Storage;
+using FinanceApp.Documents.Application.Ports;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 
@@ -9,6 +11,15 @@ public static class DocumentsModule
     {
         ArgumentNullException.ThrowIfNull(services);
         ArgumentNullException.ThrowIfNull(configuration);
+        if (string.Equals(configuration["Documents:FileStore"], "Drive", StringComparison.OrdinalIgnoreCase))
+        {
+            services.AddSingleton<IDocumentFileStore, DriveDocumentFileStore>();
+        }
+        else
+        {
+            services.AddSingleton<IDocumentFileStore, MemoryDocumentFileStore>();
+        }
+
         return services;
     }
 }

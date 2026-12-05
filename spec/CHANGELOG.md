@@ -6,3 +6,7 @@
 - Added the living spec: product overview, permissions, domain model, phase 0 schema, module notes, report shapes, desktop worker and Android.
 - Phase 0 walking skeleton: Shared Kernel, five module projects, Ledger `AddAccount` and `ListAccounts` with EF Core, SQLite tests, Azure SQL as config only, Tier 1 architecture tests with canaries, `dotnet new finance-slice`, and a CI workflow.
 - Google sign-in and Azure deployment are not implemented. ADR-0012's file-upload spike is still open.
+
+## 2026-12-05 (continued)
+
+- ADR-0015 Accepted. Original documents go to the owner's Google Drive through `IDocumentFileStore`. Scope `drive.file`. The Gmail watcher stays in phase 4.
