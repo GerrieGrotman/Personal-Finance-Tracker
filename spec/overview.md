@@ -89,4 +89,4 @@ Sign-in is Google, checked in the API, with an allow-list of invited addresses. 
 
 ## Open points
 
-- ADR-0012 records whether file bytes can travel through the Functions host. See that ADR for the spike result.
+None that block phase 1. ADR-0012's result is: file bytes go to Drive, and the API stores the file id. A direct Functions upload was not deployed to Consumption.

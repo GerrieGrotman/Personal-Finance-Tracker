@@ -43,6 +43,17 @@ public sealed class AccountsApi(
         string method,
         CancellationToken cancellationToken)
     {
+        if (request.Headers.TryGetValues("Content-Type", out var contentTypes)
+            && contentTypes.Any(DirectUploadPolicy.IsMultipart))
+        {
+            var rejected = request.CreateResponse(HttpStatusCode.UnsupportedMediaType);
+            AddCors(rejected);
+            await rejected.WriteStringAsync(
+                JsonSerializer.Serialize(new { code = "Upload.NotAccepted", message = DirectUploadPolicy.Rejection }, Json),
+                cancellationToken);
+            return rejected;
+        }
+
         if (!TryReadUser(request, out var userId, out var appOwner))
         {
             var missing = request.CreateResponse(HttpStatusCode.Unauthorized);

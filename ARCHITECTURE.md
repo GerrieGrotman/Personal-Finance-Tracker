@@ -46,7 +46,7 @@ The walking skeleton is on `main`. Where the code differs from the target in thi
 - **Tests use SQLite.** CI is Linux, so there is no LocalDB, and Testcontainers is not required for this skeleton. Azure SQL remains the deploy target (connection string only; nothing is deployed). The EF model uses schema `ledger` on SQL Server and drops the schema name on SQLite, which has none.
 - **Golden examples may be `planned`.** R-102 already says a missing slice is marked `planned`. The sample test in 10.8 required five existing directories. The implemented AT-16 ignores a line that says `planned` and fails if a line that does not say `planned` has no slice folder.
 - **Hosts.** `Host.Api` (isolated Azure Functions) and `Host.Web` (Blazor WASM) exist. `Host.Desktop` and `Host.Android` do not; they arrive with those phases. Google sign-in is a stub (`Auth:Mode=Stub`, `X-User-Id`). No secrets are stored.
-- **ADR-0012 is accepted and still open.** The decision is to spike catch-all routing and file upload before relying on it. Phase 0 does not run that spike. `Host.Api` maps the two account routes with explicit HTTP triggers and dispatches to `IEndpoint`. `ISender` is injected into the endpoint so the host does not reference `BuildingBlocks.Application`.
+- **ADR-0012 result (2026-12-05).** File bytes do not go through Functions. An 8 MB image and a two-page PDF stream locally under a 20 MB cap; `HttpRequestData` is not a stream. The host rejects multipart. Originals go to Drive (ADR-0015). `ISender` is injected into the endpoint so the host does not reference `BuildingBlocks.Application`. The spike was not deployed to Consumption (no Azure subscription in that run).
 - **ADRs** are files in `spec/adr/` and the same files in `docs/adr/`. SpecCheck fails if the two copies differ.
 - **SDK analysers.** `Directory.Build.props` sets `AnalysisMode` to `None`. The latest CA rules (for example CA1822) fail the build on the shapes in this file. Nullable, the banned-API analyser and the Tier 1 tests are the gates. Turn CA rules back on when they are tuned, not before.
 - **AT-19** matches `Account` inside names such as `ListAccounts` and `accountColumn`. A trailing word boundary would miss those.
@@ -1421,7 +1421,7 @@ A **small** Shared Kernel in `BuildingBlocks.Domain` (and `AccessScope` in `Buil
 
 ## 14. Decisions (accepted 2026-12-05)
 
-These decisions are **Accepted** on 2026-12-05. Each one is a file in `spec/adr/` and is mirrored in `docs/adr/` (SpecCheck keeps the copies identical). **Revised 5 Dec 2026** after the Owner clarified the goal (section 0): ADR-0002 keeps the small module count with an agent rationale; ADR-0003 reverses the earlier "light CQRS" proposal; ADR-0004 and ADR-0005 are revised; ADR-0011 is extended for account scope; ADR-0013 and ADR-0014 are new. ADR-0012 is accepted as a spike-first decision; the spike has not been run (section 0.4).
+These decisions are **Accepted** on 2026-12-05. Each one is a file in `spec/adr/` and is mirrored in `docs/adr/` (SpecCheck keeps the copies identical). **Revised 5 Dec 2026** after the Owner clarified the goal (section 0): ADR-0002 keeps the small module count with an agent rationale; ADR-0003 reverses the earlier "light CQRS" proposal; ADR-0004 and ADR-0005 are revised; ADR-0011 is extended for account scope; ADR-0013 and ADR-0014 are new. ADR-0012's spike result is in section 0.4: file bytes go to Drive, not through Functions.
 
 | ADR | Status | Decision | Why | Revisit when |
 |---|---|---|---|---|
