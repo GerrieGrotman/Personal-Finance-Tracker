@@ -1,0 +1,14 @@
+<Project Sdk="Microsoft.NET.Sdk.BlazorWebAssembly">
+  <PropertyGroup>
+    <NoDefaultLaunchSettingsFile>true</NoDefaultLaunchSettingsFile>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="Microsoft.AspNetCore.Components.WebAssembly" />
+    <PackageReference Include="Microsoft.AspNetCore.Components.WebAssembly.DevServer" PrivateAssets="all" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\..\Clients\FinanceApp.ApiClient\FinanceApp.ApiClient.csproj" />
+    <ProjectReference Include="..\..\Modules\Ledger\FinanceApp.Ledger.Contracts\FinanceApp.Ledger.Contracts.csproj" />
+    <ProjectReference Include="..\..\BuildingBlocks\FinanceApp.BuildingBlocks.Contracts\FinanceApp.BuildingBlocks.Contracts.csproj" />
+  </ItemGroup>
+</Project>

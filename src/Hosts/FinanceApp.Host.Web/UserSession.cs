@@ -1,0 +1,33 @@
+using System.Net.Http.Headers;
+
+namespace FinanceApp.Host.Web;
+
+public sealed class UserSession
+{
+    public static readonly Guid OwnerId = Guid.Parse("11111111-1111-1111-1111-111111111111");
+    public static readonly Guid PartnerId = Guid.Parse("22222222-2222-2222-2222-222222222222");
+    public static readonly Guid FamilyMemberId = Guid.Parse("33333333-3333-3333-3333-333333333333");
+
+    public Guid UserId { get; set; } = OwnerId;
+
+    public bool IsAppOwner { get; set; } = true;
+
+    public string RoleLabel => UserId == PartnerId
+        ? "partner"
+        : UserId == FamilyMemberId
+            ? "family member"
+            : "owner";
+}
+
+public sealed class AuthHeaderHandler(UserSession session) : DelegatingHandler
+{
+    protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
+    {
+        request.Headers.Remove("X-User-Id");
+        request.Headers.TryAddWithoutValidation("X-User-Id", session.UserId.ToString());
+        request.Headers.Remove("X-App-Owner");
+        request.Headers.TryAddWithoutValidation("X-App-Owner", session.IsAppOwner ? "true" : "false");
+        request.Headers.Accept.Add(new MediaTypeWithQualityHeaderValue("application/json"));
+        return base.SendAsync(request, cancellationToken);
+    }
+}

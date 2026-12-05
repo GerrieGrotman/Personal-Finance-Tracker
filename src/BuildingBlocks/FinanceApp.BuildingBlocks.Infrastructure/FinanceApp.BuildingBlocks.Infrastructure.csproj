@@ -1,0 +1,15 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <ItemGroup>
+    <ProjectReference Include="..\FinanceApp.BuildingBlocks.Application\FinanceApp.BuildingBlocks.Application.csproj" />
+    <ProjectReference Include="..\FinanceApp.BuildingBlocks.Domain\FinanceApp.BuildingBlocks.Domain.csproj" />
+    <ProjectReference Include="..\FinanceApp.BuildingBlocks.Contracts\FinanceApp.BuildingBlocks.Contracts.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <PackageReference Include="FluentValidation" />
+    <PackageReference Include="Microsoft.Extensions.DependencyInjection.Abstractions" />
+    <PackageReference Include="Microsoft.Extensions.Logging.Abstractions" />
+  </ItemGroup>
+  <ItemGroup>
+    <InternalsVisibleTo Include="FinanceApp.Ledger.Adapters.IntegrationTests" />
+  </ItemGroup>
+</Project>

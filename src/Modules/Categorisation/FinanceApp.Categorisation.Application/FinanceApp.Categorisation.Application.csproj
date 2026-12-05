@@ -1,0 +1,9 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <ItemGroup>
+    <ProjectReference Include="../FinanceApp.Categorisation.Domain/FinanceApp.Categorisation.Domain.csproj" />
+    <ProjectReference Include="../FinanceApp.Categorisation.Contracts/FinanceApp.Categorisation.Contracts.csproj" />
+    <ProjectReference Include="../../../BuildingBlocks/FinanceApp.BuildingBlocks.Application/FinanceApp.BuildingBlocks.Application.csproj" />
+    <ProjectReference Include="../../../BuildingBlocks/FinanceApp.BuildingBlocks.Domain/FinanceApp.BuildingBlocks.Domain.csproj" />
+    <ProjectReference Include="../../../BuildingBlocks/FinanceApp.BuildingBlocks.Contracts/FinanceApp.BuildingBlocks.Contracts.csproj" />
+  </ItemGroup>
+</Project>

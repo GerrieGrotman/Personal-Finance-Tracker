@@ -1,0 +1,15 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <ItemGroup>
+    <ProjectReference Include="../FinanceApp.Identity.Application/FinanceApp.Identity.Application.csproj" />
+    <ProjectReference Include="../FinanceApp.Identity.Domain/FinanceApp.Identity.Domain.csproj" />
+    <ProjectReference Include="../FinanceApp.Identity.Contracts/FinanceApp.Identity.Contracts.csproj" />
+    <ProjectReference Include="../../../BuildingBlocks/FinanceApp.BuildingBlocks.Application/FinanceApp.BuildingBlocks.Application.csproj" />
+    <ProjectReference Include="../../../BuildingBlocks/FinanceApp.BuildingBlocks.Domain/FinanceApp.BuildingBlocks.Domain.csproj" />
+    <ProjectReference Include="../../../BuildingBlocks/FinanceApp.BuildingBlocks.Contracts/FinanceApp.BuildingBlocks.Contracts.csproj" />
+    <ProjectReference Include="../../../BuildingBlocks/FinanceApp.BuildingBlocks.Infrastructure/FinanceApp.BuildingBlocks.Infrastructure.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <PackageReference Include="Microsoft.Extensions.Configuration.Abstractions" />
+    <PackageReference Include="Microsoft.Extensions.DependencyInjection.Abstractions" />
+  </ItemGroup>
+</Project>

@@ -1,0 +1,22 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <ItemGroup>
+    <ProjectReference Include="..\FinanceApp.Ledger.Application\FinanceApp.Ledger.Application.csproj" />
+    <ProjectReference Include="..\FinanceApp.Ledger.Domain\FinanceApp.Ledger.Domain.csproj" />
+    <ProjectReference Include="..\FinanceApp.Ledger.Contracts\FinanceApp.Ledger.Contracts.csproj" />
+    <ProjectReference Include="..\..\..\BuildingBlocks\FinanceApp.BuildingBlocks.Application\FinanceApp.BuildingBlocks.Application.csproj" />
+    <ProjectReference Include="..\..\..\BuildingBlocks\FinanceApp.BuildingBlocks.Domain\FinanceApp.BuildingBlocks.Domain.csproj" />
+    <ProjectReference Include="..\..\..\BuildingBlocks\FinanceApp.BuildingBlocks.Contracts\FinanceApp.BuildingBlocks.Contracts.csproj" />
+    <ProjectReference Include="..\..\..\BuildingBlocks\FinanceApp.BuildingBlocks.Infrastructure\FinanceApp.BuildingBlocks.Infrastructure.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <PackageReference Include="Microsoft.EntityFrameworkCore" />
+    <PackageReference Include="Microsoft.EntityFrameworkCore.Sqlite" />
+    <PackageReference Include="Microsoft.EntityFrameworkCore.SqlServer" />
+    <PackageReference Include="Microsoft.Extensions.Configuration.Abstractions" />
+    <PackageReference Include="Microsoft.Extensions.DependencyInjection.Abstractions" />
+    <PackageReference Include="FluentValidation" />
+  </ItemGroup>
+  <ItemGroup>
+    <InternalsVisibleTo Include="FinanceApp.Ledger.Adapters.IntegrationTests" />
+  </ItemGroup>
+</Project>

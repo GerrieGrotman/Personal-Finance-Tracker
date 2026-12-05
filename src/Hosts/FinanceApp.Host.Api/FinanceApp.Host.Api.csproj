@@ -1,0 +1,20 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <AzureFunctionsVersion>v4</AzureFunctionsVersion>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\..\Modules\Ledger\FinanceApp.Ledger.Adapters\FinanceApp.Ledger.Adapters.csproj" />
+    <ProjectReference Include="..\..\Modules\Categorisation\FinanceApp.Categorisation.Adapters\FinanceApp.Categorisation.Adapters.csproj" />
+    <ProjectReference Include="..\..\Modules\Identity\FinanceApp.Identity.Adapters\FinanceApp.Identity.Adapters.csproj" />
+    <ProjectReference Include="..\..\Modules\Reporting\FinanceApp.Reporting.Adapters\FinanceApp.Reporting.Adapters.csproj" />
+    <ProjectReference Include="..\..\Modules\Documents\FinanceApp.Documents.Adapters\FinanceApp.Documents.Adapters.csproj" />
+    <ProjectReference Include="..\..\BuildingBlocks\FinanceApp.BuildingBlocks.Infrastructure\FinanceApp.BuildingBlocks.Infrastructure.csproj" />
+    <ProjectReference Include="..\..\Modules\Ledger\FinanceApp.Ledger.Contracts\FinanceApp.Ledger.Contracts.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <PackageReference Include="Microsoft.Azure.Functions.Worker" />
+    <PackageReference Include="Microsoft.Azure.Functions.Worker.Sdk" />
+    <PackageReference Include="Microsoft.Azure.Functions.Worker.Extensions.Http" />
+  </ItemGroup>
+</Project>

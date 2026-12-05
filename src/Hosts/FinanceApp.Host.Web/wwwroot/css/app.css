@@ -1,0 +1,102 @@
+:root {
+  color-scheme: light;
+  --ink: #1c1915;
+  --muted: #5c564c;
+  --paper: #f4efe6;
+  --panel: #fffaf3;
+  --line: #d9cfc0;
+  --accent: #1f6b4a;
+  --accent-ink: #f4efe6;
+}
+
+* { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  font-family: "Iowan Old Style", Palatino, "Palatino Linotype", Georgia, serif;
+  color: var(--ink);
+  background:
+    radial-gradient(1200px 400px at 10% -10%, #efe4d2, transparent 60%),
+    var(--paper);
+}
+
+.shell { max-width: 880px; margin: 0 auto; padding: 2.5rem 1.25rem 4rem; }
+
+header h1 { font-size: 2.4rem; font-weight: 600; margin: 0.15rem 0 0; letter-spacing: -0.03em; }
+
+.mark {
+  margin: 0;
+  text-transform: uppercase;
+  letter-spacing: 0.16em;
+  font-size: 0.72rem;
+  color: var(--accent);
+  font-family: "Avenir Next", "Segoe UI", sans-serif;
+}
+
+.panel {
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  padding: 1.1rem 1.2rem 1.25rem;
+  margin-top: 1rem;
+}
+
+h2 { font-size: 1.15rem; margin: 0 0 0.8rem; }
+
+.lede, .who { color: var(--muted); line-height: 1.45; }
+
+form { display: grid; gap: 0.7rem; }
+
+label {
+  display: grid;
+  gap: 0.25rem;
+  font-family: "Avenir Next", "Segoe UI", sans-serif;
+  font-size: 0.85rem;
+}
+
+input, select, button {
+  font: inherit;
+  color: inherit;
+}
+
+input, select {
+  border: 1px solid var(--line);
+  background: #fff;
+  border-radius: 8px;
+  padding: 0.45rem 0.55rem;
+}
+
+.roles { display: flex; gap: 0.4rem; flex-wrap: wrap; }
+
+button.role, button.primary, .row button {
+  border-radius: 999px;
+  border: 1px solid var(--line);
+  background: transparent;
+  padding: 0.35rem 0.85rem;
+  cursor: pointer;
+  font-family: "Avenir Next", "Segoe UI", sans-serif;
+}
+
+button.role.on, button.primary {
+  background: var(--accent);
+  color: var(--accent-ink);
+  border-color: var(--accent);
+}
+
+.row { display: flex; justify-content: space-between; align-items: center; gap: 1rem; }
+
+table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+
+th, td { text-align: left; padding: 0.45rem 0.3rem; border-bottom: 1px solid var(--line); }
+
+th {
+  font-family: "Avenir Next", "Segoe UI", sans-serif;
+  font-size: 0.75rem;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+td.num { text-align: right; }
+
+.message { color: var(--accent); }

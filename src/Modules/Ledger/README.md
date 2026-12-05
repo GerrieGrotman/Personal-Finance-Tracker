@@ -1,0 +1,45 @@
+# Ledger: accounts, and later transactions, import and cards
+
+## Purpose
+
+Ledger owns accounts and, in later phases, transactions, statement import and cards. The display name is what every screen shows. The masked number is a secondary label. Ledger does not own categories, documents or reports.
+
+## Public contracts
+
+| Contract | Kind | Used by |
+|---|---|---|
+| `AccountChangedEvent` | integration event | Enqueued when an account is opened. Consumers arrive with later modules. |
+| `AddAccountRequest`, `AddAccountResponse`, `AccountListItemDto` | HTTP DTOs | Host.Web via `FinanceApp.ApiClient` |
+
+`ILedgerQueries` and `IAccountAccessQueries` are specified for phase 1 and are not in this assembly yet.
+
+## Invariants
+
+1. An account has a display name, not blank, at most 80 characters. `Account.Open`.
+2. The stored number is masked: at most four digits, or a value containing `*`. A full number is `Ledger.Account.NumberNotMasked`.
+3. An account has an owner. `UserId.Empty` is rejected.
+4. `ListAccounts` applies account scope. The app Owner does not see an account they do not own and that was not shared with them.
+
+## Events in
+
+None yet.
+
+## Events out
+
+| Event | Raised when | Consumers |
+|---|---|---|
+| `AccountChangedEvent` | An account is opened | None in phase 0. The row is written to `ledger.Outbox` in the same save. |
+
+## Slices
+
+| Slice | Kind | Right |
+|---|---|---|
+| AddAccount | command | ManageAccounts |
+| ListAccounts | query | View |
+
+<!-- slice-index:start -->
+| Slice | Kind | Tests |
+|---|---|---|
+| AddAccount | command | Adding_an_account_persists_it_for_its_owner_and_enqueues_AccountChanged |
+| ListAccounts | query | Listing_accounts_projects_the_display_name_and_owner |
+<!-- slice-index:end -->

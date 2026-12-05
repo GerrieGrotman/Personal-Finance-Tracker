@@ -1,0 +1,12 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <ItemGroup>
+    <ProjectReference Include="..\..\..\BuildingBlocks\FinanceApp.BuildingBlocks.Domain\FinanceApp.BuildingBlocks.Domain.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <InternalsVisibleTo Include="FinanceApp.Ledger.Application" />
+    <InternalsVisibleTo Include="FinanceApp.Ledger.Adapters" />
+    <InternalsVisibleTo Include="FinanceApp.Ledger.Domain.Tests" />
+    <InternalsVisibleTo Include="FinanceApp.Ledger.Application.Tests" />
+    <InternalsVisibleTo Include="FinanceApp.Ledger.Adapters.IntegrationTests" />
+  </ItemGroup>
+</Project>

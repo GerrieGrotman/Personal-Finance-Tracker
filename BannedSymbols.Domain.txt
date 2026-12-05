@@ -1,0 +1,8 @@
+P:System.DateTime.Now;Use IClock. DateTime.Now is banned in Domain and Application (R-66).
+P:System.DateTime.UtcNow;Use IClock. DateTime.UtcNow is banned in Domain and Application (R-66).
+P:System.DateTimeOffset.Now;Use IClock. DateTimeOffset.Now is banned in Domain and Application (R-66).
+P:System.DateTimeOffset.UtcNow;Use IClock. DateTimeOffset.UtcNow is banned in Domain and Application (R-66).
+M:System.Guid.NewGuid;Use IIdGenerator. Guid.NewGuid is banned in Domain and Application (R-66).
+M:System.Threading.Thread.Sleep(System.Int32);No sleeps in Domain or Application (R-66).
+M:System.Threading.Tasks.Task.Delay(System.TimeSpan);No delays in Domain or Application (R-59, R-66).
+M:System.Threading.Tasks.Task.Delay(System.Int32);No delays in Domain or Application (R-59, R-66).

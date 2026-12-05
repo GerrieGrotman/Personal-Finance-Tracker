@@ -1,0 +1,22 @@
+root = true
+
+[*]
+charset = utf-8
+end_of_line = lf
+indent_style = space
+indent_size = 4
+insert_final_newline = true
+trim_trailing_whitespace = true
+
+[*.{json,yml,yaml,md}]
+indent_size = 2
+
+[*.cs]
+dotnet_diagnostic.CA1707.severity = none
+dotnet_diagnostic.CA1812.severity = none
+dotnet_diagnostic.CA1852.severity = none
+dotnet_diagnostic.CA2007.severity = none
+dotnet_diagnostic.RS0030.severity = error
+
+# BannedApiAnalyzers: an unknown symbol entry is an error, not a warning we can miss.
+dotnet_diagnostic.RS0031.severity = error
