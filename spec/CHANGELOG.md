@@ -21,3 +21,4 @@
 - Statement import stores card identity, an interest or fee kind, and one dated closing balance per account. A repeated import stays idempotent.
 - Reports: spending by card, interest paid, net balance, and Excel presets for CGT proof and the March–February tax year. Scoped. Each can download an xlsx.
 - Approving a rule raises `RuleApprovedEvent` in the categorisation outbox. Areas have a list and a screen.
+- Desktop worker skeleton: SQLite job queue, idempotent poster, offline retry, and a Python parser/OCR port. The script path is configuration. The tray port is a console stand-in so the project builds on Linux.

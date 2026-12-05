@@ -65,6 +65,7 @@ The four shells in 0.4 now have slices. This is the part that is true in the cod
 - **Statement facts.** An imported row stores a card channel. A last-4 matches an active card on that account; otherwise the row is Cash, EFT/debit order, or Unknown. `TransactionKind` separates interest charged, interest rebate, interest received and fees from ordinary spend. Each import writes one dated closing balance per account (`BalanceSnapshots`). Posting the same statement again does not add a second row or a second snapshot.
 - **Reports.** Spending by card, interest paid (headline, account × month net of rebates, insight lines, detail when expanded), net balance (household, per owner, monthly trend) and Excel presets for CGT proof and the March–February tax year. Each applies account scope again. Category buckets are `farm`, `tax`, `employee-ra` and `capital-gain`.
 - **Rule approval and areas.** `RuleApprovedEvent` is stored in the categorisation outbox in the same save as the new rule version. `ListAreas` and the Areas screen list place names.
+- **Desktop worker.** `Host.Desktop` keeps a SQLite job queue, retries a failed post, and will not post the same idempotency key twice. Parsing and OCR call an external Python script named by `DESKTOP_PYTHON`. The script is not in the repo. The tray port is `ConsoleTray` here so the project builds on Linux.
 
 ---
 
