@@ -129,6 +129,8 @@ Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "Hosts", "Hosts", "{216A32E7
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "FinanceApp.Host.Desktop.Tests", "tests\Hosts\FinanceApp.Host.Desktop.Tests\FinanceApp.Host.Desktop.Tests.csproj", "{BBB68749-E17F-42A7-802B-7DE09242CB1A}"
 EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "FinanceApp.Host.Desktop.Windows", "src\Hosts\FinanceApp.Host.Desktop.Windows\FinanceApp.Host.Desktop.Windows.csproj", "{45CD49D7-D663-4570-94A1-709BFEAEB0EA}"
+EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
 		Debug|Any CPU = Debug|Any CPU
@@ -310,6 +312,10 @@ Global
 		{BBB68749-E17F-42A7-802B-7DE09242CB1A}.Debug|Any CPU.Build.0 = Debug|Any CPU
 		{BBB68749-E17F-42A7-802B-7DE09242CB1A}.Release|Any CPU.ActiveCfg = Release|Any CPU
 		{BBB68749-E17F-42A7-802B-7DE09242CB1A}.Release|Any CPU.Build.0 = Release|Any CPU
+		{45CD49D7-D663-4570-94A1-709BFEAEB0EA}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{45CD49D7-D663-4570-94A1-709BFEAEB0EA}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{45CD49D7-D663-4570-94A1-709BFEAEB0EA}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{45CD49D7-D663-4570-94A1-709BFEAEB0EA}.Release|Any CPU.Build.0 = Release|Any CPU
 	EndGlobalSection
 	GlobalSection(NestedProjects) = preSolution
 		{02A8D147-AE23-4882-9A55-AD4F8CB3E14A} = {80DB6CA0-B068-422F-BF97-F854CCEC67F4}
@@ -372,5 +378,6 @@ Global
 		{A738ECD0-FE69-43A9-A5B6-41C63960FD81} = {A8CE143F-18EC-4850-9F3E-E823D15B6F23}
 		{216A32E7-0A1D-4F25-B762-5B57001F6D42} = {7BD89CDE-9756-4501-8A3E-52D674F752D5}
 		{BBB68749-E17F-42A7-802B-7DE09242CB1A} = {216A32E7-0A1D-4F25-B762-5B57001F6D42}
+		{45CD49D7-D663-4570-94A1-709BFEAEB0EA} = {A8CE143F-18EC-4850-9F3E-E823D15B6F23}
 	EndGlobalSection
 EndGlobal

@@ -25,3 +25,4 @@
 - `POST /system/outbox/drain` delivers pending outbox rows. Only the stored Owner role may call it. The desktop worker calls it at the end of each batch.
 - Opening an interest cell lists that account-month's rows.
 - A balance screen stores a manual dated balance. The import screen sends card last 4, channel, kind, and the closing balance.
+- `Host.Desktop.Windows` is the notify-icon adapter. It targets `net8.0-windows` on Windows and builds as an empty library on Linux. `ConsoleTray` remains the Linux tray.
