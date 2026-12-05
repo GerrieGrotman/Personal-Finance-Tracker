@@ -13,11 +13,13 @@ internal sealed class ExportTransactionsQueryHandler(ILedgerQueries ledger)
     {
         var grants = scope.AccountGrants.ToDictionary(pair => pair.Key, pair => (int)pair.Value);
         var rows = await ledger.ExportAsync(scope.UserId.Value, grants, query.From, query.To, query.Text, cancellationToken);
-        var visible = scope.ApplyTo(
-            rows.AsQueryable(),
-            accountColumn: row => row.AccountId,
-            ownerColumn: row => row.OwnerId,
-            minimum: AccountAccessLevel.Transactions).ToList();
+        var visible = scope.ApplyCategories(
+            scope.ApplyTo(
+                rows.AsQueryable(),
+                accountColumn: row => row.AccountId,
+                ownerColumn: row => row.OwnerId,
+                minimum: AccountAccessLevel.Transactions),
+            row => row.CategoryId).ToList();
 
         using var workbook = new XLWorkbook();
         var sheet = workbook.AddWorksheet("Transactions");

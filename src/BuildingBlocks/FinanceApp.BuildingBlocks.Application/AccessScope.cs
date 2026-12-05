@@ -21,13 +21,15 @@ public sealed class AccessScope
         bool isAppOwner,
         IReadOnlySet<Right> rights,
         IReadOnlySet<Guid> categories,
-        IReadOnlyDictionary<Guid, AccountAccessLevel> accountGrants)
+        IReadOnlyDictionary<Guid, AccountAccessLevel> accountGrants,
+        bool seesAllCategories)
     {
         UserId = userId;
         IsAppOwner = isAppOwner;
         Rights = rights;
         ViewableCategories = categories;
         AccountGrants = accountGrants;
+        SeesAllCategories = seesAllCategories;
     }
 
     public UserId UserId { get; }
@@ -38,30 +40,55 @@ public sealed class AccessScope
 
     public IReadOnlySet<Guid> ViewableCategories { get; }
 
+    /// <summary>True only when the stored role is Owner. The request flag does not set this.</summary>
+    public bool SeesAllCategories { get; }
+
     public IReadOnlyDictionary<Guid, AccountAccessLevel> AccountGrants { get; }
 
     public bool Has(Right right) => Rights.Contains(right);
 
     public static AccessScope ForUser(UserId userId, bool isAppOwner) =>
-        new(
-            userId,
-            isAppOwner,
-            new HashSet<Right> { Right.Upload, Right.View, Right.EditCategory, Right.ManageAccounts },
-            new HashSet<Guid>(),
-            new Dictionary<Guid, AccountAccessLevel>());
+        Create(userId, isAppOwner, [Right.View], [], new Dictionary<Guid, AccountAccessLevel>());
 
     public static AccessScope Create(
         UserId userId,
         bool isAppOwner,
         IEnumerable<Right> rights,
         IEnumerable<Guid>? categories,
-        IReadOnlyDictionary<Guid, AccountAccessLevel>? accountGrants) =>
+        IReadOnlyDictionary<Guid, AccountAccessLevel>? accountGrants,
+        bool seesAllCategories = false) =>
         new(
             userId,
             isAppOwner,
             rights.ToHashSet(),
             (categories ?? []).ToHashSet(),
-            accountGrants ?? new Dictionary<Guid, AccountAccessLevel>());
+            accountGrants ?? new Dictionary<Guid, AccountAccessLevel>(),
+            seesAllCategories);
+
+    public IQueryable<T> ApplyCategories<T>(IQueryable<T> query, Expression<Func<T, Guid?>> categoryColumn)
+    {
+        ArgumentNullException.ThrowIfNull(query);
+        ArgumentNullException.ThrowIfNull(categoryColumn);
+        if (SeesAllCategories)
+        {
+            return query;
+        }
+
+        var allowed = ViewableCategories.ToArray();
+        var parameter = categoryColumn.Parameters[0];
+        var category = categoryColumn.Body;
+        var isNull = Expression.Equal(category, Expression.Constant(null, typeof(Guid?)));
+        var contains = Expression.Call(
+            typeof(Enumerable),
+            nameof(Enumerable.Contains),
+            [typeof(Guid)],
+            Expression.Constant(allowed),
+            Expression.Property(category, nameof(Nullable<Guid>.Value)));
+        var hasValue = Expression.Property(category, nameof(Nullable<Guid>.HasValue));
+        var allowedValue = Expression.AndAlso(hasValue, contains);
+        var predicate = Expression.Lambda<Func<T, bool>>(Expression.OrElse(isNull, allowedValue), parameter);
+        return query.Where(predicate);
+    }
 
     public IQueryable<T> ApplyTo<T>(
         IQueryable<T> query,

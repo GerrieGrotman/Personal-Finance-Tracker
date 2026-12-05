@@ -52,6 +52,7 @@ public static class IdentityModule
         services.AddScoped<IEndpoint, AddAllowListEntryEndpoint>();
         services.AddScoped<IEndpoint, GrantCategoryEndpoint>();
         services.AddScoped<IEndpoint, SignInEndpoint>();
+        services.AddScoped<IAccessScopeProvider, ComposedAccessScopeProvider>();
         return services;
     }
 

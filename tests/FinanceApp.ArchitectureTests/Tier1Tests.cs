@@ -172,6 +172,13 @@ public class AT06_ScopeTests
                 ["implement exactly one of IScopedQueryHandler / IUnscopedQueryHandler"]);
             if (!unscoped)
             {
+                var sourcePath = Directory.EnumerateFiles(Repo.Path($"src/Modules/{module}"), handler.Name + ".cs", SearchOption.AllDirectories).FirstOrDefault();
+                if (sourcePath is not null && File.ReadAllText(sourcePath).Contains("Transaction", StringComparison.Ordinal))
+                {
+                    var source = File.ReadAllText(sourcePath);
+                    Arch.Check(Rules.AT06, source.Contains("ApplyCategories", StringComparison.Ordinal), handler.FullName!, ["transaction query must call scope.ApplyCategories so a missing grant hides the row"]);
+                }
+
                 continue;
             }
 
@@ -183,6 +190,17 @@ public class AT06_ScopeTests
 
     private static bool Implements(Type type, Type open) =>
         type.GetInterfaces().Any(iface => iface.IsGenericType && iface.GetGenericTypeDefinition() == open);
+
+    [Fact]
+    public void The_request_scope_loads_grants_and_does_not_use_the_wide_open_helper()
+    {
+        var infra = File.ReadAllText(Repo.Path("src/BuildingBlocks/FinanceApp.BuildingBlocks.Infrastructure/FinanceInfrastructure.cs"));
+        var identity = File.ReadAllText(Repo.Path("src/Modules/Identity/FinanceApp.Identity.Adapters/IdentityModule.cs"));
+        var provider = File.ReadAllText(Repo.Path("src/Modules/Identity/FinanceApp.Identity.Adapters/ComposedAccessScopeProvider.cs"));
+        Arch.Check(Rules.AT06, !infra.Contains("AccessScope.ForUser", StringComparison.Ordinal), "FinanceInfrastructure", ["ForUser grants rights without shares"]);
+        Arch.Check(Rules.AT06, identity.Contains("ComposedAccessScopeProvider", StringComparison.Ordinal), "IdentityModule", ["register ComposedAccessScopeProvider"]);
+        Arch.Check(Rules.AT06, provider.Contains("ForUserAsync", StringComparison.Ordinal) && provider.Contains("FindByIdAsync", StringComparison.Ordinal), "ComposedAccessScopeProvider", ["load account shares and category grants"]);
+    }
 }
 
 public class AT11_CrossSchemaSqlTests

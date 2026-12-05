@@ -19,7 +19,9 @@ internal sealed class EfLedgerQueries(LedgerDbContext db) : ILedgerQueries
         var grants = accountAccess.ToDictionary(pair => pair.Key, pair => (AccountAccessLevel)pair.Value);
         var scope = AccessScope.Create(new UserId(userId), false, [Right.View], null, grants);
         var rows = db.Transactions.AsNoTracking().Where(row => row.Date >= from && row.Date <= to);
-        var visible = scope.ApplyTo(rows, accountColumn: row => row.AccountId, ownerColumn: row => row.OwnerId, minimum: AccountAccessLevel.Transactions);
+        var visible = scope.ApplyCategories(
+            scope.ApplyTo(rows, accountColumn: row => row.AccountId, ownerColumn: row => row.OwnerId, minimum: AccountAccessLevel.Transactions),
+            row => row.CategoryId);
         if (!string.IsNullOrWhiteSpace(text))
         {
             var term = text.Trim();
@@ -27,7 +29,7 @@ internal sealed class EfLedgerQueries(LedgerDbContext db) : ILedgerQueries
         }
 
         return await visible.OrderBy(row => row.Date)
-            .Select(row => new TransactionExportRow(row.Id, row.AccountId, row.OwnerId, row.Date, row.Time, row.TimeSource, row.Description, row.Amount, row.Balance))
+            .Select(row => new TransactionExportRow(row.Id, row.AccountId, row.OwnerId, row.Date, row.Time, row.TimeSource, row.Description, row.Amount, row.Balance, row.CategoryId))
             .ToListAsync(cancellationToken);
     }
 }

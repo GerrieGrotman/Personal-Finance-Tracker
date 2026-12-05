@@ -57,6 +57,8 @@ internal sealed class TransactionRow
     public decimal Balance { get; set; }
 
     public string Fingerprint { get; set; } = "";
+
+    public Guid? CategoryId { get; set; }
 }
 
 internal sealed class AccountShareRow

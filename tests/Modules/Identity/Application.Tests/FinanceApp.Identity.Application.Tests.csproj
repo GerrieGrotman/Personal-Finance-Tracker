@@ -9,9 +9,12 @@
       <PrivateAssets>all</PrivateAssets>
       <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
     </PackageReference>
+    <PackageReference Include="Microsoft.EntityFrameworkCore.Sqlite" />
     <PackageReference Include="Microsoft.Extensions.Configuration" />
+    <PackageReference Include="Microsoft.Extensions.DependencyInjection" />
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="..\..\..\..\src\Modules\Identity\FinanceApp.Identity.Adapters\FinanceApp.Identity.Adapters.csproj" />
+    <ProjectReference Include="..\..\..\..\src\Modules\Ledger\FinanceApp.Ledger.Adapters\FinanceApp.Ledger.Adapters.csproj" />
   </ItemGroup>
 </Project>

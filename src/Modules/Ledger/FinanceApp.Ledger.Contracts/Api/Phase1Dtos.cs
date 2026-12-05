@@ -27,7 +27,8 @@ public sealed record TransactionListItemDto(
     string Description,
     decimal Amount,
     decimal Balance,
-    Guid OwnerId);
+    Guid OwnerId,
+    Guid? CategoryId);
 
 public sealed record ShareAccountRequest(Guid AccountId, Guid GranteeUserId, string Level);
 
@@ -40,4 +41,5 @@ public sealed record TransactionExportRow(
     string TimeSource,
     string Description,
     decimal Amount,
-    decimal Balance);
+    decimal Balance,
+    Guid? CategoryId);

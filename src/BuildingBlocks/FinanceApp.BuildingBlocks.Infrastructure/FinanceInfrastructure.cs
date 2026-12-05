@@ -26,7 +26,7 @@ public static class FinanceInfrastructure
         services.AddScoped<RequestUser>();
         services.AddScoped<ICurrentUser>(sp => sp.GetRequiredService<RequestUser>());
         services.AddScoped<IRequestUserSource>(sp => sp.GetRequiredService<RequestUser>());
-        services.AddScoped<IAccessScopeProvider, StubAccessScopeProvider>();
+        services.AddScoped<IAccessScopeProvider, EmptyAccessScopeProvider>();
         services.AddScoped<RequestCorrelation>();
         services.AddScoped<ICorrelationId>(sp => sp.GetRequiredService<RequestCorrelation>());
         services.AddScoped<ICorrelationContext>(sp => sp.GetRequiredService<RequestCorrelation>());
@@ -58,10 +58,11 @@ internal sealed class RequestUser : ICurrentUser, IRequestUserSource
     }
 }
 
-internal sealed class StubAccessScopeProvider(ICurrentUser user) : IAccessScopeProvider
+/// <summary>Fail closed until Identity replaces this registration with the composed provider.</summary>
+internal sealed class EmptyAccessScopeProvider(ICurrentUser user) : IAccessScopeProvider
 {
     public Task<AccessScope> CurrentAsync(CancellationToken cancellationToken) =>
-        Task.FromResult(AccessScope.ForUser(user.Id, user.IsAppOwner));
+        Task.FromResult(AccessScope.Create(user.Id, user.IsAppOwner, [Right.View], [], new Dictionary<Guid, AccountAccessLevel>()));
 }
 
 internal sealed class RequestCorrelation : ICorrelationId, ICorrelationContext

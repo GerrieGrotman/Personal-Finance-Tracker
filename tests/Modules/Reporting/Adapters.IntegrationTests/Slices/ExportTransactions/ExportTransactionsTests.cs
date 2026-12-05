@@ -18,8 +18,8 @@ public class ExportTransactionsTests
         var privateAccount = Guid.Parse("bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb");
         var ledger = new FakeLedger(
         [
-            new TransactionExportRow(Guid.NewGuid(), ownAccount, owner, new DateOnly(2026, 10, 15), null, "Statement", "Corner Grocer", -80m, 1920m),
-            new TransactionExportRow(Guid.NewGuid(), privateAccount, Guid.Parse("22222222-2222-2222-2222-222222222222"), new DateOnly(2026, 10, 16), new TimeOnly(9, 30), "SlipOcr", "Hidden shop", -10m, 100m)
+            new TransactionExportRow(Guid.NewGuid(), ownAccount, owner, new DateOnly(2026, 10, 15), null, "Statement", "Corner Grocer", -80m, 1920m, null),
+            new TransactionExportRow(Guid.NewGuid(), privateAccount, Guid.Parse("22222222-2222-2222-2222-222222222222"), new DateOnly(2026, 10, 16), new TimeOnly(9, 30), "SlipOcr", "Hidden shop", -10m, 100m, null)
         ]);
         var scope = AccessScope.Create(new UserId(owner), true, [Right.View], null, new Dictionary<Guid, AccountAccessLevel>());
         var handler = new ExportTransactionsQueryHandler(ledger);

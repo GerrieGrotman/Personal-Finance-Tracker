@@ -37,4 +37,4 @@ These are roles, not named people. The Owner can change the grants.
 
 The documents list, Excel exports, totals, spending by card, interest paid, net balance, and transaction lists. A leak test seeds a private account, a partner-only account, a joint account, and a totals-only share, and asserts the partner's view.
 
-Phase 0 covers the account half of that test on `ListAccounts`. Category leak tests arrive with the first categorised query.
+Every request, including the stub user id, loads category grants and account shares before the query runs. A categorised row is hidden unless that category was granted, or the stored role is Owner. The request's app-owner flag does not add accounts or categories. Uncategorised rows on an account the user may see stay visible.

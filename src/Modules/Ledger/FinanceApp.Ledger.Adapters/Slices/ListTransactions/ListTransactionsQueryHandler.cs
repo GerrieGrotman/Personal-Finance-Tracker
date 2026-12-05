@@ -15,11 +15,13 @@ internal sealed class ListTransactionsQueryHandler(LedgerDbContext db)
         CancellationToken cancellationToken)
     {
         var rows = db.Transactions.AsNoTracking();
-        var visible = scope.ApplyTo(
-            rows,
-            accountColumn: row => row.AccountId,
-            ownerColumn: row => row.OwnerId,
-            minimum: AccountAccessLevel.Transactions);
+        var visible = scope.ApplyCategories(
+            scope.ApplyTo(
+                rows,
+                accountColumn: row => row.AccountId,
+                ownerColumn: row => row.OwnerId,
+                minimum: AccountAccessLevel.Transactions),
+            row => row.CategoryId);
         if (query.AccountId is { } accountId)
         {
             visible = visible.Where(row => row.AccountId == accountId);
@@ -43,7 +45,7 @@ internal sealed class ListTransactionsQueryHandler(LedgerDbContext db)
 
         return await visible.OrderByDescending(row => row.Date)
             .Select(row => new TransactionListItemDto(
-                row.Id, row.AccountId, row.Date, row.Time, row.TimeSource, row.Description, row.Amount, row.Balance, row.OwnerId))
+                row.Id, row.AccountId, row.Date, row.Time, row.TimeSource, row.Description, row.Amount, row.Balance, row.OwnerId, row.CategoryId))
             .ToListAsync(cancellationToken);
     }
 }

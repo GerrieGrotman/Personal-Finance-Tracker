@@ -3,6 +3,7 @@
     <ProjectReference Include="../FinanceApp.Identity.Application/FinanceApp.Identity.Application.csproj" />
     <ProjectReference Include="../FinanceApp.Identity.Domain/FinanceApp.Identity.Domain.csproj" />
     <ProjectReference Include="../FinanceApp.Identity.Contracts/FinanceApp.Identity.Contracts.csproj" />
+    <ProjectReference Include="../../Ledger/FinanceApp.Ledger.Contracts/FinanceApp.Ledger.Contracts.csproj" />
     <ProjectReference Include="../../../BuildingBlocks/FinanceApp.BuildingBlocks.Application/FinanceApp.BuildingBlocks.Application.csproj" />
     <ProjectReference Include="../../../BuildingBlocks/FinanceApp.BuildingBlocks.Domain/FinanceApp.BuildingBlocks.Domain.csproj" />
     <ProjectReference Include="../../../BuildingBlocks/FinanceApp.BuildingBlocks.Contracts/FinanceApp.BuildingBlocks.Contracts.csproj" />
