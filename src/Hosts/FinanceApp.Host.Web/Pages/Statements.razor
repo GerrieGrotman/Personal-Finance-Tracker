@@ -1,0 +1,129 @@
+@page "/statements"
+@inject FinanceApiClient Api
+@inject UserSession Session
+@implements IDisposable
+
+<PageTitle>Import</PageTitle>
+
+<section class="panel">
+    <h2>Import a statement row</h2>
+    <p class="lede">A last 4 is matched to a card on the account. Cash and EFT do not need one. The closing balance is stored once for that date.</p>
+    <form @onsubmit="ImportAsync" @onsubmit:preventDefault="true">
+        <label>Account
+            <select @bind="accountId">
+                <option value="">Choose</option>
+                @foreach (var account in accounts)
+                {
+                    <option value="@account.AccountId">@account.DisplayName</option>
+                }
+            </select>
+        </label>
+        <label>Date <input @bind="date" type="date" required /></label>
+        <label>Description <input @bind="description" required placeholder="Corner Grocer" /></label>
+        <label>Amount <input @bind="amount" type="number" step="0.01" /></label>
+        <label>Balance <input @bind="rowBalance" type="number" step="0.01" /></label>
+        <label>Card last 4 <input @bind="cardLast4" maxlength="4" placeholder="1001" /></label>
+        <label>Channel
+            <select @bind="channel">
+                <option value="">card or unknown</option>
+                <option value="cash">cash</option>
+                <option value="eft">EFT/debit order</option>
+            </select>
+        </label>
+        <label>Kind
+            <select @bind="kind">
+                <option value="">other</option>
+                <option value="interest-charged">interest charged</option>
+                <option value="interest-rebate">interest rebate</option>
+                <option value="interest-received">interest received</option>
+                <option value="fee">fee</option>
+                <option value="transfer">transfer</option>
+                <option value="tax">tax</option>
+                <option value="employee-ra">employee RA</option>
+            </select>
+        </label>
+        <label>Closing date <input @bind="closingDate" type="date" required /></label>
+        <label>Closing balance <input @bind="closingBalance" type="number" step="0.01" /></label>
+        <button type="submit" class="primary" disabled="@busy">Import</button>
+    </form>
+    @if (!string.IsNullOrEmpty(message))
+    {
+        <p class="message" role="status">@message</p>
+    }
+</section>
+
+@code {
+    private List<AccountListItemDto> accounts = [];
+    private string accountId = "";
+    private DateTime date = new(2026, 10, 15);
+    private string description = "";
+    private decimal amount;
+    private decimal rowBalance;
+    private string cardLast4 = "";
+    private string channel = "";
+    private string kind = "";
+    private DateTime closingDate = new(2026, 10, 31);
+    private decimal closingBalance;
+    private string? message;
+    private bool busy;
+
+    protected override async Task OnInitializedAsync()
+    {
+        Session.Changed += OnChanged;
+        await LoadAsync();
+    }
+
+    private void OnChanged() => _ = InvokeAsync(LoadAsync);
+
+    public void Dispose() => Session.Changed -= OnChanged;
+
+    private async Task LoadAsync()
+    {
+        try
+        {
+            accounts = (await Api.ListAccountsAsync(null, CancellationToken.None)).ToList();
+        }
+        catch (Exception ex)
+        {
+            accounts = [];
+            message = ex is FinanceApiException api ? api.Body : ex.Message;
+        }
+    }
+
+    private async Task ImportAsync()
+    {
+        if (!Guid.TryParse(accountId, out var id))
+        {
+            message = "Choose an account.";
+            return;
+        }
+
+        busy = true;
+        message = null;
+        try
+        {
+            var row = new ImportTransactionRequest(
+                DateOnly.FromDateTime(date),
+                null,
+                "statement",
+                description.Trim(),
+                amount,
+                rowBalance,
+                string.IsNullOrWhiteSpace(cardLast4) ? null : cardLast4.Trim(),
+                string.IsNullOrWhiteSpace(channel) ? null : channel,
+                string.IsNullOrWhiteSpace(kind) ? null : kind);
+            await Api.ImportStatementAsync(
+                new ImportStatementRequest(id, [row], DateOnly.FromDateTime(closingDate), closingBalance),
+                CancellationToken.None);
+            message = "Imported.";
+        }
+        catch (FinanceApiException ex)
+        {
+            message = ex.Body;
+        }
+        finally
+        {
+            busy = false;
+        }
+    }
+}

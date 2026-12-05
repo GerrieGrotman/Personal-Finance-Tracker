@@ -39,6 +39,8 @@ public sealed record TransactionListItemDto(
 
 public sealed record ShareAccountRequest(Guid AccountId, Guid GranteeUserId, string Level);
 
+public sealed record RecordBalanceRequest(Guid AccountId, DateOnly Date, decimal Balance);
+
 public sealed record TransactionExportRow(
     Guid TransactionId,
     Guid AccountId,

@@ -46,6 +46,7 @@ Ledger owns accounts and, in later phases, transactions, statement import and ca
 | ImportStatement | command | Upload. Card last-4 resolves through Cards. Closing balance is one snapshot per account and date. |
 | ListTransactions | query | View |
 | ShareAccount | command | ManageAccounts |
+| RecordBalance | command | ManageAccounts. A manual dated balance for an account with no statement. |
 | OnClassificationDecided | event | — |
 
 <!-- slice-index:start -->

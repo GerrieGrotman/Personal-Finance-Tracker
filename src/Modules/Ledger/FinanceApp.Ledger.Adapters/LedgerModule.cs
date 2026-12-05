@@ -9,6 +9,7 @@ using FinanceApp.Ledger.Adapters.Slices.ImportStatement;
 using FinanceApp.Ledger.Adapters.Slices.ListAccounts;
 using FinanceApp.Ledger.Adapters.Slices.ListCards;
 using FinanceApp.Ledger.Adapters.Slices.ListTransactions;
+using FinanceApp.Ledger.Adapters.Slices.RecordBalance;
 using FinanceApp.Ledger.Adapters.Slices.RemoveCard;
 using FinanceApp.Ledger.Adapters.Slices.ShareAccount;
 using FinanceApp.Ledger.Application.Ports;
@@ -18,6 +19,7 @@ using FinanceApp.Ledger.Application.Slices.ImportStatement;
 using FinanceApp.Ledger.Application.Slices.ListAccounts;
 using FinanceApp.Ledger.Application.Slices.ListCards;
 using FinanceApp.Ledger.Application.Slices.ListTransactions;
+using FinanceApp.Ledger.Application.Slices.RecordBalance;
 using FinanceApp.Ledger.Application.Slices.RemoveCard;
 using FinanceApp.Ledger.Application.Slices.ShareAccount;
 using FinanceApp.Ledger.Contracts;
@@ -70,6 +72,7 @@ public static class LedgerModule
         services.AddScoped<ICommandHandler<RemoveCardCommand, RemoveCardResult>, RemoveCardCommandHandler>();
         services.AddScoped<ICommandHandler<ImportStatementCommand, ImportStatementResult>, ImportStatementCommandHandler>();
         services.AddScoped<ICommandHandler<ShareAccountCommand, ShareAccountResult>, ShareAccountCommandHandler>();
+        services.AddScoped<ICommandHandler<RecordBalanceCommand, RecordBalanceResult>, RecordBalanceCommandHandler>();
         services.AddScoped<IScopedQueryHandler<ListAccountsQuery, IReadOnlyList<AccountListItemDto>>, ListAccountsQueryHandler>();
         services.AddScoped<IScopedQueryHandler<ListCardsQuery, IReadOnlyList<CardListItemDto>>, ListCardsQueryHandler>();
         services.AddScoped<IScopedQueryHandler<ListTransactionsQuery, IReadOnlyList<TransactionListItemDto>>, ListTransactionsQueryHandler>();
@@ -80,6 +83,7 @@ public static class LedgerModule
         services.AddScoped<IValidator<ImportStatementCommand>, ImportStatementValidator>();
         services.AddScoped<IValidator<ListTransactionsQuery>, ListTransactionsValidator>();
         services.AddScoped<IValidator<ShareAccountCommand>, ShareAccountValidator>();
+        services.AddScoped<IValidator<RecordBalanceCommand>, RecordBalanceValidator>();
         services.AddScoped<IValidator<ListCardsQuery>, ListCardsValidator>();
         services.AddScoped<IEndpoint, AddAccountEndpoint>();
         services.AddScoped<IEndpoint, ListAccountsEndpoint>();
@@ -89,6 +93,7 @@ public static class LedgerModule
         services.AddScoped<IEndpoint, ImportStatementEndpoint>();
         services.AddScoped<IEndpoint, ListTransactionsEndpoint>();
         services.AddScoped<IEndpoint, ShareAccountEndpoint>();
+        services.AddScoped<IEndpoint, RecordBalanceEndpoint>();
         return services;
     }
 

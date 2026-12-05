@@ -156,6 +156,12 @@ public sealed class AccountsApi(
         CancellationToken cancellationToken) =>
         Dispatch(request, "POST", "/system/outbox/drain", cancellationToken);
 
+    [Function("RecordBalance")]
+    public Task<HttpResponseData> RecordBalance(
+        [HttpTrigger(AuthorizationLevel.Anonymous, "post", Route = "balances")] HttpRequestData request,
+        CancellationToken cancellationToken) =>
+        Dispatch(request, "POST", "/balances", cancellationToken);
+
     [Function("ShareAccount")]
     public Task<HttpResponseData> ShareAccount(
         [HttpTrigger(AuthorizationLevel.Anonymous, "post", Route = "account-shares")] HttpRequestData request,

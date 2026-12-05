@@ -23,3 +23,5 @@
 - Approving a rule raises `RuleApprovedEvent` in the categorisation outbox. Areas have a list and a screen.
 - Desktop worker skeleton: SQLite job queue, idempotent poster, offline retry, and a Python parser/OCR port. The script path is configuration. The tray port is a console stand-in so the project builds on Linux.
 - `POST /system/outbox/drain` delivers pending outbox rows. Only the stored Owner role may call it. The desktop worker calls it at the end of each batch.
+- Opening an interest cell lists that account-month's rows.
+- A balance screen stores a manual dated balance. The import screen sends card last 4, channel, kind, and the closing balance.
