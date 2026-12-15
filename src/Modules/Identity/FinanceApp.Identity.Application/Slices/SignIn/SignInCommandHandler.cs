@@ -5,7 +5,7 @@ using FinanceApp.Identity.Domain.Access;
 
 namespace FinanceApp.Identity.Application.Slices.SignIn;
 
-internal sealed class SignInCommandHandler(IIdTokenValidator tokens, IAllowList allowList) : ICommandHandler<SignInCommand, SignInResult>
+internal sealed class SignInCommandHandler(IIdTokenValidator tokens, IAllowList allowList, IFirstOwnerBootstrap bootstrap) : ICommandHandler<SignInCommand, SignInResult>
 {
     public async Task<Result<SignInResult>> Handle(SignInCommand command, CancellationToken cancellationToken)
     {
@@ -16,6 +16,11 @@ internal sealed class SignInCommandHandler(IIdTokenValidator tokens, IAllowList 
         }
 
         var entry = await allowList.FindBySubjectAsync(subject, cancellationToken);
+        if (entry is null)
+        {
+            entry = await bootstrap.TryAdmitAsync(subject, cancellationToken);
+        }
+
         if (entry is null || !entry.IsActive)
         {
             return AccessErrors.NotAllowed;

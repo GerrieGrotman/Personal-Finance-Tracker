@@ -3,6 +3,7 @@ using System.Text.Json;
 using FinanceApp.BuildingBlocks.Infrastructure;
 using FinanceApp.BuildingBlocks.Infrastructure.Endpoints;
 using FinanceApp.Identity.Adapters.Google;
+using Microsoft.Extensions.Configuration;
 using Microsoft.Azure.Functions.Worker;
 using Microsoft.Azure.Functions.Worker.Http;
 
@@ -15,7 +16,8 @@ public sealed class AccountsApi(
     IEnumerable<IEndpoint> endpoints,
     IRequestUserSource users,
     ICorrelationContext correlation,
-    IRequestAuthenticator auth)
+    IRequestAuthenticator auth,
+    IConfiguration configuration)
 {
     private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web);
 
@@ -31,10 +33,12 @@ public sealed class AccountsApi(
         CancellationToken cancellationToken) =>
         Dispatch(request, "POST", "/accounts", cancellationToken);
 
-    [Function("AccountsOptions")]
+    [Function("CorsOptions")]
     public HttpResponseData Options(
-        [HttpTrigger(AuthorizationLevel.Anonymous, "options", Route = "accounts")] HttpRequestData request)
+        [HttpTrigger(AuthorizationLevel.Anonymous, "options", Route = "{*path}")] HttpRequestData request,
+        string path)
     {
+        _ = path;
         var response = request.CreateResponse(HttpStatusCode.NoContent);
         AddCors(response);
         return response;
@@ -251,9 +255,10 @@ public sealed class AccountsApi(
         return Guid.NewGuid();
     }
 
-    private static void AddCors(HttpResponseData response)
+    private void AddCors(HttpResponseData response)
     {
-        response.Headers.Add("Access-Control-Allow-Origin", "*");
+        var origin = configuration["Cors:Origin"];
+        response.Headers.Add("Access-Control-Allow-Origin", string.IsNullOrWhiteSpace(origin) ? "*" : origin.Trim());
         response.Headers.Add("Access-Control-Allow-Headers", "Content-Type,Authorization,X-User-Id,X-App-Owner,X-Correlation-Id");
         response.Headers.Add("Access-Control-Allow-Methods", "GET,POST,DELETE,OPTIONS");
     }

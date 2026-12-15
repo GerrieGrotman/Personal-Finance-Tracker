@@ -16,7 +16,7 @@ No secrets belong in the repo. Sample users are `owner-subject`, `partner-subjec
 
    In Development, `wwwroot/appsettings.Development.json` sends the browser to `http://127.0.0.1:5080/api/`.
 
-3. The role buttons sign in as owner, partner, or family member through `X-User-Id`. The app-owner header does not reveal unshared accounts.
+3. In Development the role buttons sign in as owner, partner, or family member through `X-User-Id`. The app-owner header does not reveal unshared accounts. A Production host does not have those buttons and refuses the stub.
 
 ## Desktop worker
 
@@ -33,10 +33,14 @@ On Windows, `dotnet run --project src/Hosts/FinanceApp.Host.Desktop.Windows` is 
 
 ## Go live (owner)
 
-These are not in the repo. The owner has to supply them.
+The click-by-click Azure steps are `docs/DEPLOY.md`. Short version, in order:
 
-- [ ] Google OAuth client id in `Auth:Google:ClientId`. No client secret is stored here. Until it is set, sign-in stays on the stub `X-User-Id` path.
-- [ ] Azure Static Web Apps for `Host.Web`.
-- [ ] Azure Functions for `Host.Api` (isolated worker). Do not send file bytes through Functions; originals go to Drive.
-- [ ] Azure SQL free offer. Connection strings for Ledger, Categorisation, and Identity. No password in the repo; use Azure AD. A connection string that contains `Password=` is refused.
-- [ ] Google Drive folder id in `Drive:FolderId`, `Documents:FileStore` set to `Drive`, and OAuth scope `drive.file`.
+1. Sign in to Azure and create a resource group.
+2. Deploy `infra/main.bicep` with parameters that stay outside the repo.
+3. Create a Google OAuth client. Authorised JavaScript origins are the Static Web Apps URL, `http://localhost:5174`, and `http://127.0.0.1:5174`. There is no client secret.
+4. Put the client id on the function app (`Auth__Google__ClientId`). Production refuses to start without it, and it refuses the stub.
+5. Create the GitHub OIDC app registration and the repository variables listed in `docs/DEPLOY.md`. No stored Azure password.
+6. Open the SQL firewall for your PC, grant the function's managed identity `db_datareader` and `db_datawriter`, and run `tools/ApplySql`.
+7. Turn on `Auth__BootstrapOwner` for the first Google sign-in, then delete that setting.
+
+Still to supply when documents move to Drive: `Drive:FolderId`, `Documents:FileStore` set to `Drive`, and OAuth scope `drive.file`. Do not send file bytes through Functions.

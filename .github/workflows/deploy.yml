@@ -1,0 +1,78 @@
+name: deploy
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  id-token: write
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 8.0.x
+      - name: Build
+        run: dotnet build FinanceApp.sln -warnaserror --nologo
+      - name: Architecture tests
+        run: dotnet test tests/FinanceApp.ArchitectureTests --no-build --nologo
+      - name: All tests
+        run: dotnet test FinanceApp.sln --no-build --nologo
+      - name: Spec check
+        run: dotnet run --project tools/SpecCheck --no-build --nologo
+
+  deploy:
+    needs: verify
+    if: ${{ vars.AZURE_CLIENT_ID != '' && vars.AZURE_TENANT_ID != '' && vars.AZURE_SUBSCRIPTION_ID != '' && vars.AZURE_RESOURCE_GROUP != '' && vars.AZURE_FUNCTIONAPP_NAME != '' && vars.AZURE_STATIC_WEB_APP != '' && vars.GOOGLE_CLIENT_ID != '' }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 8.0.x
+      - uses: azure/login@v2
+        with:
+          client-id: ${{ vars.AZURE_CLIENT_ID }}
+          tenant-id: ${{ vars.AZURE_TENANT_ID }}
+          subscription-id: ${{ vars.AZURE_SUBSCRIPTION_ID }}
+      - name: Publish the API
+        run: dotnet publish src/Hosts/FinanceApp.Host.Api -c Release -o ${{ runner.temp }}/api --nologo
+      - name: Zip and deploy the API
+        run: |
+          set -euo pipefail
+          cd "${{ runner.temp }}/api"
+          zip -r "${{ runner.temp }}/api.zip" .
+          az functionapp deployment source config-zip \
+            --resource-group "${{ vars.AZURE_RESOURCE_GROUP }}" \
+            --name "${{ vars.AZURE_FUNCTIONAPP_NAME }}" \
+            --src "${{ runner.temp }}/api.zip"
+      - name: Publish the web app with the function URL
+        env:
+          GOOGLE_CLIENT_ID: ${{ vars.GOOGLE_CLIENT_ID }}
+          FUNCTION_HOST: ${{ vars.AZURE_FUNCTIONAPP_NAME }}
+        run: |
+          set -euo pipefail
+          cat > src/Hosts/FinanceApp.Host.Web/wwwroot/appsettings.json <<EOF
+          {
+            "ApiBaseUrl": "https://${FUNCTION_HOST}.azurewebsites.net/api/",
+            "AuthMode": "Google",
+            "GoogleClientId": "${GOOGLE_CLIENT_ID}"
+          }
+          EOF
+          dotnet publish src/Hosts/FinanceApp.Host.Web -c Release -o ${{ runner.temp }}/web --nologo
+      - name: Deploy the static site
+        run: |
+          set -euo pipefail
+          token="$(az staticwebapp secrets list \
+            --name "${{ vars.AZURE_STATIC_WEB_APP }}" \
+            --resource-group "${{ vars.AZURE_RESOURCE_GROUP }}" \
+            --query properties.apiKey -o tsv)"
+          npx --yes @azure/static-web-apps-cli deploy \
+            "${{ runner.temp }}/web/wwwroot" \
+            --deployment-token "$token" \
+            --env production

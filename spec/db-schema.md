@@ -2,7 +2,7 @@
 
 One Azure SQL database. One schema per module. No cross-schema foreign keys, views or SQL (R-71, AT-11, ADR-0007).
 
-Phase 0 creates only `ledger`. Tests create the same tables in SQLite without a schema name, because SQLite has no schemas (`ARCHITECTURE.md` 0.4).
+`infra/sql` is the schema that `tools/ApplySql` applies to Azure SQL. Tests create the same tables in SQLite without a schema name, because SQLite has no schemas (`ARCHITECTURE.md` 0.4).
 
 ## ledger.Accounts
 
@@ -34,6 +34,4 @@ The reference outbox (ADR-0004). Phase 0 enqueues `AccountChangedEvent` in the s
 | LastError | nvarchar(2000) | Null until a failure |
 | ProcessedUtc | datetimeoffset | Null until processed |
 
-`ledger.Inbox` is created with the first event consumer, not in phase 0.
-
-Other module schemas (`categorisation`, `identity`, `reporting`, `documents`, later `tax`) have no tables yet.
+`ledger` also has `Cards`, `Transactions`, `AccountShares`, and `BalanceSnapshots`. `categorisation` has `Categories`, `Areas`, `Rules`, `Classifications`, `Inbox`, and `Outbox`. `identity` has `AllowList` and `CategoryGrants`. `documents` and `reporting` are schemas with no tables: document bytes go to Drive, and reports read other modules through ports. Column lists for those tables are the `CREATE TABLE` statements in `infra/sql`.

@@ -9,7 +9,7 @@ public class SignInTests
     [Fact]
     public async Task Signing_in_rejects_a_subject_that_is_not_on_the_allow_list()
     {
-        var handler = new SignInCommandHandler(new AcceptingTokens("owner-subject"), new EmptyAllowList());
+        var handler = new SignInCommandHandler(new AcceptingTokens("owner-subject"), new EmptyAllowList(), new NoBootstrap());
         var result = await handler.Handle(new SignInCommand("token"), CancellationToken.None);
         Assert.Equal(AccessErrors.NotAllowed, result.Error);
     }
@@ -20,13 +20,33 @@ public class SignInTests
         var entry = AllowListEntry.Add(new EntryId(Guid.NewGuid()), "owner-subject", "Owner").Value;
         var categoryId = Guid.NewGuid();
         entry.Grant(categoryId);
-        var handler = new SignInCommandHandler(new AcceptingTokens("owner-subject"), new FixedAllowList(entry));
+        var handler = new SignInCommandHandler(new AcceptingTokens("owner-subject"), new FixedAllowList(entry), new NoBootstrap());
 
         var result = await handler.Handle(new SignInCommand("token"), CancellationToken.None);
 
         Assert.Equal(entry.Id.Value, result.Value.UserId);
         Assert.Equal("Owner", result.Value.Role);
         Assert.Equal(categoryId, Assert.Single(result.Value.CategoryIds));
+    }
+
+    [Fact]
+    public async Task An_empty_allow_list_can_admit_the_first_owner()
+    {
+        var entry = AllowListEntry.Add(new EntryId(Guid.NewGuid()), "owner-subject", "Owner").Value;
+        var handler = new SignInCommandHandler(new AcceptingTokens("owner-subject"), new EmptyAllowList(), new Once(entry));
+        var result = await handler.Handle(new SignInCommand("token"), CancellationToken.None);
+        Assert.Equal("Owner", result.Value.Role);
+        Assert.Equal(entry.Id.Value, result.Value.UserId);
+    }
+
+    private sealed class NoBootstrap : IFirstOwnerBootstrap
+    {
+        public Task<AllowListEntry?> TryAdmitAsync(string subject, CancellationToken cancellationToken) => Task.FromResult<AllowListEntry?>(null);
+    }
+
+    private sealed class Once(AllowListEntry entry) : IFirstOwnerBootstrap
+    {
+        public Task<AllowListEntry?> TryAdmitAsync(string subject, CancellationToken cancellationToken) => Task.FromResult<AllowListEntry?>(entry);
     }
 
     private sealed class AcceptingTokens(string subject) : IIdTokenValidator

@@ -12,7 +12,7 @@ People are described by role: owner, partner, family member. Examples use fake d
 - Add an account and list accounts, in the Ledger module.
 - An account has a required display name, an institution, a type, a masked number, an opening balance and date (ZAR), and an owner.
 - The list is scoped. A caller sees accounts they own and accounts shared with them. The app Owner does not see another user's unshared accounts.
-- Blazor WASM talks to an isolated Azure Functions API. Google sign-in is stubbed. Nothing is deployed to Azure.
+- Blazor WASM talks to an isolated Azure Functions API. Production sign-in is a Google ID token. Development still has the stub header. Azure resources are described in `docs/DEPLOY.md` and are created only when the owner runs that guide.
 
 ## Features
 
@@ -71,12 +71,12 @@ See `permissions.md`. Short version: category scope and account scope are applie
 
 ## Hosts
 
-- **API.** Isolated Azure Functions behind Static Web Apps, free tier. It validates and saves. It does not run OCR or parse PDFs.
-- **Web.** Blazor WebAssembly PWA. Review, cards, reports, Excel export, and a phone photo in the browser.
+- **API.** Isolated Azure Functions on the consumption plan, its own host name. It validates and saves. It does not run OCR or parse PDFs.
+- **Web.** Blazor WebAssembly on Static Web Apps Free. The Free plan does not link this function app (ADR-0016). Review, cards, reports, Excel export, and a phone photo in the browser.
 - **Desktop.** A tray app on the owner's Windows PC. OCR and statement parsing stay there so Azure compute stays inside the free grant. It is a client of the HTTP API.
 - **Android.** Later. Capture only. Sync on unmetered Wi-Fi, while charging, when the API is healthy, plus Sync now.
 
-Sign-in is Google, checked in the API, with an allow-list of invited addresses. No address is stored in this repo. The Static Web Apps free plan cannot host Google as a built-in provider, so the API validates the Google ID token and issues its own JWT. Phase 0 uses a stub header instead.
+Sign-in is Google, checked in the API, with an allow-list of invited subjects. No address is stored in this repo. The API validates the Google ID token and does not issue a token of its own. The browser sends that ID token on later calls. The stub header exists only in Development and Host.Local. Production refuses to start when the stub is on or the Google client id is missing.
 
 ## Stack
 

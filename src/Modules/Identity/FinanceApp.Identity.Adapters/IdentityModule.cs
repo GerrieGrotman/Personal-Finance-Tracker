@@ -44,6 +44,7 @@ public static class IdentityModule
         });
 
         services.AddScoped<IAllowList, SqlAllowList>();
+        services.AddScoped<IFirstOwnerBootstrap, FirstOwnerBootstrap>();
         services.AddSingleton<IIdTokenValidator, GoogleIdTokenValidator>();
         services.AddScoped<IRequestAuthenticator, RequestAuthenticator>();
         services.AddScoped<ICommandHandler<AddAllowListEntryCommand, AddAllowListEntryResult>, AddAllowListEntryCommandHandler>();

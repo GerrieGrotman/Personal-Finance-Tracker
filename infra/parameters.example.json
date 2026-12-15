@@ -1,0 +1,13 @@
+{
+  "$schema": "https://schema.management.azure.com/schemas/2019-04-01/deploymentParameters.json#",
+  "contentVersion": "1.0.0.0",
+  "parameters": {
+    "namePrefix": { "value": "hhledger" },
+    "location": { "value": "westeurope" },
+    "swaLocation": { "value": "westeurope" },
+    "sqlAdminLogin": { "value": "" },
+    "sqlAdminObjectId": { "value": "" },
+    "googleClientId": { "value": "" },
+    "deployInsights": { "value": false }
+  }
+}

@@ -3,12 +3,18 @@ using System.Text.Json;
 using FinanceApp.BuildingBlocks.Infrastructure;
 using FinanceApp.BuildingBlocks.Infrastructure.Endpoints;
 using FinanceApp.Identity.Adapters.Google;
+using Microsoft.Extensions.Configuration;
 using Microsoft.Azure.Functions.Worker;
 using Microsoft.Azure.Functions.Worker.Http;
 
 namespace FinanceApp.Host.Api;
 
-public sealed class ReportsApi(IEnumerable<IEndpoint> endpoints, IRequestUserSource users, ICorrelationContext correlation, IRequestAuthenticator auth)
+public sealed class ReportsApi(
+    IEnumerable<IEndpoint> endpoints,
+    IRequestUserSource users,
+    ICorrelationContext correlation,
+    IRequestAuthenticator auth,
+    IConfiguration configuration)
 {
     [Function("GetSpendingByCardMonth")]
     public Task<HttpResponseData> Spending(
@@ -50,7 +56,7 @@ public sealed class ReportsApi(IEnumerable<IEndpoint> endpoints, IRequestUserSou
         if (authenticated is null)
         {
             var missing = request.CreateResponse(HttpStatusCode.Unauthorized);
-            missing.Headers.Add("Access-Control-Allow-Origin", "*");
+            AddCors(missing);
             return missing;
         }
 
@@ -71,8 +77,16 @@ public sealed class ReportsApi(IEnumerable<IEndpoint> endpoints, IRequestUserSou
         var result = await endpoint.Handle(new EndpointRequest { Body = "", Query = query, Route = route ?? new Dictionary<string, string>() }, cancellationToken);
         var response = request.CreateResponse((HttpStatusCode)result.Status);
         response.Headers.Add("Content-Type", "application/json");
-        response.Headers.Add("Access-Control-Allow-Origin", "*");
+        AddCors(response);
         await response.WriteStringAsync(JsonSerializer.Serialize(result.Body, new JsonSerializerOptions(JsonSerializerDefaults.Web)), cancellationToken);
         return response;
+    }
+
+    private void AddCors(HttpResponseData response)
+    {
+        var origin = configuration["Cors:Origin"];
+        response.Headers.Add("Access-Control-Allow-Origin", string.IsNullOrWhiteSpace(origin) ? "*" : origin.Trim());
+        response.Headers.Add("Access-Control-Allow-Headers", "Content-Type,Authorization,X-User-Id,X-App-Owner,X-Correlation-Id");
+        response.Headers.Add("Access-Control-Allow-Methods", "GET,POST,DELETE,OPTIONS");
     }
 }

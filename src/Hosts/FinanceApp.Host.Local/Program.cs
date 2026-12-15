@@ -33,7 +33,7 @@ if (string.Equals(app.Configuration["Identity:SeedSampleUsers"], "true", StringC
 app.MapMethods("/api/{**rest}", ["GET", "POST", "DELETE", "OPTIONS"], DispatchAsync);
 app.Run();
 
-static async Task DispatchAsync(
+async Task DispatchAsync(
     HttpContext http,
     IEnumerable<IEndpoint> endpoints,
     IRequestUserSource users,
@@ -121,9 +121,10 @@ static bool TryMatch(string template, string path, out Dictionary<string, string
     return true;
 }
 
-static void AddCors(HttpContext http)
+void AddCors(HttpContext http)
 {
-    http.Response.Headers.Append("Access-Control-Allow-Origin", "*");
+    var origin = app.Configuration["Cors:Origin"];
+    http.Response.Headers.Append("Access-Control-Allow-Origin", string.IsNullOrWhiteSpace(origin) ? "*" : origin.Trim());
     http.Response.Headers.Append("Access-Control-Allow-Headers", "Content-Type,Authorization,X-User-Id,X-App-Owner,X-Correlation-Id");
     http.Response.Headers.Append("Access-Control-Allow-Methods", "GET,POST,DELETE,OPTIONS");
 }

@@ -2,7 +2,7 @@
 
 A small household ledger, built as a modular monolith so an agent can change one slice without loading the rest. The rules are in `AGENTS.md` and `ARCHITECTURE.md`. The product spec is in `spec/`.
 
-Phase 0 is a walking skeleton: add an account and list the accounts you are allowed to see. Google sign-in and Azure are not deployed. The API trusts an `X-User-Id` header while `local.settings.json` points at a local SQLite file. Do not deploy that stub.
+Phase 0 started as a walking skeleton: add an account and list the accounts you are allowed to see. Production sign-in is a Google ID token. Local Development still trusts an `X-User-Id` header and a local SQLite file. Do not deploy that stub. Azure steps are in `docs/DEPLOY.md`. Local steps are in `docs/RUNNING.md`.
 
 ## Run the tests
 
@@ -24,7 +24,7 @@ cd src/Hosts/FinanceApp.Host.Api
 func start
 ```
 
-The stub listens on `http://localhost:7071/api`. In another terminal:
+`func start` uses the Development stub on `http://localhost:7071/api`. In another terminal:
 
 ```bash
 dotnet run --project src/Hosts/FinanceApp.Host.Web
@@ -53,4 +53,4 @@ The generated test fails until the slice is implemented. Kinds are `command`, `q
 
 ## Where reality differs from the architecture
 
-`ARCHITECTURE.md` section 0.4. The short version: the first slice is accounts, not statement import; tests use SQLite; five module projects exist and only Ledger has a slice; the Functions file-upload spike (ADR-0012) has not been run.
+`ARCHITECTURE.md` sections 0.4 to 0.6. Local runs use SQLite and the stub. The Azure free-tier path is `infra/` and `docs/DEPLOY.md`.
