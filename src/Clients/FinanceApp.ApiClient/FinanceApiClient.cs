@@ -19,7 +19,7 @@ public sealed record PendingRuleDto(Guid RuleId, string Token, Guid CategoryId, 
 
 public sealed record DryRunDto(int Version, IReadOnlyList<string> Descriptions);
 
-public sealed record SignInDto(string Subject, string Role, IReadOnlyList<Guid> CategoryIds);
+public sealed record SignInDto(Guid UserId, string Subject, string Role, IReadOnlyList<Guid> CategoryIds);
 
 public sealed record ExportDto(string FileName, string ContentBase64);
 

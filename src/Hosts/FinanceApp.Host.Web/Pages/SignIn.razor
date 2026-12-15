@@ -1,18 +1,27 @@
 @page "/"
 @inject FinanceApiClient Api
+@inject UserSession Session
+@inject IConfiguration Config
+@inject IJSRuntime Js
+@implements IDisposable
 
 <PageTitle>Sign in</PageTitle>
 
 <section class="panel">
     <h2>Sign in</h2>
-    <p class="lede">
-        Local use picks a sample role above. Those ids are the stub <code>X-User-Id</code> path.
-        A Google ID token is checked only when a client id is configured.
-    </p>
-    <form @onsubmit="SubmitAsync" @onsubmit:preventDefault="true">
-        <label>ID token <input @bind="token" required placeholder="paste a token" /></label>
-        <button type="submit" class="primary" disabled="@busy">Check token</button>
-    </form>
+    @if (Session.IsStub)
+    {
+        <p class="lede">Local use picks a sample role above. That path sends <code>X-User-Id</code> and is refused by a production API.</p>
+    }
+    else if (string.IsNullOrWhiteSpace(clientId))
+    {
+        <p class="lede">Google sign-in needs a client id in configuration. None is stored in this repo.</p>
+    }
+    else
+    {
+        <p class="lede">Sign in with Google. The API checks the ID token and the allow-list.</p>
+        <div id="google-button"></div>
+    }
     @if (!string.IsNullOrEmpty(message))
     {
         <p class="message" role="status">@message</p>
@@ -20,30 +29,59 @@
 </section>
 
 @code {
-    private string token = "";
+    private string clientId = "";
     private string? message;
-    private bool busy;
+    private DotNetObjectReference<SignIn>? self;
+    private bool renderQueued;
 
-    private async Task SubmitAsync()
+    protected override void OnInitialized()
     {
-        busy = true;
+        Session.AuthMode = Config["AuthMode"] ?? "Stub";
+        clientId = Config["GoogleClientId"] ?? "";
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (Session.IsStub || string.IsNullOrWhiteSpace(clientId) || renderQueued)
+        {
+            return;
+        }
+
+        renderQueued = true;
+        self = DotNetObjectReference.Create(this);
+        var ready = await Js.InvokeAsync<bool>("financeGoogle.render", clientId, self);
+        if (!ready)
+        {
+            renderQueued = false;
+            message = "Google sign-in did not load.";
+            StateHasChanged();
+        }
+    }
+
+    [JSInvokable]
+    public async Task OnGoogleCredential(string credential)
+    {
         message = null;
         try
         {
-            var signedIn = await Api.SignInAsync(token.Trim(), CancellationToken.None);
+            var signedIn = await Api.SignInAsync(credential, CancellationToken.None);
+            Session.IdToken = credential;
+            Session.Use(signedIn.UserId, string.Equals(signedIn.Role, "Owner", StringComparison.Ordinal));
             message = $"Signed in as {signedIn.Subject}, role {signedIn.Role}.";
         }
         catch (FinanceApiException ex)
         {
+            Session.IdToken = null;
             message = ex.Body;
         }
         catch (Exception ex)
         {
+            Session.IdToken = null;
             message = ex.Message;
         }
-        finally
-        {
-            busy = false;
-        }
+
+        StateHasChanged();
     }
+
+    public void Dispose() => self?.Dispose();
 }
