@@ -29,3 +29,4 @@
 - `docs/RUNNING.md` is the local run, desktop config, and go-live checklist. The scorecard records the slice-independence catch.
 - Production auth is Google ID tokens. The API refuses to start in Production when the stub is on or `Auth:Google:ClientId` is missing. `X-User-Id` works only in Development and Host.Local.
 - The Blazor app uses Google Identity Services when `AuthMode` is Google and sends the ID token. Sample role buttons stay on the Development stub.
+- `infra/sql` holds idempotent Azure SQL scripts for Ledger, Categorisation, Identity, Documents, and Reporting, including both outboxes. `tools/ApplySql` applies them with Azure AD and refuses a password.
