@@ -14,7 +14,7 @@ internal sealed class SignInEndpoint(ISender sender) : IEndpoint
         var body = JsonSerializer.Deserialize<Body>(request.Body ?? "", new JsonSerializerOptions(JsonSerializerDefaults.Web));
         var result = await sender.Send(new SignInCommand(body?.Token ?? ""), cancellationToken);
         return result.IsSuccess
-            ? EndpointResult.Ok(new { subject = result.Value.Subject, role = result.Value.Role, categoryIds = result.Value.CategoryIds })
+            ? EndpointResult.Ok(new { userId = result.Value.UserId, subject = result.Value.Subject, role = result.Value.Role, categoryIds = result.Value.CategoryIds })
             : EndpointResult.Unauthorized(new { code = result.Error.Code, message = result.Error.Message });
     }
 

@@ -21,6 +21,6 @@ internal sealed class SignInCommandHandler(IIdTokenValidator tokens, IAllowList 
             return AccessErrors.NotAllowed;
         }
 
-        return new SignInResult(entry.Subject, entry.Role, entry.Categories);
+        return new SignInResult(entry.Id.Value, entry.Subject, entry.Role, entry.Categories);
     }
 }

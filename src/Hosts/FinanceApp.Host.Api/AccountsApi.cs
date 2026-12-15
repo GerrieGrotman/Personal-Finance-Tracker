@@ -2,6 +2,7 @@ using System.Net;
 using System.Text.Json;
 using FinanceApp.BuildingBlocks.Infrastructure;
 using FinanceApp.BuildingBlocks.Infrastructure.Endpoints;
+using FinanceApp.Identity.Adapters.Google;
 using Microsoft.Azure.Functions.Worker;
 using Microsoft.Azure.Functions.Worker.Http;
 
@@ -13,7 +14,8 @@ namespace FinanceApp.Host.Api;
 public sealed class AccountsApi(
     IEnumerable<IEndpoint> endpoints,
     IRequestUserSource users,
-    ICorrelationContext correlation)
+    ICorrelationContext correlation,
+    IRequestAuthenticator auth)
 {
     private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web);
 
@@ -187,21 +189,24 @@ public sealed class AccountsApi(
         }
 
         var anonymous = template == "/sign-in";
-        Guid userId = Guid.Empty;
-        var appOwner = false;
-        if (!anonymous && !TryReadUser(request, out userId, out appOwner))
-        {
-            var missing = request.CreateResponse(HttpStatusCode.Unauthorized);
-            AddCors(missing);
-            await missing.WriteStringAsync(
-                JsonSerializer.Serialize(new { code = "Auth.UserRequired", message = "Send X-User-Id. Auth mode is Stub." }, Json),
-                cancellationToken);
-            return missing;
-        }
-
         if (!anonymous)
         {
-            users.Set(userId, appOwner);
+            var authenticated = await auth.AuthenticateAsync(
+                First(request, "Authorization"),
+                First(request, "X-User-Id"),
+                First(request, "X-App-Owner"),
+                cancellationToken);
+            if (authenticated is null)
+            {
+                var missing = request.CreateResponse(HttpStatusCode.Unauthorized);
+                AddCors(missing);
+                await missing.WriteStringAsync(
+                    JsonSerializer.Serialize(new { code = "Auth.UserRequired", message = auth.IsStub ? "Send X-User-Id. Auth mode is Stub." : "Send Authorization: Bearer with a Google ID token." }, Json),
+                    cancellationToken);
+                return missing;
+            }
+
+            users.Set(authenticated.UserId, authenticated.IsAppOwner);
         }
         correlation.Set(ReadCorrelation(request));
 
@@ -231,27 +236,8 @@ public sealed class AccountsApi(
         return response;
     }
 
-    private static bool TryReadUser(HttpRequestData request, out Guid userId, out bool appOwner)
-    {
-        userId = Guid.Empty;
-        appOwner = false;
-        if (!request.Headers.TryGetValues("X-User-Id", out var values))
-        {
-            return false;
-        }
-
-        if (!Guid.TryParse(values.FirstOrDefault(), out userId) || userId == Guid.Empty)
-        {
-            return false;
-        }
-
-        if (request.Headers.TryGetValues("X-App-Owner", out var ownerValues))
-        {
-            appOwner = string.Equals(ownerValues.FirstOrDefault(), "true", StringComparison.OrdinalIgnoreCase);
-        }
-
-        return true;
-    }
+    private static string? First(HttpRequestData request, string name) =>
+        request.Headers.TryGetValues(name, out var values) ? values.FirstOrDefault() : null;
 
     private static Guid ReadCorrelation(HttpRequestData request)
     {
@@ -268,7 +254,7 @@ public sealed class AccountsApi(
     private static void AddCors(HttpResponseData response)
     {
         response.Headers.Add("Access-Control-Allow-Origin", "*");
-        response.Headers.Add("Access-Control-Allow-Headers", "Content-Type,X-User-Id,X-App-Owner,X-Correlation-Id");
+        response.Headers.Add("Access-Control-Allow-Headers", "Content-Type,Authorization,X-User-Id,X-App-Owner,X-Correlation-Id");
         response.Headers.Add("Access-Control-Allow-Methods", "GET,POST,DELETE,OPTIONS");
     }
 }

@@ -2,12 +2,13 @@ using System.Net;
 using System.Text.Json;
 using FinanceApp.BuildingBlocks.Infrastructure;
 using FinanceApp.BuildingBlocks.Infrastructure.Endpoints;
+using FinanceApp.Identity.Adapters.Google;
 using Microsoft.Azure.Functions.Worker;
 using Microsoft.Azure.Functions.Worker.Http;
 
 namespace FinanceApp.Host.Api;
 
-public sealed class ReportsApi(IEnumerable<IEndpoint> endpoints, IRequestUserSource users, ICorrelationContext correlation)
+public sealed class ReportsApi(IEnumerable<IEndpoint> endpoints, IRequestUserSource users, ICorrelationContext correlation, IRequestAuthenticator auth)
 {
     [Function("GetSpendingByCardMonth")]
     public Task<HttpResponseData> Spending(
@@ -41,15 +42,19 @@ public sealed class ReportsApi(IEnumerable<IEndpoint> endpoints, IRequestUserSou
         CancellationToken cancellationToken,
         IReadOnlyDictionary<string, string>? route = null)
     {
-        if (!request.Headers.TryGetValues("X-User-Id", out var values) || !Guid.TryParse(values.FirstOrDefault(), out var userId) || userId == Guid.Empty)
+        var authenticated = await auth.AuthenticateAsync(
+            request.Headers.TryGetValues("Authorization", out var authorization) ? authorization.FirstOrDefault() : null,
+            request.Headers.TryGetValues("X-User-Id", out var usersHeader) ? usersHeader.FirstOrDefault() : null,
+            request.Headers.TryGetValues("X-App-Owner", out var ownerHeader) ? ownerHeader.FirstOrDefault() : null,
+            cancellationToken);
+        if (authenticated is null)
         {
             var missing = request.CreateResponse(HttpStatusCode.Unauthorized);
+            missing.Headers.Add("Access-Control-Allow-Origin", "*");
             return missing;
         }
 
-        var appOwner = request.Headers.TryGetValues("X-App-Owner", out var ownerValues)
-            && string.Equals(ownerValues.FirstOrDefault(), "true", StringComparison.OrdinalIgnoreCase);
-        users.Set(userId, appOwner);
+        users.Set(authenticated.UserId, authenticated.IsAppOwner);
         correlation.Set(Guid.NewGuid());
         var endpoint = endpoints.Single(candidate => candidate.Route.Method == method && candidate.Route.Template == template);
         var query = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);

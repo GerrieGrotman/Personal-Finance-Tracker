@@ -4,6 +4,7 @@ using FinanceApp.BuildingBlocks.Infrastructure.Endpoints;
 using FinanceApp.Categorisation.Adapters;
 using FinanceApp.Documents.Adapters;
 using FinanceApp.Identity.Adapters;
+using FinanceApp.Identity.Adapters.Google;
 using FinanceApp.Ledger.Adapters;
 using FinanceApp.Reporting.Adapters;
 
@@ -16,6 +17,7 @@ builder.Services.AddReportingModule(builder.Configuration);
 builder.Services.AddDocumentsModule(builder.Configuration);
 
 var app = builder.Build();
+ApiAuthPolicy.EnsureSafe(app.Environment.EnvironmentName, app.Configuration);
 if (string.Equals(app.Configuration["Database:EnsureCreated"], "true", StringComparison.OrdinalIgnoreCase))
 {
     LedgerModule.EnsureCreated(app.Services);
@@ -35,7 +37,8 @@ static async Task DispatchAsync(
     HttpContext http,
     IEnumerable<IEndpoint> endpoints,
     IRequestUserSource users,
-    ICorrelationContext correlation)
+    ICorrelationContext correlation,
+    IRequestAuthenticator auth)
 {
     AddCors(http);
     if (HttpMethods.IsOptions(http.Request.Method))
@@ -64,18 +67,19 @@ static async Task DispatchAsync(
     var anonymous = path == "/sign-in";
     if (!anonymous)
     {
-        if (!http.Request.Headers.TryGetValue("X-User-Id", out var userValues)
-            || !Guid.TryParse(userValues.FirstOrDefault(), out var userId)
-            || userId == Guid.Empty)
+        var authenticated = await auth.AuthenticateAsync(
+            http.Request.Headers.Authorization.ToString(),
+            http.Request.Headers.TryGetValue("X-User-Id", out var userValues) ? userValues.FirstOrDefault() : null,
+            http.Request.Headers.TryGetValue("X-App-Owner", out var ownerValues) ? ownerValues.FirstOrDefault() : null,
+            http.RequestAborted);
+        if (authenticated is null)
         {
             http.Response.StatusCode = StatusCodes.Status401Unauthorized;
-            await http.Response.WriteAsJsonAsync(new { code = "Auth.UserRequired", message = "Send X-User-Id. Auth mode is Stub." });
+            await http.Response.WriteAsJsonAsync(new { code = "Auth.UserRequired", message = auth.IsStub ? "Send X-User-Id. Auth mode is Stub." : "Send Authorization: Bearer with a Google ID token." });
             return;
         }
 
-        var appOwner = http.Request.Headers.TryGetValue("X-App-Owner", out var ownerValues)
-            && string.Equals(ownerValues.FirstOrDefault(), "true", StringComparison.OrdinalIgnoreCase);
-        users.Set(userId, appOwner);
+        users.Set(authenticated.UserId, authenticated.IsAppOwner);
     }
 
     correlation.Set(Guid.NewGuid());
@@ -120,6 +124,6 @@ static bool TryMatch(string template, string path, out Dictionary<string, string
 static void AddCors(HttpContext http)
 {
     http.Response.Headers.Append("Access-Control-Allow-Origin", "*");
-    http.Response.Headers.Append("Access-Control-Allow-Headers", "Content-Type,X-User-Id,X-App-Owner,X-Correlation-Id");
+    http.Response.Headers.Append("Access-Control-Allow-Headers", "Content-Type,Authorization,X-User-Id,X-App-Owner,X-Correlation-Id");
     http.Response.Headers.Append("Access-Control-Allow-Methods", "GET,POST,DELETE,OPTIONS");
 }

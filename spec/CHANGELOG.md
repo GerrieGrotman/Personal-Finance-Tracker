@@ -27,3 +27,4 @@
 - A balance screen stores a manual dated balance. The import screen sends card last 4, channel, kind, and the closing balance.
 - `Host.Desktop.Windows` is the notify-icon adapter. It targets `net8.0-windows` on Windows and builds as an empty library on Linux. `ConsoleTray` remains the Linux tray.
 - `docs/RUNNING.md` is the local run, desktop config, and go-live checklist. The scorecard records the slice-independence catch.
+- Production auth is Google ID tokens. The API refuses to start in Production when the stub is on or `Auth:Google:ClientId` is missing. `X-User-Id` works only in Development and Host.Local.

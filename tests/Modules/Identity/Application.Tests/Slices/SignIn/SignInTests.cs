@@ -24,6 +24,7 @@ public class SignInTests
 
         var result = await handler.Handle(new SignInCommand("token"), CancellationToken.None);
 
+        Assert.Equal(entry.Id.Value, result.Value.UserId);
         Assert.Equal("Owner", result.Value.Role);
         Assert.Equal(categoryId, Assert.Single(result.Value.CategoryIds));
     }

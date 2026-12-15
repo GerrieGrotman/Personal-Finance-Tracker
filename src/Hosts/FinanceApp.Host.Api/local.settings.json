@@ -3,7 +3,8 @@
   "Values": {
     "AzureWebJobsStorage": "UseDevelopmentStorage=true",
     "FUNCTIONS_WORKER_RUNTIME": "dotnet-isolated",
-    "Database__EnsureCreated": "true"
+    "Database__EnsureCreated": "true",
+    "Auth__Mode": "Stub"
   },
   "ConnectionStrings": {
     "Ledger": "Data Source=finance-ledger.db",

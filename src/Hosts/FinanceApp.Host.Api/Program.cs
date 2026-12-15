@@ -1,6 +1,7 @@
 using FinanceApp.BuildingBlocks.Infrastructure;
 using FinanceApp.Categorisation.Adapters;
 using FinanceApp.Identity.Adapters;
+using FinanceApp.Identity.Adapters.Google;
 using FinanceApp.Ledger.Adapters;
 using FinanceApp.Reporting.Adapters;
 using Microsoft.Extensions.Configuration;
@@ -19,7 +20,9 @@ var host = new HostBuilder()
     })
     .Build();
 
+var environment = host.Services.GetRequiredService<IHostEnvironment>();
 var configuration = host.Services.GetRequiredService<IConfiguration>();
+ApiAuthPolicy.EnsureSafe(environment.EnvironmentName, configuration);
 if (string.Equals(configuration["Database:EnsureCreated"], "true", StringComparison.OrdinalIgnoreCase))
 {
     LedgerModule.EnsureCreated(host.Services);
