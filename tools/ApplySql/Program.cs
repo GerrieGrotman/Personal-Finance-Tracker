@@ -21,9 +21,13 @@ foreach (var script in scripts)
     }
 
     Console.WriteLine($"Apply {script.Name}");
-    await using var command = connection.CreateCommand();
-    command.CommandText = script.Text;
-    await command.ExecuteNonQueryAsync();
+    foreach (var batch in SqlScriptApply.Batches(script.Text))
+    {
+        await using var command = connection.CreateCommand();
+        command.CommandText = batch;
+        await command.ExecuteNonQueryAsync();
+    }
+
     await SqlScriptApply.MarkAppliedAsync(connection, script.Name);
 }
 
@@ -52,6 +56,12 @@ public static class SqlScriptApply
         !string.IsNullOrWhiteSpace(connectionString)
         && connectionString.Contains("Authentication=Active Directory", StringComparison.OrdinalIgnoreCase)
         && !connectionString.Contains("Password=", StringComparison.OrdinalIgnoreCase);
+
+    public static IReadOnlyList<string> Batches(string text) =>
+        System.Text.RegularExpressions.Regex.Split(text, @"^\s*GO\s*$", System.Text.RegularExpressions.RegexOptions.Multiline | System.Text.RegularExpressions.RegexOptions.IgnoreCase)
+            .Select(batch => batch.Trim())
+            .Where(batch => batch.Length > 0)
+            .ToArray();
 
     public static IReadOnlyList<SqlScript> List(string directory) =>
         Directory.GetFiles(directory, "*.sql")

@@ -1,6 +1,7 @@
 -- Identity allow-list. The subject is an opaque Google subject, not an address. Idempotent.
 IF NOT EXISTS (SELECT 1 FROM sys.schemas WHERE name = N'identity')
     EXEC(N'CREATE SCHEMA identity');
+GO
 
 IF OBJECT_ID(N'identity.AllowList', N'U') IS NULL
 BEGIN

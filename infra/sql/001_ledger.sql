@@ -1,6 +1,7 @@
 -- Ledger, including its outbox. Idempotent. No passwords and no server names.
 IF NOT EXISTS (SELECT 1 FROM sys.schemas WHERE name = N'ledger')
     EXEC(N'CREATE SCHEMA ledger');
+GO
 
 IF OBJECT_ID(N'ledger.Accounts', N'U') IS NULL
 BEGIN

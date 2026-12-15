@@ -1,6 +1,7 @@
 -- Categorisation, including its outbox and inbox. Idempotent.
 IF NOT EXISTS (SELECT 1 FROM sys.schemas WHERE name = N'categorisation')
     EXEC(N'CREATE SCHEMA categorisation');
+GO
 
 IF OBJECT_ID(N'categorisation.Categories', N'U') IS NULL
 BEGIN

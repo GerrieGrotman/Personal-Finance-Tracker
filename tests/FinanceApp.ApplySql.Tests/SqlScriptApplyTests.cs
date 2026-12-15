@@ -28,6 +28,12 @@ public class SqlScriptApplyTests
         Assert.Contains("CREATE SCHEMA documents", all, StringComparison.Ordinal);
         Assert.Contains("CREATE SCHEMA reporting", all, StringComparison.Ordinal);
         Assert.DoesNotContain("Password=", all, StringComparison.Ordinal);
+        foreach (var script in scripts)
+        {
+            var batches = SqlScriptApply.Batches(script.Text);
+            Assert.True(batches.Count >= 1);
+            Assert.DoesNotContain("CREATE TABLE", batches[0], StringComparison.OrdinalIgnoreCase);
+        }
     }
 
     private static string FindRoot()
