@@ -7,8 +7,8 @@ param namePrefix string = 'hhledger'
 @description('Region for Functions, storage, and SQL. Static Web Apps Free uses swaLocation.')
 param location string = resourceGroup().location
 
-@description('A Static Web Apps Free region, such as westeurope, eastus2, centralus, or eastasia.')
-param swaLocation string = 'westeurope'
+@description('A Static Web Apps Free region. Use eastus2. New subscriptions are often refused in westeurope.')
+param swaLocation string = 'eastus2'
 
 @description('Entra display name of the person who administers SQL. Not a password.')
 param sqlAdminLogin string
@@ -86,6 +86,17 @@ resource functionApp 'Microsoft.Web/sites@2023-12-01' = {
 }
 
 var sqlConnection = 'Server=tcp:${sqlServer.properties.fullyQualifiedDomainName},1433;Database=${sqlDatabaseName};Authentication=Active Directory Default;Encrypt=True;'
+
+resource blobService 'Microsoft.Storage/storageAccounts/blobServices@2023-05-01' = {
+  parent: storage
+  name: 'default'
+}
+
+resource deployments 'Microsoft.Storage/storageAccounts/blobServices/containers@2023-05-01' = {
+  parent: blobService
+  name: 'deployments'
+  properties: { publicAccess: 'None' }
+}
 
 resource blobOwner 'Microsoft.Authorization/roleAssignments@2022-04-01' = {
   name: guid(storage.id, functionApp.id, 'ba92f5b4-2d11-453d-a403-e96b0029c9fe')

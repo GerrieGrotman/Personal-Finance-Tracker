@@ -33,7 +33,7 @@ If `az ad signed-in-user show` fails, open the Azure portal, search **Microsoft 
 
 ## 3. Create the resource group
 
-Pick a region that Static Web Apps Free supports. This guide uses `westeurope`. `eastus2`, `centralus`, and `eastasia` also work for the static site. The resource group name is yours; `hhledger-rg` is a fine example. Do not commit it.
+Pick a region for the resource group, Functions, and SQL. `westeurope` is fine for those. Do **not** put the static site in `westeurope`: new subscriptions are often refused when they create a Static Web App there. Use `eastus2` for the site (`centralus` and `eastasia` are the other usual Free regions). The resource group name is yours; `hhledger-rg` is a fine example. Do not commit it.
 
 ```bash
 az group create --name hhledger-rg --location westeurope
@@ -53,7 +53,8 @@ Edit `$HOME/hhledger.parameters.json`:
 
 - `sqlAdminLogin`: the sign-in name from step 2
 - `sqlAdminObjectId`: the object id from step 2
-- `location` and `swaLocation`: `westeurope` unless you chose another region in step 3
+- `location`: the resource group region from step 3, such as `westeurope`
+- `swaLocation`: `eastus2`. Leave this even when the resource group is in `westeurope`
 - `googleClientId`: leave `""`
 
 Then:
@@ -155,7 +156,9 @@ In GitHub, open the repository **Settings → Secrets and variables → Actions 
 
 Until those variables are all set, `.github/workflows/deploy.yml` runs the build and tests and skips the Azure deploy, so `main` stays green. `.github/workflows/ci.yml` is unchanged.
 
-Push a commit to `main`, or on GitHub open **Actions → deploy → Run workflow**. The job publishes the API, writes the function URL and the Google client id into the web app's `appsettings.json` at build time (that file in git stays empty), and deploys the static site.
+Push a commit to `main`, or on GitHub open **Actions → deploy → Run workflow**. The job writes the function URL and the Google client id into the web app's `appsettings.json` at build time (that file in git stays empty), deploys the static site, and publishes the API as a zip in the private `deployments` blob container. It then sets `WEBSITE_RUN_FROM_PACKAGE` to that blob URL. The function's managed identity reads the zip. A `config-zip` deploy is not used: on Linux Consumption it fails when the storage connection is a managed identity rather than an account key.
+
+Linux Consumption retires on 30 September 2028. Until then it is the free plan this template uses. After that date the function app has to move, most likely to Flex Consumption, which is a different plan and may cost more than this free grant.
 
 ## 7. Open the database to your PC
 
@@ -191,9 +194,11 @@ If `CREATE USER` says the principal was not found, wait a minute and run it agai
 From the repo root, with the Azure CLI still signed in (`az login`):
 
 ```bash
-export SQL_CONNECTION="Server=tcp:<sqlServerHost>,1433;Database=<sqlDatabaseName>;Authentication=Active Directory Default;Encrypt=True;"
-dotnet run --project tools/ApplySql
+export SQL_CONNECTION="Server=tcp:<sqlServerHost>,1433;Database=<sqlDatabaseName>;Encrypt=True;"
+dotnet run --project tools/ApplySql -- --auth devicecode
 ```
+
+`--auth devicecode` prints a code and a web address. Sign in with the same account that administers SQL. Use it when `Active Directory Default` would pick a different account already cached on the machine. `--auth interactive` opens a browser instead. `--auth default` is the managed-identity and Azure CLI sign-in, which is what the function app uses. A connection string that already contains `Authentication=` is rewritten to the mode you named.
 
 The runner applies `infra/sql/001_ledger.sql` through `005_reporting.sql` in order and records them in `dbo.SchemaVersions`. Run it again and it skips scripts it already applied. A connection string that contains `Password=` is refused.
 

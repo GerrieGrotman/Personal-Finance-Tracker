@@ -42,15 +42,42 @@ jobs:
           subscription-id: ${{ vars.AZURE_SUBSCRIPTION_ID }}
       - name: Publish the API
         run: dotnet publish src/Hosts/FinanceApp.Host.Api -c Release -o ${{ runner.temp }}/api --nologo
-      - name: Zip and deploy the API
+      - name: Run the API from a private blob
         run: |
           set -euo pipefail
           cd "${{ runner.temp }}/api"
           zip -r "${{ runner.temp }}/api.zip" .
-          az functionapp deployment source config-zip \
+          account="$(az functionapp config appsettings list \
             --resource-group "${{ vars.AZURE_RESOURCE_GROUP }}" \
             --name "${{ vars.AZURE_FUNCTIONAPP_NAME }}" \
-            --src "${{ runner.temp }}/api.zip"
+            --query "[?name=='AzureWebJobsStorage__accountName'].value | [0]" -o tsv)"
+          blob="api-${GITHUB_SHA}.zip"
+          if ! az storage container create \
+            --account-name "$account" \
+            --name deployments \
+            --auth-mode login; then
+            az storage container create \
+              --account-name "$account" \
+              --name deployments
+          fi
+          if ! az storage blob upload \
+            --account-name "$account" \
+            --container-name deployments \
+            --name "$blob" \
+            --file "${{ runner.temp }}/api.zip" \
+            --auth-mode login \
+            --overwrite; then
+            az storage blob upload \
+              --account-name "$account" \
+              --container-name deployments \
+              --name "$blob" \
+              --file "${{ runner.temp }}/api.zip" \
+              --overwrite
+          fi
+          az functionapp config appsettings set \
+            --resource-group "${{ vars.AZURE_RESOURCE_GROUP }}" \
+            --name "${{ vars.AZURE_FUNCTIONAPP_NAME }}" \
+            --settings "WEBSITE_RUN_FROM_PACKAGE=https://${account}.blob.core.windows.net/deployments/${blob}"
       - name: Publish the web app with the function URL
         env:
           GOOGLE_CLIENT_ID: ${{ vars.GOOGLE_CLIENT_ID }}

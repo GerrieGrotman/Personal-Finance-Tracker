@@ -4,7 +4,7 @@
   "parameters": {
     "namePrefix": { "value": "hhledger" },
     "location": { "value": "westeurope" },
-    "swaLocation": { "value": "westeurope" },
+    "swaLocation": { "value": "eastus2" },
     "sqlAdminLogin": { "value": "" },
     "sqlAdminObjectId": { "value": "" },
     "googleClientId": { "value": "" },

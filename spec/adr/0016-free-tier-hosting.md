@@ -11,7 +11,7 @@ The app should run on the Azure free offer: Static Web Apps for the Blazor host,
 
 ## Decision
 
-Do not link the Functions app to Static Web Apps, and do not fold the API into Static Web Apps managed functions. `Host.Web` is a Free static site. `Host.Api` is a separate consumption (Y1) function app with a system-assigned managed identity. The browser calls the function host directly. CORS allows the Static Web Apps hostname. Azure SQL is one General Purpose serverless database with `useFreeLimit` and `freeLimitExhaustionBehavior` set to `AutoPause`. Authentication to SQL is Azure AD only. Storage for Functions uses the managed identity, not an account key in git. The plan is Linux consumption so that connection does not need an Azure Files key.
+Do not link the Functions app to Static Web Apps, and do not fold the API into Static Web Apps managed functions. `Host.Web` is a Free static site. `Host.Api` is a separate consumption (Y1) function app with a system-assigned managed identity. The browser calls the function host directly. CORS allows the Static Web Apps hostname. Azure SQL is one General Purpose serverless database with `useFreeLimit` and `freeLimitExhaustionBehavior` set to `AutoPause`. Authentication to SQL is Azure AD only. Storage for Functions uses the managed identity, not an account key in git. The plan is Linux consumption so that connection does not need an Azure Files key. Linux Consumption retires on 30 September 2028. Deploy publishes the API zip to a private blob and sets `WEBSITE_RUN_FROM_PACKAGE` to that URL. A config-zip deploy fails when storage is reached only with the managed identity.
 
 ## Consequences
 
