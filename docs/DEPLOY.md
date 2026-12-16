@@ -128,10 +128,19 @@ az ad sp create --id <app-id>
 az ad app federated-credential create --id <app-id> --parameters '{
   "name": "github-main",
   "issuer": "https://token.actions.githubusercontent.com",
-  "subject": "repo:GerrieGrotman/Personal-Finance-Tracker:ref:refs/heads/main",
+  "subject": "repo:<owner>@<ownerId>/<repo>@<repoId>:ref:refs/heads/main",
   "audiences": ["api://AzureADTokenExchange"]
 }'
 ```
+
+GitHub's OIDC subject has two forms. Azure rejects the short one with `AADSTS700213` when the token uses the long one. Add a credential for the long form. You can leave a short-form credential in place as well; they do not replace each other.
+
+- Short form, which older tokens use: `repo:<owner>/<repo>:ref:refs/heads/main`
+- Long form, which current tokens use: `repo:<owner>@<ownerId>/<repo>@<repoId>:ref:refs/heads/main`
+
+`<owner>` and `<repo>` are the GitHub names. `<ownerId>` and `<repoId>` are numbers. Do not commit those numbers, and do not put them in this file.
+
+The exact subject is printed in the failed `azure/login` log, inside the `AADSTS700213` message. Copy that subject into the credential. You can also build it from the GitHub API: open `https://api.github.com/repos/<owner>/<repo>` and read `id` (the repository) and `owner.id` (the owner). The workflow only deploys from `main`, so the subject ends with `:ref:refs/heads/main`.
 
 Give that app permission to deploy into the resource group only:
 
