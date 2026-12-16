@@ -32,3 +32,9 @@
 - `infra/sql` holds idempotent Azure SQL scripts for Ledger, Categorisation, Identity, Documents, and Reporting, including both outboxes. `tools/ApplySql` applies them with Azure AD and refuses a password.
 - ADR-0016. Static Web Apps Free and a separate Functions Consumption app. `infra/main.bicep` and `docs/DEPLOY.md` are the free-tier path. GitHub deploy uses OIDC and skips Azure until the repository variables exist.
 - `Auth:BootstrapOwner` admits a single Owner when the allow-list is empty. The production API still refuses the stub.
+- The identity schema is bracketed. `IDENTITY` is a reserved word, so unbracketed `identity.AllowList` failed with error 156. EF already quotes the schema. CI applies `infra/sql` on SQL Server.
+- Static Web Apps default region is `eastus2`. New subscriptions are often refused in `westeurope`.
+- `global.json` rolls forward to the latest installed major SDK, so a .NET 10 SDK can build the `net8.0` projects.
+- `tools/ApplySql --auth devicecode` signs in with a device code when the default Azure account is the wrong one.
+- The deploy workflow publishes the API zip to a private blob and sets `WEBSITE_RUN_FROM_PACKAGE`. Linux Consumption retires on 30 September 2028.
+- The desktop worker sends a Google ID token. It no longer sends `X-User-Id`.

@@ -28,6 +28,31 @@ public sealed class JobWorkerTests : IDisposable
     }
 
     [Fact]
+    public async Task The_desktop_client_sends_a_google_id_token_and_not_the_stub_user_header()
+    {
+        var handler = new RecordingHandler();
+        using var http = new HttpClient(handler) { BaseAddress = new Uri("http://127.0.0.1:5080/api/") };
+        GoogleDesktopSignIn.Apply(http, "header.payload.signature");
+        using var response = await http.GetAsync("system/outbox/drain");
+        Assert.Equal("Bearer", handler.Authorization?.Scheme);
+        Assert.Equal("header.payload.signature", handler.Authorization?.Parameter);
+        Assert.False(handler.HasUserHeader);
+        var verifier = GoogleDesktopSignIn.Verifier();
+        var challenge = GoogleDesktopSignIn.Challenge(verifier);
+        Assert.NotEqual(verifier, challenge);
+        var url = GoogleDesktopSignIn.AuthorizeUrl("client-id", GoogleDesktopSignIn.RedirectUri, challenge, "state-value");
+        Assert.Contains("client_id=client-id", url, StringComparison.Ordinal);
+        Assert.Contains("code_challenge_method=S256", url, StringComparison.Ordinal);
+        Assert.DoesNotContain("client_secret", url, StringComparison.Ordinal);
+        Assert.Equal("header.payload.signature", GoogleDesktopSignIn.IdTokenFromJson("{\"id_token\":\"header.payload.signature\"}"));
+        using var body = GoogleDesktopSignIn.TokenRequest("client-id", GoogleDesktopSignIn.RedirectUri, "code", verifier, null);
+        var form = await body.ReadAsStringAsync();
+        Assert.Contains("code_verifier=", form, StringComparison.Ordinal);
+        Assert.DoesNotContain("client_secret", form, StringComparison.Ordinal);
+        Assert.True(response.IsSuccessStatusCode);
+    }
+
+    [Fact]
     public async Task The_python_adapter_refuses_to_run_without_a_script_path()
     {
         var tool = new PythonTool("");
@@ -58,6 +83,20 @@ public sealed class JobWorkerTests : IDisposable
         {
             Calls++;
             return Task.CompletedTask;
+        }
+    }
+
+    private sealed class RecordingHandler : HttpMessageHandler
+    {
+        public System.Net.Http.Headers.AuthenticationHeaderValue? Authorization { get; private set; }
+
+        public bool HasUserHeader { get; private set; }
+
+        protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
+        {
+            Authorization = request.Headers.Authorization;
+            HasUserHeader = request.Headers.Contains("X-User-Id");
+            return Task.FromResult(new HttpResponseMessage(System.Net.HttpStatusCode.NoContent));
         }
     }
 

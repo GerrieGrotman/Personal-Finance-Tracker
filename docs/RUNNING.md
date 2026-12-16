@@ -24,10 +24,12 @@ No secrets belong in the repo. Sample users are `owner-subject`, `partner-subjec
 |---|---|
 | `DESKTOP_DB` | SQLite job queue. Default `Data Source=desktop-jobs.db`. |
 | `DESKTOP_PYTHON` | Path to the external parser/OCR script. It is not in this repo. |
-| `DESKTOP_API` | API base URL. Default `http://127.0.0.1:5080/api/`. |
-| `DESKTOP_USER` | User id sent as `X-User-Id`. Drain requires the stored Owner role. |
+| `DESKTOP_API` | API base URL. Default `http://127.0.0.1:5080/api/`. The API must be in Google mode. The stub `X-User-Id` path is not used. |
+| `DESKTOP_ID_TOKEN` | A Google ID token. When this is set, the worker sends it as `Authorization: Bearer` and does not open a browser. |
+| `DESKTOP_GOOGLE_CLIENT_ID` | Same client id the API trusts. Used when `DESKTOP_ID_TOKEN` is empty. The worker opens a browser on `http://127.0.0.1:8745/` and sends the ID token it receives. |
+| `DESKTOP_GOOGLE_CLIENT_SECRET` | Optional. Not stored in the repo. A web OAuth client needs it for the loopback exchange. A Desktop client usually does not. |
 
-`dotnet run --project src/Hosts/FinanceApp.Host.Desktop` uses `ConsoleTray`, pumps the queue once, and calls `POST /system/outbox/drain`.
+`dotnet run --project src/Hosts/FinanceApp.Host.Desktop` uses `ConsoleTray`, pumps the queue once, and calls `POST /system/outbox/drain`. Drain still requires the stored Owner role, which now comes from the Google subject on the allow-list.
 
 On Windows, `dotnet run --project src/Hosts/FinanceApp.Host.Desktop.Windows` is the notify-icon process. That project targets `net8.0-windows` only on Windows. On Linux it builds as a library so CI still passes.
 
