@@ -13,7 +13,7 @@ dotnet test
 dotnet run --project tools/SpecCheck
 ```
 
-CI on `main` runs the same steps. Architecture tests fail the build when a dependency, a slice or an account query breaks the rules.
+CI on `main` runs the same steps. Architecture tests fail the build when a dependency, a slice or an account query breaks the rules. The repo targets `net8.0`. `global.json` uses `rollForward: latestMajor`, so a machine with only the .NET 10 SDK can still build it. CI itself installs the .NET 8 SDK.
 
 ## Run the API and the web app
 
