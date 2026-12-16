@@ -1,4 +1,3 @@
-using System.Text.Json;
 using FinanceApp.BuildingBlocks.Application;
 using FinanceApp.BuildingBlocks.Infrastructure.Endpoints;
 using FinanceApp.Identity.Application.Slices.GrantCategory;
@@ -12,7 +11,11 @@ internal sealed class GrantCategoryEndpoint(ISender sender) : IEndpoint
 
     public async Task<EndpointResult> Handle(EndpointRequest request, CancellationToken cancellationToken)
     {
-        var body = JsonSerializer.Deserialize<Body>(request.Body ?? "", new JsonSerializerOptions(JsonSerializerDefaults.Web));
+        if (!EndpointJson.TryRead(request.Body, out Body? body))
+        {
+            return EndpointResult.BadRequest(new { code = "Identity.Grant.Invalid", message = "A JSON body is required." });
+        }
+
         var result = await sender.Send(new GrantCategoryCommand(body?.Subject ?? "", body?.CategoryId ?? Guid.Empty), cancellationToken);
         return result.IsSuccess
             ? EndpointResult.Ok(new { subject = result.Value.Subject, categoryId = result.Value.CategoryId })

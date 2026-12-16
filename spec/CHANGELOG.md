@@ -38,3 +38,5 @@
 - `tools/ApplySql --auth devicecode` signs in with a device code when the default Azure account is the wrong one.
 - The deploy workflow publishes the API zip to a private blob and sets `WEBSITE_RUN_FROM_PACKAGE`. Linux Consumption retires on 30 September 2028.
 - The desktop worker sends a Google ID token. It no longer sends `X-User-Id`.
+- An empty or unreadable POST body is 400. `POST /sign-in` with `{}` is still 401.
+- `docs/DEPLOY.md` documents both GitHub OIDC subject forms. Add the form that includes the owner id and the repository id.

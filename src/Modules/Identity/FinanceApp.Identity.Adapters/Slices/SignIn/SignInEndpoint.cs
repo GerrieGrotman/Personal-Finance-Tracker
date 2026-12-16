@@ -1,4 +1,3 @@
-using System.Text.Json;
 using FinanceApp.BuildingBlocks.Application;
 using FinanceApp.BuildingBlocks.Infrastructure.Endpoints;
 using FinanceApp.Identity.Application.Slices.SignIn;
@@ -11,7 +10,11 @@ internal sealed class SignInEndpoint(ISender sender) : IEndpoint
 
     public async Task<EndpointResult> Handle(EndpointRequest request, CancellationToken cancellationToken)
     {
-        var body = JsonSerializer.Deserialize<Body>(request.Body ?? "", new JsonSerializerOptions(JsonSerializerDefaults.Web));
+        if (!EndpointJson.TryRead(request.Body, out Body? body))
+        {
+            return EndpointResult.BadRequest(new { code = "Identity.SignIn.Invalid", message = "A JSON body is required." });
+        }
+
         var result = await sender.Send(new SignInCommand(body?.Token ?? ""), cancellationToken);
         return result.IsSuccess
             ? EndpointResult.Ok(new { userId = result.Value.UserId, subject = result.Value.Subject, role = result.Value.Role, categoryIds = result.Value.CategoryIds })

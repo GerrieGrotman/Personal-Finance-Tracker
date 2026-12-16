@@ -1,4 +1,3 @@
-using System.Text.Json;
 using FinanceApp.BuildingBlocks.Application;
 using FinanceApp.BuildingBlocks.Infrastructure.Endpoints;
 using FinanceApp.Reporting.Application.Slices.ExportTransactions;
@@ -12,8 +11,7 @@ internal sealed class ExportTransactionsEndpoint(ISender sender) : IEndpoint
 
     public async Task<EndpointResult> Handle(EndpointRequest request, CancellationToken cancellationToken)
     {
-        var body = JsonSerializer.Deserialize<ExportBody>(request.Body ?? "", new JsonSerializerOptions(JsonSerializerDefaults.Web));
-        if (body is null)
+        if (!EndpointJson.TryRead(request.Body, out ExportBody? body))
         {
             return EndpointResult.BadRequest(new { code = "Reporting.Export.Invalid", message = "A period is required." });
         }

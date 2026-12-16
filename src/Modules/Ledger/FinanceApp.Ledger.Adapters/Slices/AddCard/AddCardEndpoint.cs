@@ -1,4 +1,3 @@
-using System.Text.Json;
 using FinanceApp.BuildingBlocks.Application;
 using FinanceApp.BuildingBlocks.Infrastructure.Endpoints;
 using FinanceApp.Ledger.Application.Slices.AddCard;
@@ -9,14 +8,11 @@ namespace FinanceApp.Ledger.Adapters.Slices.AddCard;
 [RequiresRight(Right.ManageAccounts)]
 internal sealed class AddCardEndpoint(ISender sender) : IEndpoint
 {
-    private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web);
-
     public EndpointRoute Route => EndpointRoute.Post("/cards");
 
     public async Task<EndpointResult> Handle(EndpointRequest request, CancellationToken cancellationToken)
     {
-        var body = JsonSerializer.Deserialize<AddCardRequest>(request.Body ?? "", Json);
-        if (body is null)
+        if (!EndpointJson.TryRead(request.Body, out AddCardRequest? body))
         {
             return EndpointResult.BadRequest(new { code = "Ledger.Card.Invalid", message = "A body is required." });
         }

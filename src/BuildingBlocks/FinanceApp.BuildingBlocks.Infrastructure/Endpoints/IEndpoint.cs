@@ -1,3 +1,6 @@
+using System.Diagnostics.CodeAnalysis;
+using System.Text.Json;
+
 namespace FinanceApp.BuildingBlocks.Infrastructure.Endpoints;
 
 public readonly record struct EndpointRoute(string Method, string Template)
@@ -46,4 +49,29 @@ public interface IEndpoint
     EndpointRoute Route { get; }
 
     Task<EndpointResult> Handle(EndpointRequest request, CancellationToken cancellationToken);
+}
+
+public static class EndpointJson
+{
+    private static readonly JsonSerializerOptions Options = new(JsonSerializerDefaults.Web);
+
+    public static bool TryRead<T>(string? json, [NotNullWhen(true)] out T? value)
+    {
+        value = default;
+        if (string.IsNullOrWhiteSpace(json))
+        {
+            return false;
+        }
+
+        try
+        {
+            value = JsonSerializer.Deserialize<T>(json, Options);
+            return value is not null;
+        }
+        catch (JsonException)
+        {
+            value = default;
+            return false;
+        }
+    }
 }

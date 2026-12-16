@@ -1,4 +1,3 @@
-using System.Text.Json;
 using FinanceApp.BuildingBlocks.Application;
 using FinanceApp.BuildingBlocks.Infrastructure.Endpoints;
 using FinanceApp.Categorisation.Application.Slices.ProposeRule;
@@ -12,8 +11,7 @@ internal sealed class ProposeRuleEndpoint(ISender sender) : IEndpoint
 
     public async Task<EndpointResult> Handle(EndpointRequest request, CancellationToken cancellationToken)
     {
-        var body = JsonSerializer.Deserialize<RuleBody>(request.Body ?? "", new JsonSerializerOptions(JsonSerializerDefaults.Web));
-        if (body is null)
+        if (!EndpointJson.TryRead(request.Body, out RuleBody? body))
         {
             return EndpointResult.BadRequest(new { code = "Categorisation.Rule.Invalid", message = "A body is required." });
         }

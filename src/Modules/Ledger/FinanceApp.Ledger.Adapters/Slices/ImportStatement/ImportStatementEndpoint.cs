@@ -1,4 +1,3 @@
-using System.Text.Json;
 using FinanceApp.BuildingBlocks.Application;
 using FinanceApp.BuildingBlocks.Infrastructure.Endpoints;
 using FinanceApp.Ledger.Application.Slices.ImportStatement;
@@ -9,14 +8,11 @@ namespace FinanceApp.Ledger.Adapters.Slices.ImportStatement;
 [RequiresRight(Right.Upload)]
 internal sealed class ImportStatementEndpoint(ISender sender) : IEndpoint
 {
-    private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web);
-
     public EndpointRoute Route => EndpointRoute.Post("/statements");
 
     public async Task<EndpointResult> Handle(EndpointRequest request, CancellationToken cancellationToken)
     {
-        var body = JsonSerializer.Deserialize<ImportStatementRequest>(request.Body ?? "", Json);
-        if (body is null)
+        if (!EndpointJson.TryRead(request.Body, out ImportStatementRequest? body))
         {
             return EndpointResult.BadRequest(new { code = "Ledger.Transaction.Invalid", message = "A body is required." });
         }

@@ -1,4 +1,3 @@
-using System.Text.Json;
 using FinanceApp.BuildingBlocks.Application;
 using FinanceApp.BuildingBlocks.Infrastructure.Endpoints;
 using FinanceApp.Ledger.Application.Slices.RecordBalance;
@@ -9,14 +8,11 @@ namespace FinanceApp.Ledger.Adapters.Slices.RecordBalance;
 [RequiresRight(Right.ManageAccounts)]
 internal sealed class RecordBalanceEndpoint(ISender sender) : IEndpoint
 {
-    private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web);
-
     public EndpointRoute Route => EndpointRoute.Post("/balances");
 
     public async Task<EndpointResult> Handle(EndpointRequest request, CancellationToken cancellationToken)
     {
-        var body = JsonSerializer.Deserialize<RecordBalanceRequest>(request.Body ?? "", Json);
-        if (body is null)
+        if (!EndpointJson.TryRead(request.Body, out RecordBalanceRequest? body))
         {
             return EndpointResult.BadRequest(new { code = "Ledger.Balance.Invalid", message = "A date and a balance are required." });
         }
