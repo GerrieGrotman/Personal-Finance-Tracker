@@ -21,6 +21,25 @@ jobs:
         run: dotnet test FinanceApp.sln --no-build --nologo
       - name: Spec check
         run: dotnet run --project tools/SpecCheck --no-build --nologo
+      - name: SQL Server scripts
+        run: |
+          set -euo pipefail
+          password="$(openssl rand -base64 18)Aa1!"
+          echo "::add-mask::$password"
+          docker run -d --name sqlscripts \
+            -e ACCEPT_EULA=Y \
+            -e MSSQL_PID=Developer \
+            -e "MSSQL_SA_PASSWORD=$password" \
+            -p 1433:1433 \
+            mcr.microsoft.com/mssql/server:2022-latest
+          {
+            echo "SQL_SCRIPTS_CONNECTION<<EOF"
+            echo "Server=tcp:127.0.0.1,1433;User ID=sa;Password=${password};TrustServerCertificate=True;Encrypt=True;"
+            echo "EOF"
+          } >> "$GITHUB_ENV"
+          echo "REQUIRE_SQL_SERVER=1" >> "$GITHUB_ENV"
+      - name: Apply infra SQL on SQL Server
+        run: dotnet test tests/FinanceApp.ApplySql.Tests --nologo
       - name: finance-slice template
         run: |
           dotnet new install templates/finance-slice --force

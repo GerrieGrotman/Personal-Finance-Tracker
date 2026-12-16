@@ -1,13 +1,20 @@
 using Microsoft.Data.SqlClient;
 
-var connectionString = Environment.GetEnvironmentVariable("SQL_CONNECTION");
-if (!SqlScriptApply.IsSafe(connectionString))
+if (!SqlScriptApply.TryParse(args, out var directoryArg, out var authentication, out var error))
 {
-    Console.Error.WriteLine("Set SQL_CONNECTION to an Azure AD connection string. A password is refused.");
+    Console.Error.WriteLine(error);
     return 1;
 }
 
-var directory = args.Length > 0 ? args[0] : Path.Combine(FindRoot(), "infra", "sql");
+var connectionString = SqlScriptApply.WithAuthentication(Environment.GetEnvironmentVariable("SQL_CONNECTION"), authentication);
+if (connectionString is null || !SqlScriptApply.IsSafe(connectionString))
+{
+    Console.Error.WriteLine("Set SQL_CONNECTION to an Azure AD connection string. A password is refused.");
+    Console.Error.WriteLine("Sign-in is --auth default, --auth devicecode, or --auth interactive.");
+    return 1;
+}
+
+var directory = directoryArg ?? Path.Combine(FindRoot(), "infra", "sql");
 var scripts = SqlScriptApply.List(directory);
 await using var connection = new SqlConnection(connectionString);
 await connection.OpenAsync();
@@ -52,6 +59,68 @@ static string FindRoot()
 
 public static class SqlScriptApply
 {
+    public static bool TryParse(string[] args, out string? directory, out string authentication, out string? error)
+    {
+        directory = null;
+        authentication = "Active Directory Default";
+        error = null;
+        for (var index = 0; index < args.Length; index++)
+        {
+            if (string.Equals(args[index], "--auth", StringComparison.OrdinalIgnoreCase))
+            {
+                if (index + 1 >= args.Length || !TryAuthentication(args[++index], out authentication))
+                {
+                    error = "Use --auth devicecode, --auth interactive, or --auth default.";
+                    return false;
+                }
+
+                continue;
+            }
+
+            if (args[index].StartsWith('-'))
+            {
+                error = "Unknown option " + args[index] + ".";
+                return false;
+            }
+
+            directory = args[index];
+        }
+
+        return true;
+    }
+
+    public static bool TryAuthentication(string name, out string authentication)
+    {
+        switch (name.Trim().ToLowerInvariant())
+        {
+            case "devicecode":
+            case "device-code":
+                authentication = "Active Directory Device Code Flow";
+                return true;
+            case "interactive":
+                authentication = "Active Directory Interactive";
+                return true;
+            case "default":
+                authentication = "Active Directory Default";
+                return true;
+            default:
+                authentication = "";
+                return false;
+        }
+    }
+
+    public static string? WithAuthentication(string? connectionString, string authentication)
+    {
+        if (string.IsNullOrWhiteSpace(connectionString))
+        {
+            return connectionString;
+        }
+
+        var parts = connectionString.Split(';', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
+            .Where(part => !part.StartsWith("Authentication=", StringComparison.OrdinalIgnoreCase));
+        return string.Join(';', parts.Append("Authentication=" + authentication));
+    }
+
     public static bool IsSafe(string? connectionString) =>
         !string.IsNullOrWhiteSpace(connectionString)
         && connectionString.Contains("Authentication=Active Directory", StringComparison.OrdinalIgnoreCase)
