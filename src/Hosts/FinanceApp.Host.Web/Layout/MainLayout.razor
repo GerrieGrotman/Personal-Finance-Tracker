@@ -1,6 +1,8 @@
 @inherits LayoutComponentBase
 @inject UserSession Session
 @inject IConfiguration Config
+@inject IJSRuntime Js
+@implements IDisposable
 
 <div class="shell">
     <header>
@@ -27,7 +29,18 @@
                 <button type="button" class="@RoleClass(UserSession.FamilyMemberId)" @onclick="() => Session.Use(UserSession.FamilyMemberId, false)">Family member</button>
             </div>
         }
-        <p class="who">Signed in as <strong>@Session.RoleLabel</strong>@(Session.IsAppOwner ? " (app owner flag on, still scoped)" : "")</p>
+        @if (Session.IsStub)
+        {
+            <p class="who">Signed in as <strong>@Session.RoleLabel</strong>@(Session.IsAppOwner ? " (app owner flag on, still scoped)" : "")</p>
+        }
+        else if (Session.IsSignedIn)
+        {
+            <p class="who">Signed in as <strong>@(Session.DisplayName ?? "your Google account")</strong>@(string.IsNullOrEmpty(Session.Role) ? "" : $" ({Session.Role})") <button type="button" @onclick="SignOutAsync">Sign out</button></p>
+        }
+        else
+        {
+            <p class="who">Not signed in. <a href="/">Sign in</a></p>
+        }
     </header>
     <main>
         @Body
@@ -35,7 +48,60 @@
 </div>
 
 @code {
-    protected override void OnInitialized() => Session.AuthMode = Config["AuthMode"] ?? Session.AuthMode;
+    protected override void OnInitialized()
+    {
+        Session.AuthMode = Config["AuthMode"] ?? Session.AuthMode;
+        Session.Changed += OnSessionChanged;
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (firstRender && !Session.IsStub && !Session.IsSignedIn)
+        {
+            await RestoreAsync();
+        }
+    }
+
+    private sealed record SavedSession(string IdToken, Guid UserId, bool IsAppOwner, string? Role);
+
+    private async Task RestoreAsync()
+    {
+        try
+        {
+            var json = await Js.InvokeAsync<string?>("financeSession.load");
+            if (string.IsNullOrWhiteSpace(json))
+            {
+                return;
+            }
+
+            var saved = System.Text.Json.JsonSerializer.Deserialize<SavedSession>(json);
+            var claims = GoogleTokenClaims.Read(saved?.IdToken);
+            if (saved is null || claims.Expires is null || claims.Expires <= DateTimeOffset.UtcNow)
+            {
+                await Js.InvokeVoidAsync("financeSession.clear");
+                return;
+            }
+
+            Session.IdToken = saved.IdToken;
+            Session.DisplayName = claims.Email ?? claims.Name;
+            Session.Role = saved.Role;
+            Session.Use(saved.UserId, saved.IsAppOwner);
+        }
+        catch (Exception)
+        {
+            // Ignore a broken saved session; the person can sign in again.
+        }
+    }
+
+    private async Task SignOutAsync()
+    {
+        Session.SignOut();
+        await Js.InvokeVoidAsync("financeSession.clear");
+    }
+
+    private void OnSessionChanged() => InvokeAsync(StateHasChanged);
+
+    public void Dispose() => Session.Changed -= OnSessionChanged;
 
     private string RoleClass(Guid id) => Session.UserId == id ? "role on" : "role";
 }

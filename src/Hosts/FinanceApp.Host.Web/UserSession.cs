@@ -16,6 +16,24 @@ public sealed class UserSession
 
     public string? IdToken { get; set; }
 
+    /// <summary>Email or name from the Google token, for display only.</summary>
+    public string? DisplayName { get; set; }
+
+    public string? Role { get; set; }
+
+    /// <summary>True in Google mode once the API has accepted a sign-in.</summary>
+    public bool IsSignedIn => !IsStub && !string.IsNullOrWhiteSpace(IdToken);
+
+    public void SignOut()
+    {
+        IdToken = null;
+        DisplayName = null;
+        Role = null;
+        UserId = OwnerId;
+        IsAppOwner = true;
+        Changed?.Invoke();
+    }
+
     public bool IsStub => string.Equals(AuthMode, "Stub", StringComparison.OrdinalIgnoreCase);
 
     public event Action? Changed;

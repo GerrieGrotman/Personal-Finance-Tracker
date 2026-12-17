@@ -18,3 +18,20 @@ window.financeGoogle = {
     return true;
   }
 };
+
+window.financeSession = {
+  save: function (json) {
+    try { sessionStorage.setItem("finance.session", json); } catch (e) { }
+  },
+  load: function () {
+    try { return sessionStorage.getItem("finance.session"); } catch (e) { return null; }
+  },
+  clear: function () {
+    try { sessionStorage.removeItem("finance.session"); } catch (e) { }
+    try {
+      if (window.google && google.accounts && google.accounts.id) {
+        google.accounts.id.disableAutoSelect();
+      }
+    } catch (e) { }
+  }
+};

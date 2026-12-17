@@ -8,19 +8,28 @@
 <PageTitle>Sign in</PageTitle>
 
 <section class="panel">
-    <h2>Sign in</h2>
-    @if (Session.IsStub)
+    @if (Session.IsSignedIn)
     {
-        <p class="lede">Local use picks a sample role above. That path sends <code>X-User-Id</code> and is refused by a production API.</p>
-    }
-    else if (string.IsNullOrWhiteSpace(clientId))
-    {
-        <p class="lede">Google sign-in needs a client id in configuration. None is stored in this repo.</p>
+        <h2>Signed in</h2>
+        <p class="lede">Signed in as <strong>@(Session.DisplayName ?? "your Google account")</strong>@(string.IsNullOrEmpty(Session.Role) ? "" : $", role {Session.Role}").</p>
+        <button type="button" @onclick="SignOutAsync">Sign out</button>
     }
     else
     {
-        <p class="lede">Sign in with Google. The API checks the ID token and the allow-list.</p>
-        <div id="google-button"></div>
+        <h2>Sign in</h2>
+        @if (Session.IsStub)
+        {
+            <p class="lede">Local use picks a sample role above. That path sends <code>X-User-Id</code> and is refused by a production API.</p>
+        }
+        else if (string.IsNullOrWhiteSpace(clientId))
+        {
+            <p class="lede">Google sign-in needs a client id in configuration. None is stored in this repo.</p>
+        }
+        else
+        {
+            <p class="lede">Sign in with Google. The API checks the ID token and the allow-list.</p>
+            <div id="google-button"></div>
+        }
     }
     @if (!string.IsNullOrEmpty(message))
     {
@@ -33,22 +42,33 @@
     private string? message;
     private DotNetObjectReference<SignIn>? self;
     private bool renderQueued;
+    private bool restored;
 
     protected override void OnInitialized()
     {
         Session.AuthMode = Config["AuthMode"] ?? "Stub";
         clientId = Config["GoogleClientId"] ?? "";
+        Session.Changed += OnSessionChanged;
     }
+
+    private void OnSessionChanged() => InvokeAsync(StateHasChanged);
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
-        if (Session.IsStub || string.IsNullOrWhiteSpace(clientId) || renderQueued)
+        if (!restored && !Session.IsStub)
+        {
+            restored = true;
+            await RestoreAsync();
+            _ = WarmUpAsync();
+        }
+
+        if (Session.IsStub || Session.IsSignedIn || string.IsNullOrWhiteSpace(clientId) || renderQueued)
         {
             return;
         }
 
         renderQueued = true;
-        self = DotNetObjectReference.Create(this);
+        self ??= DotNetObjectReference.Create(this);
         var ready = await Js.InvokeAsync<bool>("financeGoogle.render", clientId, self);
         if (!ready)
         {
@@ -58,16 +78,66 @@
         }
     }
 
+    /// <summary>Wakes the API and the paused database while the person picks a Google account.</summary>
+    private async Task WarmUpAsync()
+    {
+        try
+        {
+            await Api.WarmUpAsync(CancellationToken.None);
+        }
+        catch (Exception)
+        {
+            // A failed warm-up is not shown; the sign-in itself reports any problem.
+        }
+    }
+
+    private sealed record SavedSession(string IdToken, Guid UserId, bool IsAppOwner, string? Role);
+
+    private async Task RestoreAsync()
+    {
+        try
+        {
+            var json = await Js.InvokeAsync<string?>("financeSession.load");
+            if (string.IsNullOrWhiteSpace(json))
+            {
+                return;
+            }
+
+            var saved = System.Text.Json.JsonSerializer.Deserialize<SavedSession>(json);
+            var claims = GoogleTokenClaims.Read(saved?.IdToken);
+            if (saved is null || claims.Expires is null || claims.Expires <= DateTimeOffset.UtcNow)
+            {
+                await Js.InvokeVoidAsync("financeSession.clear");
+                return;
+            }
+
+            Session.IdToken = saved.IdToken;
+            Session.DisplayName = claims.Email ?? claims.Name;
+            Session.Role = saved.Role;
+            Session.Use(saved.UserId, saved.IsAppOwner);
+            StateHasChanged();
+        }
+        catch (Exception)
+        {
+            // Ignore a broken saved session; the person can sign in again.
+        }
+    }
+
     [JSInvokable]
     public async Task OnGoogleCredential(string credential)
     {
         message = null;
         try
         {
-            var signedIn = await Api.SignInAsync(credential, CancellationToken.None);
+            var signedIn = await SignInWithRetryAsync(credential);
+            var claims = GoogleTokenClaims.Read(credential);
             Session.IdToken = credential;
+            Session.DisplayName = claims.Email ?? claims.Name;
+            Session.Role = signedIn.Role;
             Session.Use(signedIn.UserId, string.Equals(signedIn.Role, "Owner", StringComparison.Ordinal));
-            message = $"Signed in as {signedIn.Subject}, role {signedIn.Role}.";
+            renderQueued = false;
+            var saved = new SavedSession(credential, signedIn.UserId, Session.IsAppOwner, signedIn.Role);
+            await Js.InvokeVoidAsync("financeSession.save", System.Text.Json.JsonSerializer.Serialize(saved));
         }
         catch (FinanceApiException ex)
         {
@@ -83,5 +153,41 @@
         StateHasChanged();
     }
 
-    public void Dispose() => self?.Dispose();
+    /// <summary>The first call after the app has been idle can fail while it starts; try again a few times.</summary>
+    private async Task<SignInDto> SignInWithRetryAsync(string credential)
+    {
+        for (var attempt = 1; ; attempt++)
+        {
+            try
+            {
+                return await Api.SignInAsync(credential, CancellationToken.None);
+            }
+            catch (FinanceApiException ex) when (ex.StatusCode >= 500 && attempt < 3)
+            {
+                message = "The API is starting up. Trying again…";
+                StateHasChanged();
+                await Task.Delay(TimeSpan.FromSeconds(3 * attempt));
+            }
+            catch (HttpRequestException) when (attempt < 3)
+            {
+                message = "The API is starting up. Trying again…";
+                StateHasChanged();
+                await Task.Delay(TimeSpan.FromSeconds(3 * attempt));
+            }
+        }
+    }
+
+    private async Task SignOutAsync()
+    {
+        Session.SignOut();
+        message = null;
+        renderQueued = false;
+        await Js.InvokeVoidAsync("financeSession.clear");
+    }
+
+    public void Dispose()
+    {
+        Session.Changed -= OnSessionChanged;
+        self?.Dispose();
+    }
 }
