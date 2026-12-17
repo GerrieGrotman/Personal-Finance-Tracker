@@ -51,7 +51,12 @@ public static class CategorisationModule
             }
             else
             {
-                options.UseSqlServer(connectionString);
+                options.UseSqlServer(connectionString, sql =>
+                {
+                    // The free Azure SQL database pauses when idle and takes up to about a minute to resume.
+                    sql.EnableRetryOnFailure(maxRetryCount: 8, maxRetryDelay: TimeSpan.FromSeconds(10), errorNumbersToAdd: null);
+                    sql.CommandTimeout(60);
+                });
             }
         });
 
