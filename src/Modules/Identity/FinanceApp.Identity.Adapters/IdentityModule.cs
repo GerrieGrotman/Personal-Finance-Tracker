@@ -1,3 +1,4 @@
+using FinanceApp.BuildingBlocks.Infrastructure;
 using FinanceApp.BuildingBlocks.Application;
 using FinanceApp.BuildingBlocks.Infrastructure.Endpoints;
 using FinanceApp.Identity.Adapters.Google;
@@ -39,10 +40,12 @@ public static class IdentityModule
             }
             else
             {
-                options.UseSqlServer(connectionString, sql =>
+                options.UseSqlServer(SqlServerConnection.Prepare(connectionString), sql =>
                 {
                     // The free Azure SQL database pauses when idle and takes up to about a minute to resume.
-                    sql.EnableRetryOnFailure(maxRetryCount: 8, maxRetryDelay: TimeSpan.FromSeconds(10), errorNumbersToAdd: null);
+                    // -2 is the client timeout, including "Connection Timeout Expired ... post-login phase" while it resumes.
+                    // EF Core does not retry -2 unless it is listed here.
+                    sql.EnableRetryOnFailure(maxRetryCount: 3, maxRetryDelay: TimeSpan.FromSeconds(5), errorNumbersToAdd: [-2, 40613]);
                     sql.CommandTimeout(60);
                 });
             }
