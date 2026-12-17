@@ -25,6 +25,7 @@ public sealed class ListCardsTests : IDisposable
         var services = new ServiceCollection();
         services.AddDbContext<LedgerDbContext>(options => options.UseSqlite(_connection));
         services.AddScoped<IAccountRepository, SqlAccountRepository>();
+        services.AddSingleton<FinanceApp.Ledger.Application.Ports.INumberProtector, TestNumberProtector>();
         services.AddScoped<ICardRepository, SqlCardRepository>();
         services.AddScoped<IUnitOfWork, EfUnitOfWork>();
         services.AddScoped<IIntegrationEventOutbox, EfLedgerOutbox>();
@@ -89,4 +90,13 @@ public sealed class ListCardsTests : IDisposable
     private sealed class FixedClock(DateTimeOffset now) : IClock { public DateTimeOffset UtcNow => now; }
     private sealed class GuidIdGenerator : IIdGenerator { public Guid NewGuid() => Guid.NewGuid(); }
     private sealed class FixedCorrelation : ICorrelationId { public Guid Current { get; } = Guid.Parse("bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb"); }
+}
+
+file sealed class TestNumberProtector : FinanceApp.Ledger.Application.Ports.INumberProtector
+{
+    public bool IsConfigured => false;
+
+    public string Protect(string plainNumber) => throw new NotSupportedException();
+
+    public string Unprotect(string protectedNumber) => throw new NotSupportedException();
 }

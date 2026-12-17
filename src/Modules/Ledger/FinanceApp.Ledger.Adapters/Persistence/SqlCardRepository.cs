@@ -5,7 +5,7 @@ using Microsoft.EntityFrameworkCore;
 
 namespace FinanceApp.Ledger.Adapters.Persistence;
 
-internal sealed class SqlCardRepository(LedgerDbContext db) : ICardRepository
+internal sealed class SqlCardRepository(LedgerDbContext db, INumberProtector protector) : ICardRepository
 {
     public Task AddAsync(Card card, CancellationToken cancellationToken)
     {
@@ -32,12 +32,13 @@ internal sealed class SqlCardRepository(LedgerDbContext db) : ICardRepository
         return rows.Select(row => Card.Restore(new CardId(row.Id), new AccountId(row.AccountId), new UserId(row.OwnerId), row.Last4, row.Label, row.IsActive)).ToArray();
     }
 
-    private static CardRow Map(Card card) => new()
+    private CardRow Map(Card card) => new()
     {
         Id = card.Id.Value,
         AccountId = card.AccountId.Value,
         OwnerId = card.OwnerId.Value,
         Last4 = card.Last4,
+        EncryptedNumber = card.FullNumber is null ? null : protector.Protect(card.FullNumber),
         Label = card.Label,
         IsActive = card.IsActive
     };

@@ -31,6 +31,7 @@ public sealed class ListTransactionsTests : IDisposable
         var services = new ServiceCollection();
         services.AddDbContext<LedgerDbContext>(options => options.UseSqlite(_connection));
         services.AddScoped<IAccountRepository, SqlAccountRepository>();
+        services.AddSingleton<FinanceApp.Ledger.Application.Ports.INumberProtector, TestNumberProtector>();
         services.AddScoped<ICardRepository, SqlCardRepository>();
         services.AddScoped<ITransactionRepository, SqlTransactionRepository>();
         services.AddScoped<IBalanceSnapshotRepository, SqlBalanceSnapshotRepository>();
@@ -135,4 +136,13 @@ public sealed class ListTransactionsTests : IDisposable
     {
         public Task ClassifyAsync(IReadOnlyList<TransactionToClassify> rows, CancellationToken cancellationToken) => Task.CompletedTask;
     }
+}
+
+file sealed class TestNumberProtector : FinanceApp.Ledger.Application.Ports.INumberProtector
+{
+    public bool IsConfigured => false;
+
+    public string Protect(string plainNumber) => throw new NotSupportedException();
+
+    public string Unprotect(string protectedNumber) => throw new NotSupportedException();
 }

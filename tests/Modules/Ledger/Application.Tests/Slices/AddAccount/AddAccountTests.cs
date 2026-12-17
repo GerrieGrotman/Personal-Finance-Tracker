@@ -23,7 +23,8 @@ public class AddAccountTests
         _user,
         new FixedClock(new DateTimeOffset(2026, 12, 5, 8, 0, 0, TimeSpan.Zero)),
         _ids,
-        new FixedCorrelation(Guid.Parse("bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb")));
+        new FixedCorrelation(Guid.Parse("bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb")),
+        new FakeProtector());
 
     [Fact]
     public async Task Adding_an_account_persists_it_for_its_owner_and_enqueues_AccountChanged()
@@ -55,15 +56,14 @@ public class AddAccountTests
     }
 
     [Fact]
-    public async Task Adding_an_account_with_a_full_number_fails_with_NumberNotMasked()
+    public async Task Adding_an_account_with_a_full_number_stores_it_masked_for_display()
     {
         var result = await Handler.Handle(Sample() with { MaskedNumber = "1234567890123456" }, CancellationToken.None);
 
-        Assert.True(result.IsFailure);
-        Assert.Equal(AccountErrors.NumberNotMasked, result.Error);
-        Assert.Empty(_accounts.Added);
-        Assert.Empty(_outbox.Enqueued);
-        Assert.Equal(0, _unitOfWork.Commits);
+        Assert.True(result.IsSuccess);
+        var added = Assert.Single(_accounts.Added);
+        Assert.Equal("****3456", added.MaskedNumber);
+        Assert.Equal("3456", added.Last4);
     }
 
     private static AddAccountCommand Sample() => new(

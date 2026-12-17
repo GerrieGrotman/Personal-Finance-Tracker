@@ -27,6 +27,7 @@ public sealed class ListAccountsTests : IDisposable
         var services = new ServiceCollection();
         services.AddDbContext<LedgerDbContext>(options => options.UseSqlite(_connection));
         services.AddScoped<IAccountRepository, SqlAccountRepository>();
+        services.AddSingleton<FinanceApp.Ledger.Application.Ports.INumberProtector, TestNumberProtector>();
         services.AddScoped<IUnitOfWork, EfUnitOfWork>();
         services.AddScoped<IIntegrationEventOutbox, EfLedgerOutbox>();
         services.AddScoped<ICommandHandler<AddAccountCommand, AddAccountResult>, AddAccountCommandHandler>();
@@ -193,4 +194,13 @@ public sealed class ListAccountsTests : IDisposable
     {
         public Guid Current { get; } = current;
     }
+}
+
+file sealed class TestNumberProtector : FinanceApp.Ledger.Application.Ports.INumberProtector
+{
+    public bool IsConfigured => false;
+
+    public string Protect(string plainNumber) => throw new NotSupportedException();
+
+    public string Unprotect(string protectedNumber) => throw new NotSupportedException();
 }

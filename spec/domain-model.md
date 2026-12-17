@@ -8,7 +8,7 @@ Required display name, shown everywhere. Institution, type (cheque, credit card,
 
 Phase 0 stores one owner. Joint owners and the parser selection are later slices on the same aggregate.
 
-Invariant already in code: the stored number is masked (at most four digits, or a mask containing `*`). A full number is rejected.
+Numbers: Add account and Add card accept the full number (or an older masked form). The full number is stored encrypted (AES-256-GCM, key in the `Numbers__EncryptionKey` app setting), a plain `Last4` column is kept for matching, and lists show only the mask `****` plus last four. The full number is returned only by an explicit reveal to the owner. See `docs/ACCOUNT-NUMBERS.md`.
 
 ## Statement and transaction (Ledger, phase 1)
 

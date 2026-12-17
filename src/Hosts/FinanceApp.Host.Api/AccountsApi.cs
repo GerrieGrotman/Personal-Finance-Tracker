@@ -65,6 +65,26 @@ public sealed class AccountsApi(
         CancellationToken cancellationToken) =>
         Dispatch(request, "DELETE", "/cards/{cardId}", cancellationToken, new Dictionary<string, string> { ["cardId"] = cardId });
 
+    [Function("RevealAccountNumber")]
+    public Task<HttpResponseData> RevealAccountNumber(
+        [HttpTrigger(AuthorizationLevel.Anonymous, "get", Route = "accounts/{accountId}/number")] HttpRequestData request,
+        string accountId,
+        CancellationToken cancellationToken) =>
+        Dispatch(request, "GET", "/accounts/{accountId}/number", cancellationToken, new Dictionary<string, string> { ["accountId"] = accountId });
+
+    [Function("RevealCardNumber")]
+    public Task<HttpResponseData> RevealCardNumber(
+        [HttpTrigger(AuthorizationLevel.Anonymous, "get", Route = "cards/{cardId}/number")] HttpRequestData request,
+        string cardId,
+        CancellationToken cancellationToken) =>
+        Dispatch(request, "GET", "/cards/{cardId}/number", cancellationToken, new Dictionary<string, string> { ["cardId"] = cardId });
+
+    [Function("MatchNumber")]
+    public Task<HttpResponseData> MatchNumber(
+        [HttpTrigger(AuthorizationLevel.Anonymous, "post", Route = "numbers/match")] HttpRequestData request,
+        CancellationToken cancellationToken) =>
+        Dispatch(request, "POST", "/numbers/match", cancellationToken);
+
     [Function("ImportStatement")]
     public Task<HttpResponseData> ImportStatement(
         [HttpTrigger(AuthorizationLevel.Anonymous, "post", Route = "statements")] HttpRequestData request,

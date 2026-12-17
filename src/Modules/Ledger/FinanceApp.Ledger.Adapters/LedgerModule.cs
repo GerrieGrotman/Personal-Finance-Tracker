@@ -61,6 +61,7 @@ public static class LedgerModule
 
         services.AddScoped<IAccountRepository, SqlAccountRepository>();
         services.AddScoped<ICardRepository, SqlCardRepository>();
+        services.AddSingleton<INumberProtector, Security.AesGcmNumberProtector>();
         services.AddScoped<ITransactionRepository, SqlTransactionRepository>();
         services.AddScoped<IAccountShareRepository, SqlAccountShareRepository>();
         services.AddScoped<IBalanceSnapshotRepository, SqlBalanceSnapshotRepository>();
@@ -95,6 +96,9 @@ public static class LedgerModule
         services.AddScoped<IEndpoint, AddCardEndpoint>();
         services.AddScoped<IEndpoint, RemoveCardEndpoint>();
         services.AddScoped<IEndpoint, ListCardsEndpoint>();
+        services.AddScoped<IEndpoint, Slices.RevealNumber.RevealAccountNumberEndpoint>();
+        services.AddScoped<IEndpoint, Slices.RevealNumber.RevealCardNumberEndpoint>();
+        services.AddScoped<IEndpoint, Slices.MatchNumber.MatchNumberEndpoint>();
         services.AddScoped<IEndpoint, ImportStatementEndpoint>();
         services.AddScoped<IEndpoint, ListTransactionsEndpoint>();
         services.AddScoped<IEndpoint, ShareAccountEndpoint>();

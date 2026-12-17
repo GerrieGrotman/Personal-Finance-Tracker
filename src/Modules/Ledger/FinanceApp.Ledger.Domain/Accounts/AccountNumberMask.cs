@@ -15,6 +15,7 @@ internal static class AccountNumberMask
             return false;
         }
 
-        return digits <= 4 || value.Contains('*');
+        // Masked forms, or a full number (digits, spaces, dashes), which is stored encrypted.
+        return digits <= 4 || value.Contains('*') || NumberForms.IsFull(value);
     }
 }

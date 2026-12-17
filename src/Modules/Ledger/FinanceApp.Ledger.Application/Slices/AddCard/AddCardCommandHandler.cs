@@ -10,7 +10,8 @@ internal sealed class AddCardCommandHandler(
     ICardRepository cards,
     IUnitOfWork unitOfWork,
     ICurrentUser user,
-    IIdGenerator ids) : ICommandHandler<AddCardCommand, AddCardResult>
+    IIdGenerator ids,
+    INumberProtector protector) : ICommandHandler<AddCardCommand, AddCardResult>
 {
     public async Task<Result<AddCardResult>> Handle(AddCardCommand command, CancellationToken cancellationToken)
     {
@@ -20,10 +21,15 @@ internal sealed class AddCardCommandHandler(
             return CardErrors.NotOwned;
         }
 
-        var card = Card.Add(new CardId(ids.NewGuid()), account.Id, account.OwnerId, command.Last4, command.Label);
+        var card = Card.AddFromNumber(new CardId(ids.NewGuid()), account.Id, account.OwnerId, command.Last4, command.Label);
         if (card.IsFailure)
         {
             return card.Error;
+        }
+
+        if (card.Value.FullNumber is not null && !protector.IsConfigured)
+        {
+            return new FinanceApp.BuildingBlocks.Domain.Error("Ledger.Card.EncryptionNotConfigured", "Full numbers cannot be stored until number encryption is configured.");
         }
 
         await cards.AddAsync(card.Value, cancellationToken);

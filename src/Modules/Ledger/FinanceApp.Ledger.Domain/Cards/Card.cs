@@ -31,6 +31,34 @@ internal sealed class Card : AggregateRoot<CardId>
 
     public string Last4 { get; }
 
+    /// <summary>The full card number, digits only, held in memory only until the repository encrypts it.</summary>
+    public string? FullNumber { get; private set; }
+
+    /// <summary>Accepts the full card number, or a masked form such as ****1234, and keeps the last four digits.</summary>
+    public static Result<Card> AddFromNumber(CardId id, AccountId accountId, UserId ownerId, string number, string label)
+    {
+        var text = number?.Trim() ?? "";
+        var digits = FinanceApp.Ledger.Domain.Accounts.NumberForms.Digits(text);
+        var masked = text.Contains('*') || text.Contains('x', StringComparison.OrdinalIgnoreCase);
+        if (FinanceApp.Ledger.Domain.Accounts.NumberForms.IsFull(text) && digits.Length is >= 12 and <= 19)
+        {
+            var created = Add(id, accountId, ownerId, digits[^4..], label);
+            if (created.IsSuccess)
+            {
+                created.Value.FullNumber = digits;
+            }
+
+            return created;
+        }
+
+        if (masked && digits.Length == 4)
+        {
+            return Add(id, accountId, ownerId, digits, label);
+        }
+
+        return Add(id, accountId, ownerId, text, label);
+    }
+
     public string Label { get; }
 
     public bool IsActive { get; private set; }

@@ -5,7 +5,7 @@ using Microsoft.EntityFrameworkCore;
 
 namespace FinanceApp.Ledger.Adapters.Persistence;
 
-internal sealed class SqlAccountRepository(LedgerDbContext db) : IAccountRepository
+internal sealed class SqlAccountRepository(LedgerDbContext db, INumberProtector protector) : IAccountRepository
 {
     public Task AddAsync(Account account, CancellationToken cancellationToken)
     {
@@ -16,6 +16,8 @@ internal sealed class SqlAccountRepository(LedgerDbContext db) : IAccountReposit
             Institution = account.Institution,
             Type = account.Type.ToDisplayName(),
             MaskedNumber = account.MaskedNumber,
+            Last4 = account.Last4,
+            EncryptedNumber = account.FullNumber is null ? null : protector.Protect(account.FullNumber),
             OpeningBalance = account.OpeningBalance.Amount,
             OpeningDate = account.OpeningDate,
             OwnerId = account.OwnerId.Value

@@ -32,6 +32,12 @@ internal sealed class Account : AggregateRoot<AccountId>
 
     public string MaskedNumber { get; }
 
+    /// <summary>Last four digits, kept in plain text for matching masked statement and slip numbers.</summary>
+    public string Last4 { get; private set; } = "";
+
+    /// <summary>The full number, digits only, held in memory only until the repository encrypts it. Null when only a mask was given.</summary>
+    public string? FullNumber { get; private set; }
+
     public Money OpeningBalance { get; }
 
     public DateOnly OpeningDate { get; }
@@ -80,15 +86,20 @@ internal sealed class Account : AggregateRoot<AccountId>
             return AccountErrors.NumberNotMasked;
         }
 
+        var given = maskedNumber.Trim();
+        var allDigits = NumberForms.Digits(given);
+        var full = NumberForms.IsFull(given);
         var account = new Account(
             id,
             name,
             institution.Trim(),
             type,
-            maskedNumber.Trim(),
+            full ? NumberForms.Mask(NumberForms.Last4(allDigits)) : given,
             openingBalance,
             openingDate,
             ownerId);
+        account.Last4 = NumberForms.Last4(allDigits);
+        account.FullNumber = full ? allDigits : null;
         account.Raise(new AccountOpenedDomainEvent(id, ownerId, name, now));
         return account;
     }

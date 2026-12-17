@@ -39,9 +39,20 @@ public class AccountTests
     }
 
     [Fact]
-    public void Opening_an_account_rejects_an_unmasked_number()
+    public void Opening_an_account_with_a_full_number_keeps_it_for_encryption_and_shows_only_the_mask()
     {
         var opened = Open(maskedNumber: "1234567890123456");
+
+        Assert.True(opened.IsSuccess);
+        Assert.Equal("****3456", opened.Value.MaskedNumber);
+        Assert.Equal("3456", opened.Value.Last4);
+        Assert.Equal("1234567890123456", opened.Value.FullNumber);
+    }
+
+    [Fact]
+    public void Opening_an_account_rejects_a_number_with_letters()
+    {
+        var opened = Open(maskedNumber: "12AB5678");
 
         Assert.True(opened.IsFailure);
         Assert.Equal(AccountErrors.NumberNotMasked, opened.Error);

@@ -18,7 +18,7 @@ public class AddCardTests
             "Owner cheque", "Example Bank", AccountType.Cheque, "****1001", Money.Of(10m),
             new DateOnly(2026, 3, 1), owner, DateTimeOffset.UnixEpoch).Value;
         var accounts = new FakeAccounts(account);
-        var handler = new AddCardCommandHandler(accounts, new FakeCards(), new FakeUnitOfWork(), new MutableUser(owner), new SequenceIds());
+        var handler = new AddCardCommandHandler(accounts, new FakeCards(), new FakeUnitOfWork(), new MutableUser(owner), new SequenceIds(), new FakeProtector());
 
         var result = await handler.Handle(new AddCardCommand(account.Id.Value, "123456", "Owner card"), CancellationToken.None);
 

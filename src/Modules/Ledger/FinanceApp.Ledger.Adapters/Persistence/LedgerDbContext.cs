@@ -14,6 +14,10 @@ internal sealed class AccountRow
 
     public string MaskedNumber { get; set; } = "";
 
+    public string? Last4 { get; set; }
+
+    public string? EncryptedNumber { get; set; }
+
     public decimal OpeningBalance { get; set; }
 
     public DateOnly OpeningDate { get; set; }
@@ -30,6 +34,8 @@ internal sealed class CardRow
     public Guid OwnerId { get; set; }
 
     public string Last4 { get; set; } = "";
+
+    public string? EncryptedNumber { get; set; }
 
     public string Label { get; set; } = "";
 

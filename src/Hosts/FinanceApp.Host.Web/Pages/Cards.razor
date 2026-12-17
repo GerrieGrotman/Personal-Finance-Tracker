@@ -17,7 +17,7 @@
                 }
             </select>
         </label>
-        <label>Last 4 <input @bind="last4" maxlength="4" required placeholder="1001" /></label>
+        <label>Card number <input @bind="last4" maxlength="32" required inputmode="numeric" autocomplete="off" placeholder="Full card number" /></label>
         <label>Label <input @bind="label" maxlength="40" required placeholder="Household card" /></label>
         <button type="submit" class="primary" disabled="@busy">Add card</button>
     </form>
@@ -47,7 +47,7 @@
                 {
                     <tr>
                         <td>@card.Label</td>
-                        <td>@card.Masked</td>
+                        <td>@(revealed.TryGetValue(card.CardId, out var full) ? full : card.Masked) @if (revealed.ContainsKey(card.CardId)) { <button type="button" @onclick="() => revealed.Remove(card.CardId)">Hide</button> } else { <button type="button" @onclick="() => RevealAsync(card.CardId)">Reveal</button> }</td>
                         <td>@AccountName(card.AccountId)</td>
                         <td><button type="button" @onclick="() => RemoveAsync(card.CardId)">Remove</button></td>
                     </tr>
@@ -61,7 +61,7 @@
     private List<AccountListItemDto> accounts = [];
     private List<CardListItemDto> cards = [];
     private string accountId = "";
-    private string last4 = "1001";
+    private string last4 = "";
     private string label = "Household card";
     private string? message;
     private bool busy;
@@ -159,6 +159,21 @@
         finally
         {
             busy = false;
+        }
+    }
+
+    private readonly Dictionary<Guid, string> revealed = [];
+
+    private async Task RevealAsync(Guid cardId)
+    {
+        try
+        {
+            var result = await Api.RevealCardNumberAsync(cardId, CancellationToken.None);
+            revealed[cardId] = result.Number;
+        }
+        catch (FinanceApiException ex)
+        {
+            message = ex.Body;
         }
     }
 }

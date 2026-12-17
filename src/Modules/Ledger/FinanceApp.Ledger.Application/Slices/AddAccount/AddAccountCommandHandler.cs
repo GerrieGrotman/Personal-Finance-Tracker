@@ -12,7 +12,8 @@ internal sealed class AddAccountCommandHandler(
     ICurrentUser user,
     IClock clock,
     IIdGenerator ids,
-    ICorrelationId correlation) : ICommandHandler<AddAccountCommand, AddAccountResult>
+    ICorrelationId correlation,
+    INumberProtector protector) : ICommandHandler<AddAccountCommand, AddAccountResult>
 {
     public async Task<Result<AddAccountResult>> Handle(AddAccountCommand command, CancellationToken cancellationToken)
     {
@@ -40,6 +41,11 @@ internal sealed class AddAccountCommandHandler(
         }
 
         var account = opened.Value;
+        if (account.FullNumber is not null && !protector.IsConfigured)
+        {
+            return new Error("Ledger.Account.EncryptionNotConfigured", "Full numbers cannot be stored until number encryption is configured.");
+        }
+
         await accounts.AddAsync(account, cancellationToken);
         await outbox.EnqueueAsync(
             AccountChangedEventMapper.From(account, now, correlation.Current, ids.NewGuid()),

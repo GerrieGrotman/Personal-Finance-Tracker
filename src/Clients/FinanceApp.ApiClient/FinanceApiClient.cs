@@ -19,6 +19,8 @@ public sealed record PendingRuleDto(Guid RuleId, string Token, Guid CategoryId, 
 
 public sealed record DryRunDto(int Version, IReadOnlyList<string> Descriptions);
 
+public sealed record RevealedNumberDto(string Number, string Masked);
+
 public sealed record SignInDto(Guid UserId, string Subject, string Role, IReadOnlyList<Guid> CategoryIds);
 
 public sealed record ExportDto(string FileName, string ContentBase64);
@@ -149,6 +151,12 @@ public sealed class FinanceApiClient(HttpClient http)
     {
         using var response = await http.GetAsync("accounts", cancellationToken);
     }
+
+    public Task<RevealedNumberDto> RevealAccountNumberAsync(Guid accountId, CancellationToken cancellationToken) =>
+        GetAsync<RevealedNumberDto>($"accounts/{accountId}/number", cancellationToken);
+
+    public Task<RevealedNumberDto> RevealCardNumberAsync(Guid cardId, CancellationToken cancellationToken) =>
+        GetAsync<RevealedNumberDto>($"cards/{cardId}/number", cancellationToken);
 
     public Task<SignInDto> SignInAsync(string token, CancellationToken cancellationToken) =>
         PostReadAsync<SignInDto>("sign-in", new { token }, cancellationToken);

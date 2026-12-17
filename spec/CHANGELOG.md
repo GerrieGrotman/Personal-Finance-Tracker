@@ -40,3 +40,7 @@
 - The desktop worker sends a Google ID token. It no longer sends `X-User-Id`.
 - An empty or unreadable POST body is 400. `POST /sign-in` with `{}` is still 401.
 - `docs/DEPLOY.md` documents both GitHub OIDC subject forms. Add the form that includes the owner id and the repository id.
+- Unhandled exceptions return a JSON 500 with CORS headers, naming the exception type and a short masked message.
+- SQL connections retry while the free database resumes from pause.
+- Sign-in hides the Google button once signed in, offers sign out, keeps the session across reloads, and shows the Google email.
+- Add account and Add card accept full numbers, stored encrypted with a plain last-four column for matching. See `docs/ACCOUNT-NUMBERS.md`.
