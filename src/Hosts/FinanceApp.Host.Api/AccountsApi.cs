@@ -5,6 +5,7 @@ using FinanceApp.BuildingBlocks.Infrastructure.Endpoints;
 using FinanceApp.Identity.Adapters.Google;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Azure.Functions.Worker;
+using Microsoft.Extensions.Logging;
 using Microsoft.Azure.Functions.Worker.Http;
 
 namespace FinanceApp.Host.Api;
@@ -17,7 +18,8 @@ public sealed class AccountsApi(
     IRequestUserSource users,
     ICorrelationContext correlation,
     IRequestAuthenticator auth,
-    IConfiguration configuration)
+    IConfiguration configuration,
+    ILogger<AccountsApi> logger)
 {
     private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web);
 
@@ -195,11 +197,20 @@ public sealed class AccountsApi(
         var anonymous = template == "/sign-in";
         if (!anonymous)
         {
-            var authenticated = await auth.AuthenticateAsync(
-                First(request, "Authorization"),
-                First(request, "X-User-Id"),
-                First(request, "X-App-Owner"),
-                cancellationToken);
+            AuthenticatedRequest? authenticated;
+            try
+            {
+                authenticated = await auth.AuthenticateAsync(
+                    First(request, "Authorization"),
+                    First(request, "X-User-Id"),
+                    First(request, "X-App-Owner"),
+                    cancellationToken);
+            }
+            catch (Exception ex) when (ex is not OperationCanceledException)
+            {
+                return await FailureResponse.WriteAsync(request, ex, logger, AddCors, method, template);
+            }
+
             if (authenticated is null)
             {
                 var missing = request.CreateResponse(HttpStatusCode.Unauthorized);
@@ -232,7 +243,16 @@ public sealed class AccountsApi(
             }
         }
 
-        var result = await endpoint.Handle(new EndpointRequest { Body = body, Query = query, Route = route ?? new Dictionary<string, string>() }, cancellationToken);
+        EndpointResult result;
+        try
+        {
+            result = await endpoint.Handle(new EndpointRequest { Body = body, Query = query, Route = route ?? new Dictionary<string, string>() }, cancellationToken);
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            return await FailureResponse.WriteAsync(request, ex, logger, AddCors, method, template);
+        }
+
         var response = request.CreateResponse((HttpStatusCode)result.Status);
         response.Headers.Add("Content-Type", "application/json");
         AddCors(response);

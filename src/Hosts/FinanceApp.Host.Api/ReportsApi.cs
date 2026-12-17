@@ -5,6 +5,7 @@ using FinanceApp.BuildingBlocks.Infrastructure.Endpoints;
 using FinanceApp.Identity.Adapters.Google;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Azure.Functions.Worker;
+using Microsoft.Extensions.Logging;
 using Microsoft.Azure.Functions.Worker.Http;
 
 namespace FinanceApp.Host.Api;
@@ -14,7 +15,8 @@ public sealed class ReportsApi(
     IRequestUserSource users,
     ICorrelationContext correlation,
     IRequestAuthenticator auth,
-    IConfiguration configuration)
+    IConfiguration configuration,
+    ILogger<ReportsApi> logger)
 {
     [Function("GetSpendingByCardMonth")]
     public Task<HttpResponseData> Spending(
@@ -48,11 +50,20 @@ public sealed class ReportsApi(
         CancellationToken cancellationToken,
         IReadOnlyDictionary<string, string>? route = null)
     {
-        var authenticated = await auth.AuthenticateAsync(
-            request.Headers.TryGetValues("Authorization", out var authorization) ? authorization.FirstOrDefault() : null,
-            request.Headers.TryGetValues("X-User-Id", out var usersHeader) ? usersHeader.FirstOrDefault() : null,
-            request.Headers.TryGetValues("X-App-Owner", out var ownerHeader) ? ownerHeader.FirstOrDefault() : null,
-            cancellationToken);
+        AuthenticatedRequest? authenticated;
+        try
+        {
+            authenticated = await auth.AuthenticateAsync(
+                request.Headers.TryGetValues("Authorization", out var authorization) ? authorization.FirstOrDefault() : null,
+                request.Headers.TryGetValues("X-User-Id", out var usersHeader) ? usersHeader.FirstOrDefault() : null,
+                request.Headers.TryGetValues("X-App-Owner", out var ownerHeader) ? ownerHeader.FirstOrDefault() : null,
+                cancellationToken);
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            return await FailureResponse.WriteAsync(request, ex, logger, AddCors, method, template);
+        }
+
         if (authenticated is null)
         {
             var missing = request.CreateResponse(HttpStatusCode.Unauthorized);
@@ -74,7 +85,16 @@ public sealed class ReportsApi(
             }
         }
 
-        var result = await endpoint.Handle(new EndpointRequest { Body = "", Query = query, Route = route ?? new Dictionary<string, string>() }, cancellationToken);
+        EndpointResult result;
+        try
+        {
+            result = await endpoint.Handle(new EndpointRequest { Body = "", Query = query, Route = route ?? new Dictionary<string, string>() }, cancellationToken);
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            return await FailureResponse.WriteAsync(request, ex, logger, AddCors, method, template);
+        }
+
         var response = request.CreateResponse((HttpStatusCode)result.Status);
         response.Headers.Add("Content-Type", "application/json");
         AddCors(response);
