@@ -147,9 +147,11 @@ public sealed class FinanceApiClient(HttpClient http)
         PostAsync("category-grants", new { subject, categoryId }, cancellationToken);
 
     /// <summary>Sends one request so a cold API and a paused database start waking before the person signs in.</summary>
-    public async Task WarmUpAsync(CancellationToken cancellationToken)
+    /// <returns>False while the API answers with a server error, for example while the database is still resuming.</returns>
+    public async Task<bool> WarmUpAsync(CancellationToken cancellationToken)
     {
         using var response = await http.GetAsync("accounts", cancellationToken);
+        return (int)response.StatusCode < 500;
     }
 
     public Task<RevealedNumberDto> RevealAccountNumberAsync(Guid accountId, CancellationToken cancellationToken) =>

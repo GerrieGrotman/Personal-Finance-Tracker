@@ -78,16 +78,30 @@
         }
     }
 
-    /// <summary>Wakes the API and the paused database while the person picks a Google account.</summary>
+    /// <summary>Wakes the API and the paused database while the person picks a Google account. Keeps trying for about a minute.</summary>
     private async Task WarmUpAsync()
     {
-        try
+        var deadline = DateTime.UtcNow + StartUpWindow;
+        while (true)
         {
-            await Api.WarmUpAsync(CancellationToken.None);
-        }
-        catch (Exception)
-        {
-            // A failed warm-up is not shown; the sign-in itself reports any problem.
+            try
+            {
+                if (await Api.WarmUpAsync(CancellationToken.None))
+                {
+                    return;
+                }
+            }
+            catch (Exception)
+            {
+                // Keep trying until the window ends.
+            }
+
+            if (DateTime.UtcNow >= deadline)
+            {
+                return;
+            }
+
+            await Task.Delay(TimeSpan.FromSeconds(4));
         }
     }
 
@@ -153,27 +167,33 @@
         StateHasChanged();
     }
 
-    /// <summary>The first call after the app has been idle can fail while it starts; try again a few times.</summary>
+    private static readonly TimeSpan StartUpWindow = TimeSpan.FromSeconds(75);
+
+    /// <summary>
+    /// After the app has been idle, the first calls can fail while the API starts and the paused database resumes,
+    /// which can take 30 to 60 seconds. Keep trying for about 75 seconds and tell the person what is happening.
+    /// </summary>
     private async Task<SignInDto> SignInWithRetryAsync(string credential)
     {
-        for (var attempt = 1; ; attempt++)
+        var deadline = DateTime.UtcNow + StartUpWindow;
+        while (true)
         {
             try
             {
                 return await Api.SignInAsync(credential, CancellationToken.None);
             }
-            catch (FinanceApiException ex) when (ex.StatusCode >= 500 && attempt < 3)
+            catch (FinanceApiException ex) when (ex.StatusCode >= 500 && DateTime.UtcNow < deadline)
             {
-                message = "The API is starting up. Trying again…";
+                message = "The app is starting up. This can take up to a minute after it has been idle. Trying again…";
                 StateHasChanged();
-                await Task.Delay(TimeSpan.FromSeconds(3 * attempt));
             }
-            catch (HttpRequestException) when (attempt < 3)
+            catch (HttpRequestException) when (DateTime.UtcNow < deadline)
             {
-                message = "The API is starting up. Trying again…";
+                message = "The app is starting up. This can take up to a minute after it has been idle. Trying again…";
                 StateHasChanged();
-                await Task.Delay(TimeSpan.FromSeconds(3 * attempt));
             }
+
+            await Task.Delay(TimeSpan.FromSeconds(4));
         }
     }
 
