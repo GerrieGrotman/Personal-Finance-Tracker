@@ -11,6 +11,7 @@ internal sealed class CaptureSlipCommandHandler(ISlipStore slips, ICurrentUser u
     public async Task<Result<CaptureSlipResult>> Handle(CaptureSlipCommand command, CancellationToken cancellationToken)
     {
         var lines = command.Lines.Select(line => (ids.NewGuid(), line.Text, line.Amount)).ToArray();
+        var pages = (command.Pages ?? []).Select(page => (ids.NewGuid(), page.PageNumber, page.Role)).ToArray();
         var captured = command.CapturedOn ?? DateOnly.FromDateTime(clock.UtcNow.UtcDateTime);
         var slip = Slip.Capture(
             new SlipId(ids.NewGuid()),
@@ -26,7 +27,10 @@ internal sealed class CaptureSlipCommandHandler(ISlipStore slips, ICurrentUser u
             lines,
             command.Partial,
             ids.NewGuid(),
-            command.CardLast4);
+            command.CardLast4,
+            pages,
+            command.PaymentAmount,
+            command.PaymentLast4);
         if (slip.IsFailure)
         {
             return slip.Error;

@@ -20,6 +20,7 @@ internal sealed class ListSlipsQueryHandler(ISlipStore slips) : IScopedQueryHand
             slip.Vat,
             slip.Discount,
             slip.Linked,
-            slip.Lines.Select(line => new SlipLineItem(line.Id, line.Text, line.Amount, line.ChartId, line.Remainder)).ToArray())).ToArray();
+            slip.Lines.Select(line => new SlipLineItem(line.Id, line.Text, line.Amount, line.ChartId, line.Remainder)).ToArray(),
+            slip.Pages.Select(page => new SlipPageItem(page.PageNumber, page.Role)).ToArray())).ToArray();
     }
 }

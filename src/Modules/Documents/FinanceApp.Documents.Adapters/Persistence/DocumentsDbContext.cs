@@ -17,6 +17,15 @@ internal sealed class SlipRow
     public Guid? MatchedTransactionId { get; set; }
     public string? CardLast4 { get; set; }
     public List<SlipLineRow> Lines { get; set; } = [];
+    public List<SlipPageRow> Pages { get; set; } = [];
+}
+
+internal sealed class SlipPageRow
+{
+    public Guid Id { get; set; }
+    public Guid SlipId { get; set; }
+    public int PageNumber { get; set; }
+    public string Role { get; set; } = "purchase";
 }
 
 internal sealed class SlipLineRow
@@ -33,6 +42,7 @@ internal sealed class DocumentsDbContext(DbContextOptions<DocumentsDbContext> op
 {
     public DbSet<SlipRow> Slips => Set<SlipRow>();
     public DbSet<SlipLineRow> SlipLines => Set<SlipLineRow>();
+    public DbSet<SlipPageRow> SlipPages => Set<SlipPageRow>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -50,6 +60,13 @@ internal sealed class DocumentsDbContext(DbContextOptions<DocumentsDbContext> op
             entity.Property(row => row.Vat).HasPrecision(18, 2);
             entity.Property(row => row.Discount).HasPrecision(18, 2);
             entity.HasMany(row => row.Lines).WithOne().HasForeignKey(line => line.SlipId);
+            entity.HasMany(row => row.Pages).WithOne().HasForeignKey(page => page.SlipId);
+        });
+        modelBuilder.Entity<SlipPageRow>(entity =>
+        {
+            entity.ToTable("SlipPages", schema);
+            entity.HasKey(row => row.Id);
+            entity.Property(row => row.Role).HasMaxLength(20);
         });
         modelBuilder.Entity<SlipLineRow>(entity =>
         {

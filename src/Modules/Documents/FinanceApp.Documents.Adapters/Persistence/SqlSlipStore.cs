@@ -15,14 +15,23 @@ internal sealed class SqlSlipStore(DocumentsDbContext db) : ISlipStore, IDocumen
 
     public async Task<Slip?> GetAsync(Guid slipId, CancellationToken cancellationToken)
     {
-        var row = await db.Slips.Include(slip => slip.Lines).FirstOrDefaultAsync(slip => slip.Id == slipId, cancellationToken);
+        var row = await db.Slips.Include(slip => slip.Lines).Include(slip => slip.Pages).FirstOrDefaultAsync(slip => slip.Id == slipId, cancellationToken);
         return row is null ? null : Restore(row);
     }
 
     public async Task SaveAsync(Slip slip, CancellationToken cancellationToken)
     {
-        var row = await db.Slips.Include(item => item.Lines).FirstAsync(item => item.Id == slip.Id.Value, cancellationToken);
+        var row = await db.Slips.Include(item => item.Lines).Include(item => item.Pages).FirstAsync(item => item.Id == slip.Id.Value, cancellationToken);
         row.MatchedTransactionId = slip.MatchedTransactionId;
+        row.FileId = slip.FileId;
+        db.SlipPages.RemoveRange(row.Pages);
+        row.Pages = slip.Pages.Select(page => new SlipPageRow
+        {
+            Id = page.Id,
+            SlipId = slip.Id.Value,
+            PageNumber = page.PageNumber,
+            Role = page.Role
+        }).ToList();
         foreach (var line in slip.Lines)
         {
             var stored = row.Lines.First(item => item.Id == line.Id);
@@ -32,7 +41,7 @@ internal sealed class SqlSlipStore(DocumentsDbContext db) : ISlipStore, IDocumen
 
     public async Task<IReadOnlyList<Slip>> ListAsync(Guid ownerId, CancellationToken cancellationToken)
     {
-        var rows = await db.Slips.AsNoTracking().Include(slip => slip.Lines).Where(slip => slip.OwnerId == ownerId).OrderByDescending(slip => slip.CapturedOn).ToListAsync(cancellationToken);
+        var rows = await db.Slips.AsNoTracking().Include(slip => slip.Lines).Include(slip => slip.Pages).Where(slip => slip.OwnerId == ownerId).OrderByDescending(slip => slip.CapturedOn).ToListAsync(cancellationToken);
         return rows.Select(Restore).ToArray();
     }
 
@@ -81,6 +90,13 @@ internal sealed class SqlSlipStore(DocumentsDbContext db) : ISlipStore, IDocumen
             Amount = line.Amount,
             AccountId = line.ChartId,
             Remainder = line.Remainder
+        }).ToList(),
+        Pages = slip.Pages.Select(page => new SlipPageRow
+        {
+            Id = page.Id,
+            SlipId = slip.Id.Value,
+            PageNumber = page.PageNumber,
+            Role = page.Role
         }).ToList()
     };
 
@@ -96,6 +112,7 @@ internal sealed class SqlSlipStore(DocumentsDbContext db) : ISlipStore, IDocumen
 
             return restored;
         });
-        return Slip.Restore(new SlipId(row.Id), row.OwnerId, row.FileId, row.Supplier, row.CapturedOn, row.Kind, row.Cash, row.Total, row.Vat, row.Discount, row.MatchedTransactionId, lines, row.CardLast4);
+        var pages = row.Pages.OrderBy(page => page.PageNumber).Select(page => new SlipPage(page.Id, page.PageNumber, page.Role));
+        return Slip.Restore(new SlipId(row.Id), row.OwnerId, row.FileId, row.Supplier, row.CapturedOn, row.Kind, row.Cash, row.Total, row.Vat, row.Discount, row.MatchedTransactionId, lines, row.CardLast4, pages);
     }
 }

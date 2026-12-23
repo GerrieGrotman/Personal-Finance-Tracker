@@ -5,6 +5,8 @@ namespace FinanceApp.Documents.Application.Slices.CaptureSlip;
 [RequiresRight(Right.Upload)]
 internal sealed record CaptureSlipLine(string Text, decimal Amount);
 
+internal sealed record CaptureSlipPage(int PageNumber, string Role);
+
 [RequiresRight(Right.Upload)]
 internal sealed record CaptureSlipCommand(
     string FileId,
@@ -17,6 +19,9 @@ internal sealed record CaptureSlipCommand(
     decimal Discount,
     bool Partial,
     IReadOnlyList<CaptureSlipLine> Lines,
-    string? CardLast4 = null) : ICommand<CaptureSlipResult>;
+    string? CardLast4 = null,
+    IReadOnlyList<CaptureSlipPage>? Pages = null,
+    decimal? PaymentAmount = null,
+    string? PaymentLast4 = null) : ICommand<CaptureSlipResult>;
 
 internal sealed record CaptureSlipResult(Guid SlipId, int Lines);

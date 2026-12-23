@@ -20,6 +20,7 @@ Owns documents, pages and matching. File bytes go to the owner's Google Drive th
 6. A cash slip with no bank transaction counts in spending from the slip itself.
 7. Original files stay in Drive. The API stores the file id.
 8. An unmatched slip gets bank suggestions from amount, date, merchant and card last four. More than one candidate is ambiguous. Suggestions never confirm a match. The owner confirms one.
+9. A slip original is one PDF in Drive. Photos become one image per page, in page order. An existing PDF stays a PDF. A card-machine slip is an extra payment page of the same PDF. Payment pages confirm the amount paid and the card last four. They are not line items.
 
 ## Events in
 
@@ -38,3 +39,4 @@ None yet.
 | AllocateSlipLine | command | EditCategory |
 | MatchSlip | command | ManageAccounts |
 | SuggestSlipMatches | query | View |
+| StoreSlipPdf | command | Upload |

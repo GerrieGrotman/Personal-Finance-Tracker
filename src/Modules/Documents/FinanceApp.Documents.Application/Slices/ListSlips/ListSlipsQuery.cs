@@ -10,6 +10,8 @@ internal sealed record ListSlipsQuery : IQuery<IReadOnlyList<SlipListItem>>
 
 internal sealed record SlipLineItem(Guid LineId, string Text, decimal Amount, Guid? ChartId, bool Remainder);
 
+internal sealed record SlipPageItem(int PageNumber, string Role);
+
 internal sealed record SlipListItem(
     Guid SlipId,
     string FileId,
@@ -21,4 +23,5 @@ internal sealed record SlipListItem(
     decimal Vat,
     decimal Discount,
     bool Linked,
-    IReadOnlyList<SlipLineItem> Lines);
+    IReadOnlyList<SlipLineItem> Lines,
+    IReadOnlyList<SlipPageItem> Pages);
