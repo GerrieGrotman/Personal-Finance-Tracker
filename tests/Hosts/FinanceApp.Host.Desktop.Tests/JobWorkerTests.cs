@@ -53,6 +53,31 @@ public sealed class JobWorkerTests : IDisposable
     }
 
     [Fact]
+    public void Ocr_text_becomes_the_slip_capture_body_with_line_items()
+    {
+        var json = SlipCaptureJson.FromOcr(
+            "drive-file",
+            """
+            Corner Grocer
+            2026-12-01
+            CARD ****1001
+            milk 10.00
+            coffee 12.00
+            sugar 8.00
+            VAT 0.00
+            TOTAL 30.00
+            """);
+        using var document = System.Text.Json.JsonDocument.Parse(json);
+        var root = document.RootElement;
+        Assert.Equal("drive-file", root.GetProperty("fileId").GetString());
+        Assert.Equal("Corner Grocer", root.GetProperty("supplier").GetString());
+        Assert.Equal(30.00m, root.GetProperty("total").GetDecimal());
+        Assert.Equal("1001", root.GetProperty("cardLast4").GetString());
+        Assert.Equal(3, root.GetProperty("lines").GetArrayLength());
+        Assert.Equal("milk", root.GetProperty("lines")[0].GetProperty("text").GetString());
+    }
+
+    [Fact]
     public async Task The_python_adapter_refuses_to_run_without_a_script_path()
     {
         var tool = new PythonTool("");
