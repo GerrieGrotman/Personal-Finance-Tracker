@@ -1,0 +1,60 @@
+using Microsoft.EntityFrameworkCore;
+
+namespace FinanceApp.Documents.Adapters.Persistence;
+
+internal sealed class SlipRow
+{
+    public Guid Id { get; set; }
+    public Guid OwnerId { get; set; }
+    public string FileId { get; set; } = "";
+    public string Supplier { get; set; } = "";
+    public DateOnly CapturedOn { get; set; }
+    public string Kind { get; set; } = "slip";
+    public bool Cash { get; set; }
+    public decimal Total { get; set; }
+    public decimal Vat { get; set; }
+    public decimal Discount { get; set; }
+    public Guid? MatchedTransactionId { get; set; }
+    public List<SlipLineRow> Lines { get; set; } = [];
+}
+
+internal sealed class SlipLineRow
+{
+    public Guid Id { get; set; }
+    public Guid SlipId { get; set; }
+    public string LineText { get; set; } = "";
+    public decimal Amount { get; set; }
+    public Guid? AccountId { get; set; }
+    public bool Remainder { get; set; }
+}
+
+internal sealed class DocumentsDbContext(DbContextOptions<DocumentsDbContext> options) : DbContext(options)
+{
+    public DbSet<SlipRow> Slips => Set<SlipRow>();
+    public DbSet<SlipLineRow> SlipLines => Set<SlipLineRow>();
+
+    protected override void OnModelCreating(ModelBuilder modelBuilder)
+    {
+        var sqlite = options.Extensions.Any(extension => extension.GetType().Name.Contains("Sqlite", StringComparison.Ordinal));
+        var schema = sqlite ? null : "documents";
+        modelBuilder.Entity<SlipRow>(entity =>
+        {
+            entity.ToTable("Slips", schema);
+            entity.HasKey(row => row.Id);
+            entity.Property(row => row.FileId).HasMaxLength(200);
+            entity.Property(row => row.Supplier).HasMaxLength(80);
+            entity.Property(row => row.Kind).HasMaxLength(20);
+            entity.Property(row => row.Total).HasPrecision(18, 2);
+            entity.Property(row => row.Vat).HasPrecision(18, 2);
+            entity.Property(row => row.Discount).HasPrecision(18, 2);
+            entity.HasMany(row => row.Lines).WithOne().HasForeignKey(line => line.SlipId);
+        });
+        modelBuilder.Entity<SlipLineRow>(entity =>
+        {
+            entity.ToTable("SlipLines", schema);
+            entity.HasKey(row => row.Id);
+            entity.Property(row => row.LineText).HasMaxLength(200);
+            entity.Property(row => row.Amount).HasPrecision(18, 2);
+        });
+    }
+}

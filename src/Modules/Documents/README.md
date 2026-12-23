@@ -6,11 +6,19 @@ Owns documents, pages and matching. File bytes go to the owner's Google Drive th
 
 ## Public contracts
 
-None in phase 0. Later: `IDocumentsApi` and document events.
+| Contract | Kind | Used by |
+|---|---|---|
+| `IDocumentsQueries` | query port | Reporting cash-slip spending, Categorisation triage remainders |
 
 ## Invariants
 
-No invariants are implemented in this shell. When documents exist, a page is idempotent by file hash, and a match auto-links only when one candidate is above the line.
+1. Lines plus separately shown VAT minus discounts equal the slip total. `Slip.Capture`.
+2. A slip with no lines is one line for the total.
+3. A partial read keeps the lines that were read and adds a remainder line. That remainder appears in triage until it is allocated.
+4. An unmatched slip can still have its lines allocated. Allocating a line proposes a learned item rule, which waits for approval.
+5. Matching a slip to a bank transaction replaces that transaction's allocations with the slip lines. VAT goes to a tax account when one exists. A discount is a balancing line.
+6. A cash slip with no bank transaction counts in spending from the slip itself.
+7. Original files stay in Drive. The API stores the file id.
 
 ## Events in
 
@@ -18,8 +26,13 @@ None yet.
 
 ## Events out
 
-None yet. Later: `DocumentSubmittedEvent`, `DocumentOcrCompletedEvent`, and the match events.
+None yet.
 
 ## Slices
 
-No slices in phase 0. Documents is a shell until phase 2 (ARCHITECTURE.md section 0.4). The project exists so the solution matches the five-module map.
+| Slice | Kind | Right |
+|---|---|---|
+| CaptureSlip | command | Upload |
+| ListSlips | query | View |
+| AllocateSlipLine | command | EditCategory |
+| MatchSlip | command | ManageAccounts |

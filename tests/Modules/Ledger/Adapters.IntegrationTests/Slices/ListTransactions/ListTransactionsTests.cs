@@ -135,6 +135,7 @@ public sealed class ListTransactionsTests : IDisposable
     private sealed class FakeClassifier : ICategorisationApi
     {
         public Task ClassifyAsync(IReadOnlyList<TransactionToClassify> rows, CancellationToken cancellationToken) => Task.CompletedTask;
+        public Task ProposeItemRuleAsync(string token, Guid chartId, CancellationToken cancellationToken) => Task.CompletedTask;
     }
 }
 

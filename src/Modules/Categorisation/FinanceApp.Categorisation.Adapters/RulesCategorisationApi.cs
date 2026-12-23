@@ -1,4 +1,5 @@
 using FinanceApp.BuildingBlocks.Application;
+using FinanceApp.BuildingBlocks.Domain;
 using FinanceApp.Categorisation.Application.Ports;
 using FinanceApp.Categorisation.Contracts;
 using FinanceApp.Categorisation.Contracts.Events;
@@ -29,5 +30,17 @@ internal sealed class RulesCategorisationApi(ICatalogue catalogue, IClock clock,
         {
             await ledger.HandleAsync(decision, cancellationToken);
         }
+    }
+
+    public async Task ProposeItemRuleAsync(string token, Guid chartId, CancellationToken cancellationToken)
+    {
+        var rule = MappingRule.Propose(new RuleId(ids.NewGuid()), token, new CategoryId(chartId), 10, RuleSource.Learned, RuleLevel.Item);
+        if (rule.IsFailure)
+        {
+            return;
+        }
+
+        await catalogue.AddRuleAsync(rule.Value, cancellationToken);
+        await catalogue.CommitAsync(cancellationToken);
     }
 }

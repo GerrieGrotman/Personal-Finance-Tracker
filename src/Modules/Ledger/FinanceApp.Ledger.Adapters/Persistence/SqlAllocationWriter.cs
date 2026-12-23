@@ -27,6 +27,12 @@ internal sealed class SqlAllocationWriter(LedgerDbContext db) : IAllocationWrite
         await db.SaveChangesAsync(cancellationToken);
     }
 
+    public async Task<decimal?> AmountAsync(Guid transactionId, CancellationToken cancellationToken)
+    {
+        var transaction = await db.Transactions.AsNoTracking().FirstOrDefaultAsync(row => row.Id == transactionId, cancellationToken);
+        return transaction?.Amount;
+    }
+
     public async Task<string?> ReplaceAsync(Guid transactionId, IReadOnlyList<AllocationLine> lines, CancellationToken cancellationToken)
     {
         var transaction = await db.Transactions.FirstOrDefaultAsync(row => row.Id == transactionId, cancellationToken);

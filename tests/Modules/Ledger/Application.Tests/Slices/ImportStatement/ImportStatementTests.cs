@@ -165,6 +165,7 @@ public class ImportStatementTests
     {
         public List<TransactionToClassify> Rows { get; } = [];
         public Task ClassifyAsync(IReadOnlyList<TransactionToClassify> rows, CancellationToken cancellationToken) { Rows.AddRange(rows); return Task.CompletedTask; }
+        public Task ProposeItemRuleAsync(string token, Guid chartId, CancellationToken cancellationToken) => Task.CompletedTask;
     }
 
     private sealed class MutableUser(UserId id) : ICurrentUser

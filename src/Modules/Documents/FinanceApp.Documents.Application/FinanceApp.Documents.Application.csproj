@@ -2,12 +2,19 @@
   <ItemGroup>
     <ProjectReference Include="../FinanceApp.Documents.Domain/FinanceApp.Documents.Domain.csproj" />
     <ProjectReference Include="../FinanceApp.Documents.Contracts/FinanceApp.Documents.Contracts.csproj" />
+    <ProjectReference Include="../../Ledger/FinanceApp.Ledger.Contracts/FinanceApp.Ledger.Contracts.csproj" />
+    <ProjectReference Include="../../Categorisation/FinanceApp.Categorisation.Contracts/FinanceApp.Categorisation.Contracts.csproj" />
     <ProjectReference Include="../../../BuildingBlocks/FinanceApp.BuildingBlocks.Application/FinanceApp.BuildingBlocks.Application.csproj" />
     <ProjectReference Include="../../../BuildingBlocks/FinanceApp.BuildingBlocks.Domain/FinanceApp.BuildingBlocks.Domain.csproj" />
     <ProjectReference Include="../../../BuildingBlocks/FinanceApp.BuildingBlocks.Contracts/FinanceApp.BuildingBlocks.Contracts.csproj" />
   </ItemGroup>
   <ItemGroup>
+    <PackageReference Include="FluentValidation" />
+  </ItemGroup>
+  <ItemGroup>
     <InternalsVisibleTo Include="FinanceApp.Documents.Adapters" />
+    <InternalsVisibleTo Include="FinanceApp.Documents.Application.Tests" />
+    <InternalsVisibleTo Include="FinanceApp.Documents.Adapters.IntegrationTests" />
     <InternalsVisibleTo Include="FinanceApp.Documents.Adapters.Tests" />
   </ItemGroup>
 </Project>
