@@ -1,6 +1,10 @@
 # Categorisation
 
-Owns the category catalogue, areas and rules. Other modules store a category id, never a copy of the catalogue rules (R-10).
+Owns the chart of accounts, areas and rules. A category id is an accounting account id. Bank accounts and cards stay the payment sources. Other modules store a category id, never a copy of the catalogue rules (R-10).
+
+Each accounting account has a group, a type, and flags for counts-in-spending, farm, capital gains and tax. Groups are Household, Farm running costs, Farm equipment, Farm property improvements, Home improvements, Income, Tax, Employee retirement, Transfers and savings, and Unallocated. Farm property improvements stay separate from farm equipment. Tax, employee retirement, transfers, savings and income stay out of spending. Existing category ids are unchanged. `007_chart_and_allocations.sql` adds the flags and backfills one allocation per transaction.
+
+Triage lists expenses with no rule, conflicting rules, a mixed supplier and no item rule, or an item that was previously sent to different accounts. Choosing an account writes one allocation and proposes a learned rule. The rule does not apply until it is approved. Item rules are tried before supplier rules.
 
 Slices: AddCategory, ListCategories, AddArea, ProposeRule, ApproveRule, RejectRule, ListPendingRules, DryRunRule, OnTransactionsRecorded. A learned rule does not auto-apply. Approving it stores a new version with source `rule` and marks the previous row superseded. Rejecting it marks the row superseded without a new version. `DryRunRule` lists matching descriptions the caller can already see and does not change the rule. Import calls `ICategorisationApi`, which uses the same matcher and then raises `ClassificationDecidedEvent`. The event consumer is idempotent by event id. Ledger writes the category id only while the transaction has none, so a later event does not replace it.
 

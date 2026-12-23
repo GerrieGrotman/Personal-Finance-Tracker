@@ -17,6 +17,10 @@ public sealed record AreaItemDto(Guid AreaId, string Name);
 
 public sealed record PendingRuleDto(Guid RuleId, string Token, Guid CategoryId, int Priority);
 
+public sealed record PastChoiceDto(Guid AccountId, int Count);
+
+public sealed record TriageItemDto(Guid TransactionId, DateOnly Date, string Description, decimal Amount, string Reason, IReadOnlyList<PastChoiceDto> PastChoices);
+
 public sealed record DryRunDto(int Version, IReadOnlyList<string> Descriptions);
 
 public sealed record RevealedNumberDto(string Number, string Masked);
@@ -136,6 +140,12 @@ public sealed class FinanceApiClient(HttpClient http)
 
     public Task ApproveRuleAsync(Guid ruleId, CancellationToken cancellationToken) =>
         PostAsync("rules/" + ruleId + "/approve", new { }, cancellationToken);
+
+    public Task<List<TriageItemDto>> ListTriageAsync(CancellationToken cancellationToken) =>
+        GetAsync<List<TriageItemDto>>("triage", cancellationToken);
+
+    public Task ResolveTriageAsync(Guid transactionId, Guid accountId, string token, string level, CancellationToken cancellationToken) =>
+        PostAsync("triage", new { transactionId, accountId, token, level }, cancellationToken);
 
     public Task RejectRuleAsync(Guid ruleId, CancellationToken cancellationToken) =>
         PostAsync("rules/" + ruleId + "/reject", new { }, cancellationToken);

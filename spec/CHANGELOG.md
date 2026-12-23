@@ -40,6 +40,7 @@
 - The desktop worker sends a Google ID token. It no longer sends `X-User-Id`.
 - An empty or unreadable POST body is 400. `POST /sign-in` with `{}` is still 401.
 - `docs/DEPLOY.md` documents both GitHub OIDC subject forms. Add the form that includes the owner id and the repository id.
+- Chart of accounts: categories keep their ids and gain a group, a type, and spending, farm, capital-gains and tax flags. `007_chart_and_allocations.sql` backfills one allocation per transaction. Spending reads allocations and does not count the transaction twice. Triage lists expenses the rules cannot place. A triage choice proposes a learned rule, which still waits for approval. Slip and slip-line tables are in the same script; capture, matching and cash-slip spending are the next pass.
 - Unhandled exceptions return a JSON 500 with CORS headers, naming the exception type and a short masked message.
 - SQL connections retry while the free database resumes from pause.
 - Sign-in hides the Google button once signed in, offers sign out, keeps the session across reloads, and shows the Google email.

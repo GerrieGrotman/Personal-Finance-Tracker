@@ -1,0 +1,119 @@
+@page "/triage"
+@inject FinanceApiClient Api
+@inject UserSession Session
+@implements IDisposable
+
+<PageTitle>Triage</PageTitle>
+
+<section class="panel">
+    <div class="row">
+        <h2>Triage</h2>
+        <button type="button" @onclick="LoadAsync" disabled="@busy">Refresh</button>
+    </div>
+    <p>Expenses the rules cannot place. Choosing an account proposes a learned rule. The rule waits for approval.</p>
+    @if (!string.IsNullOrEmpty(error))
+    {
+        <p class="error">@error</p>
+    }
+    @if (items.Count == 0)
+    {
+        <p>Nothing waiting.</p>
+    }
+    else
+    {
+        <table>
+            <thead>
+                <tr><th>Date</th><th>Description</th><th>Amount</th><th>Why</th><th>Past choices</th><th>Account</th><th></th></tr>
+            </thead>
+            <tbody>
+                @foreach (var item in items)
+                {
+                    <tr>
+                        <td>@item.Date</td>
+                        <td>@item.Description</td>
+                        <td>@item.Amount</td>
+                        <td>@item.Reason</td>
+                        <td>@Past(item)</td>
+                        <td>
+                            <select @bind="chosen[item.TransactionId]">
+                                <option value="">Choose</option>
+                                @foreach (var category in categories)
+                                {
+                                    <option value="@category.CategoryId">@category.Name</option>
+                                }
+                            </select>
+                        </td>
+                        <td><button type="button" @onclick="() => ResolveAsync(item)" disabled="@busy">Save</button></td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    }
+</section>
+
+@code {
+    private readonly List<TriageItemDto> items = [];
+    private readonly List<CategoryItemDto> categories = [];
+    private readonly Dictionary<Guid, string> chosen = [];
+    private bool busy;
+    private string? error;
+
+    protected override async Task OnInitializedAsync()
+    {
+        Session.Changed += OnSession;
+        await LoadAsync();
+    }
+
+    private async void OnSession() => await InvokeAsync(LoadAsync);
+
+    private async Task LoadAsync()
+    {
+        busy = true;
+        error = null;
+        try
+        {
+            categories.Clear();
+            categories.AddRange(await Api.ListCategoriesAsync(CancellationToken.None));
+            items.Clear();
+            items.AddRange(await Api.ListTriageAsync(CancellationToken.None));
+            foreach (var item in items)
+            {
+                chosen.TryAdd(item.TransactionId, "");
+            }
+        }
+        catch (Exception ex)
+        {
+            error = ex.Message;
+        }
+        finally
+        {
+            busy = false;
+        }
+    }
+
+    private async Task ResolveAsync(TriageItemDto item)
+    {
+        if (!chosen.TryGetValue(item.TransactionId, out var raw) || !Guid.TryParse(raw, out var accountId))
+        {
+            error = "Choose an accounting account.";
+            return;
+        }
+
+        busy = true;
+        try
+        {
+            await Api.ResolveTriageAsync(item.TransactionId, accountId, item.Description, "supplier", CancellationToken.None);
+            await LoadAsync();
+        }
+        catch (Exception ex)
+        {
+            error = ex.Message;
+            busy = false;
+        }
+    }
+
+    private string Past(TriageItemDto item) =>
+        item.PastChoices.Count == 0 ? "" : string.Join(", ", item.PastChoices.Select(choice => choice.AccountId.ToString("N")[..8] + " × " + choice.Count));
+
+    public void Dispose() => Session.Changed -= OnSession;
+}

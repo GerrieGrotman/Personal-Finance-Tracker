@@ -34,4 +34,4 @@ The reference outbox (ADR-0004). Phase 0 enqueues `AccountChangedEvent` in the s
 | LastError | nvarchar(2000) | Null until a failure |
 | ProcessedUtc | datetimeoffset | Null until processed |
 
-`ledger` also has `Cards`, `Transactions`, `AccountShares`, and `BalanceSnapshots`. `categorisation` has `Categories`, `Areas`, `Rules`, `Classifications`, `Inbox`, and `Outbox`. `identity` has `AllowList` and `CategoryGrants`. `documents` and `reporting` are schemas with no tables: document bytes go to Drive, and reports read other modules through ports. Column lists for those tables are the `CREATE TABLE` statements in `infra/sql`.
+`ledger` also has `Cards`, `Transactions`, `AccountShares`, and `BalanceSnapshots`. `categorisation` has `Categories`, `Areas`, `Rules`, `Classifications`, `Inbox`, and `Outbox`. `identity` has `AllowList` and `CategoryGrants`. `ledger.Allocations` splits a transaction across accounting accounts. `documents.Slips` and `documents.SlipLines` hold slip totals and lines; file bytes stay in Drive. `reporting` has no tables. Column lists are the statements in `infra/sql`, including `007_chart_and_allocations.sql`.

@@ -178,6 +178,24 @@ public sealed class AccountsApi(
         CancellationToken cancellationToken) =>
         Dispatch(request, "POST", "/rules/{ruleId}/approve", cancellationToken, new Dictionary<string, string> { ["ruleId"] = ruleId });
 
+    [Function("ListTriage")]
+    public Task<HttpResponseData> ListTriage(
+        [HttpTrigger(AuthorizationLevel.Anonymous, "get", Route = "triage")] HttpRequestData request,
+        CancellationToken cancellationToken) =>
+        Dispatch(request, "GET", "/triage", cancellationToken);
+
+    [Function("ResolveTriage")]
+    public Task<HttpResponseData> ResolveTriage(
+        [HttpTrigger(AuthorizationLevel.Anonymous, "post", Route = "triage")] HttpRequestData request,
+        CancellationToken cancellationToken) =>
+        Dispatch(request, "POST", "/triage", cancellationToken);
+
+    [Function("MarkMixedSupplier")]
+    public Task<HttpResponseData> MarkMixedSupplier(
+        [HttpTrigger(AuthorizationLevel.Anonymous, "post", Route = "suppliers/mixed")] HttpRequestData request,
+        CancellationToken cancellationToken) =>
+        Dispatch(request, "POST", "/suppliers/mixed", cancellationToken);
+
     [Function("DrainOutbox")]
     public Task<HttpResponseData> DrainOutbox(
         [HttpTrigger(AuthorizationLevel.Anonymous, "post", Route = "system/outbox/drain")] HttpRequestData request,

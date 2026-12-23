@@ -74,6 +74,13 @@ The four shells in 0.4 now have slices. This is the part that is true in the cod
 - **Estate.** `infra/main.bicep` creates Static Web Apps Free, a separate Linux Functions Consumption app with a system-assigned managed identity, storage used through that identity, and one serverless SQL database with `useFreeLimit` and `freeLimitExhaustionBehavior` = `AutoPause`. Application Insights is off unless the parameter says otherwise. ADR-0016: the Free static site cannot link this function app, so the browser calls the function host and CORS allows the static site origin.
 - **Deploy workflow.** `.github/workflows/deploy.yml` builds, runs the architecture tests and the rest of the suite, then signs in with GitHub OIDC (`azure/login`). The deploy job does not run until the repository variables in `docs/DEPLOY.md` are set, so `main` stays green before Azure exists. `ci.yml` is unchanged.
 
+### 0.7 Chart of accounts and allocations (2026-12-23)
+
+- **Chart.** `categorisation.Categories` is the chart of accounts. Ids are unchanged. Each row has a group, a type, and flags for counts-in-spending, farm, capital gains and tax. Bank accounts and cards stay in Ledger.
+- **Allocations.** `ledger.Allocations` holds the split of one transaction. The lines add up to the transaction amount. A purchase with no split has one line. `007_chart_and_allocations.sql` backfills one line per existing transaction. Spending reads those lines and does not also add the transaction amount.
+- **Triage.** `GET /triage` lists expenses with no rule, a conflict, a mixed supplier, or disagreeing past choices. `POST /triage` assigns the account and proposes a learned rule. The rule waits for approval. Item rules match before supplier rules.
+- **Slips.** `documents.Slips` and `documents.SlipLines` exist in the migration. Capture, matching a slip to a bank row, and counting a cash slip in spending are not built yet. Original files stay in Drive. OCR stays on the desktop.
+
 ---
 
 ## 1. Principle: Clean Architecture is the umbrella
