@@ -38,7 +38,7 @@ public class SqlScriptApplyTests
         var scripts = SqlScriptApply.List(Path.Combine(root, "infra", "sql"));
         var names = scripts.Select(script => script.Name).ToArray();
         Assert.Equal(
-            ["001_ledger.sql", "002_categorisation.sql", "003_identity.sql", "004_documents.sql", "005_reporting.sql", "006_full_numbers.sql"],
+            ["001_ledger.sql", "002_categorisation.sql", "003_identity.sql", "004_documents.sql", "005_reporting.sql", "006_full_numbers.sql", "007_chart_and_allocations.sql"],
             names);
         var all = string.Join('\n', scripts.Select(script => script.Text));
         Assert.Contains("ledger.Outbox", all, StringComparison.Ordinal);
@@ -48,6 +48,9 @@ public class SqlScriptApplyTests
         Assert.Empty(ReservedSchemaWords.Unbracketed(all));
         Assert.Contains("CREATE SCHEMA documents", all, StringComparison.Ordinal);
         Assert.Contains("CREATE SCHEMA reporting", all, StringComparison.Ordinal);
+        Assert.Contains("ledger.Allocations", all, StringComparison.Ordinal);
+        Assert.Contains("documents.SlipLines", all, StringComparison.Ordinal);
+        Assert.Contains("00000000-0000-0000-0000-0000000000a1", all, StringComparison.Ordinal);
         Assert.DoesNotContain("Password=", all, StringComparison.Ordinal);
         foreach (var script in scripts)
         {
