@@ -45,6 +45,16 @@
             <article>
                 <h3>@slip.Supplier <span>@(slip.Linked ? "Linked to a bank transaction" : "Not linked")</span></h3>
                 <p>@slip.Kind @slip.CapturedOn.ToString("yyyy-MM-dd") total @slip.Total.ToString("0.00") VAT @slip.Vat.ToString("0.00") discount @slip.Discount.ToString("0.00")</p>
+                <p><a href="@PdfLink(slip.FileId)" target="_blank" rel="noopener">Open purchase PDF</a></p>
+                @if (slip.Pages is { Count: > 0 })
+                {
+                    <ul>
+                        @foreach (var slipPage in slip.Pages)
+                        {
+                            <li>Page @slipPage.PageNumber: @slipPage.Role</li>
+                        }
+                    </ul>
+                }
                 <ul>
                     @foreach (var line in slip.Lines)
                     {
@@ -231,6 +241,9 @@
             busy = false;
         }
     }
+
+    private static string PdfLink(string fileId) =>
+        "https://drive.google.com/file/d/" + Uri.EscapeDataString(fileId) + "/view";
 
     private async Task MatchAsync(Guid slipId)
     {

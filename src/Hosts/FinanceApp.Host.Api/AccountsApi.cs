@@ -221,6 +221,12 @@ public sealed class AccountsApi(
         CancellationToken cancellationToken) =>
         Dispatch(request, "GET", "/slips/{slipId}/matches", cancellationToken, new Dictionary<string, string> { ["slipId"] = slipId });
 
+    [Function("StoreSlipPdf")]
+    public Task<HttpResponseData> StoreSlipPdf(
+        [HttpTrigger(AuthorizationLevel.Anonymous, "post", Route = "slips/pdf")] HttpRequestData request,
+        CancellationToken cancellationToken) =>
+        Dispatch(request, "POST", "/slips/pdf", cancellationToken);
+
     [Function("MatchSlip")]
     public Task<HttpResponseData> MatchSlip(
         [HttpTrigger(AuthorizationLevel.Anonymous, "post", Route = "slips/match")] HttpRequestData request,

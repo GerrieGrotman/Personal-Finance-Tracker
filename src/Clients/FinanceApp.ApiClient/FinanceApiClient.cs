@@ -23,7 +23,9 @@ public sealed record TriageItemDto(Guid TransactionId, DateOnly Date, string Des
 
 public sealed record SlipLineDto(Guid LineId, string Text, decimal Amount, Guid? ChartId, bool Remainder);
 
-public sealed record SlipItemDto(Guid SlipId, string FileId, string Supplier, DateOnly CapturedOn, string Kind, bool Cash, decimal Total, decimal Vat, decimal Discount, bool Linked, IReadOnlyList<SlipLineDto> Lines);
+public sealed record SlipPageDto(int PageNumber, string Role);
+
+public sealed record SlipItemDto(Guid SlipId, string FileId, string Supplier, DateOnly CapturedOn, string Kind, bool Cash, decimal Total, decimal Vat, decimal Discount, bool Linked, IReadOnlyList<SlipLineDto> Lines, IReadOnlyList<SlipPageDto>? Pages = null);
 
 public sealed record SlipMatchCandidateDto(Guid TransactionId, DateOnly Date, string Description, decimal Amount, string? CardLast4, int Score);
 
