@@ -25,6 +25,10 @@ public sealed record SlipLineDto(Guid LineId, string Text, decimal Amount, Guid?
 
 public sealed record SlipItemDto(Guid SlipId, string FileId, string Supplier, DateOnly CapturedOn, string Kind, bool Cash, decimal Total, decimal Vat, decimal Discount, bool Linked, IReadOnlyList<SlipLineDto> Lines);
 
+public sealed record SlipMatchCandidateDto(Guid TransactionId, DateOnly Date, string Description, decimal Amount, string? CardLast4, int Score);
+
+public sealed record SlipMatchSuggestionDto(bool Ambiguous, bool AutoConfirmed, IReadOnlyList<SlipMatchCandidateDto> Candidates);
+
 public sealed record DryRunDto(int Version, IReadOnlyList<string> Descriptions);
 
 public sealed record RevealedNumberDto(string Number, string Masked);
@@ -162,6 +166,9 @@ public sealed class FinanceApiClient(HttpClient http)
 
     public Task MatchSlipAsync(Guid slipId, Guid transactionId, CancellationToken cancellationToken) =>
         PostAsync("slips/match", new { slipId, transactionId }, cancellationToken);
+
+    public Task<SlipMatchSuggestionDto> SuggestSlipMatchesAsync(Guid slipId, CancellationToken cancellationToken) =>
+        GetAsync<SlipMatchSuggestionDto>($"slips/{slipId}/matches", cancellationToken);
 
     public Task SplitTransactionAsync(Guid transactionId, IReadOnlyList<(Guid ChartId, decimal Amount)> lines, CancellationToken cancellationToken) =>
         PostAsync("transactions/split", new { transactionId, lines = lines.Select(line => new { chartId = line.ChartId, amount = line.Amount }) }, cancellationToken);

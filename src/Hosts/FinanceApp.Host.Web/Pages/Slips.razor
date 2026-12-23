@@ -20,6 +20,7 @@
     <label>Total <input @bind="total" type="number" step="0.01" /></label>
     <label>VAT <input @bind="vat" type="number" step="0.01" /></label>
     <label>Discount <input @bind="discount" type="number" step="0.01" /></label>
+    <label>Card last four <input @bind="cardLast4" maxlength="4" /></label>
     <label><input @bind="partial" type="checkbox" /> Partial read</label>
     <label>Lines, one per row as text and amount
         <textarea @bind="lineText" rows="4"></textarea>
@@ -60,8 +61,29 @@
                         </li>
                     }
                 </ul>
-                @if (!slip.Linked)
+                @if (!slip.Linked && !slip.Cash)
                 {
+                    @if (suggestions.TryGetValue(slip.SlipId, out var suggestion))
+                    {
+                        @if (suggestion.Candidates.Count == 0)
+                        {
+                            <p>No bank match suggested.</p>
+                        }
+                        else
+                        {
+                            <p>@(suggestion.Ambiguous ? "Several bank transactions match. Confirm one. None is linked automatically." : "One bank transaction is suggested. Confirm it to link.")</p>
+                            <ul>
+                                @foreach (var candidate in suggestion.Candidates)
+                                {
+                                    <li>
+                                        @candidate.Date.ToString("yyyy-MM-dd") @candidate.Description @candidate.Amount.ToString("0.00")
+                                        @(string.IsNullOrEmpty(candidate.CardLast4) ? "" : "****" + candidate.CardLast4)
+                                        <button disabled="@busy" @onclick="() => ConfirmAsync(slip.SlipId, candidate.TransactionId)">Confirm</button>
+                                    </li>
+                                }
+                            </ul>
+                        }
+                    }
                     <label>Bank transaction id <input @bind="matchId[slip.SlipId]" /></label>
                     <button disabled="@busy" @onclick="() => MatchAsync(slip.SlipId)">Match and split</button>
                 }
@@ -75,6 +97,7 @@
     private List<CategoryItemDto> categories = [];
     private Dictionary<Guid, string> chosen = [];
     private Dictionary<Guid, string> matchId = [];
+    private Dictionary<Guid, SlipMatchSuggestionDto> suggestions = [];
     private string fileId = "";
     private string supplier = "Corner Grocer";
     private DateTime? capturedOn = DateTime.Today;
@@ -83,6 +106,7 @@
     private decimal total;
     private decimal vat;
     private decimal discount;
+    private string cardLast4 = "";
     private bool partial;
     private string lineText = "";
     private string? message;
@@ -112,6 +136,10 @@
             foreach (var slip in slips)
             {
                 matchId.TryAdd(slip.SlipId, "");
+                if (!slip.Linked && !slip.Cash)
+                {
+                    suggestions[slip.SlipId] = await Api.SuggestSlipMatchesAsync(slip.SlipId, CancellationToken.None);
+                }
             }
         }
         catch (Exception ex)
@@ -146,6 +174,7 @@
                 vat,
                 discount,
                 partial,
+                cardLast4,
                 lines
             }, CancellationToken.None);
             lineText = "";
@@ -173,6 +202,24 @@
         try
         {
             await Api.AllocateSlipLineAsync(slipId, lineId, chartId, CancellationToken.None);
+            await LoadAsync();
+        }
+        catch (Exception ex)
+        {
+            message = ex is FinanceApiException api ? api.Body : ex.Message;
+        }
+        finally
+        {
+            busy = false;
+        }
+    }
+
+    private async Task ConfirmAsync(Guid slipId, Guid transactionId)
+    {
+        busy = true;
+        try
+        {
+            await Api.MatchSlipAsync(slipId, transactionId, CancellationToken.None);
             await LoadAsync();
         }
         catch (Exception ex)
