@@ -19,7 +19,7 @@ internal sealed class ExportPresetQueryHandler(ILedgerQueries ledger, ICategoris
             row => row.CategoryId).ToList();
         if (query.Preset == "cgt")
         {
-            var capital = (await categories.ListAsync(cancellationToken)).Where(item => item.Bucket == "capital-gain").Select(item => item.CategoryId).ToHashSet();
+            var capital = (await categories.ListAsync(cancellationToken)).Where(item => item.CapitalGains || item.Bucket == "capital-gain").Select(item => item.CategoryId).ToHashSet();
             visible = visible.Where(row => row.CategoryId is Guid id && capital.Contains(id)).ToList();
         }
 

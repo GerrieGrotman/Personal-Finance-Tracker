@@ -2,7 +2,7 @@
 
 ## Purpose
 
-Owns categories, areas and versioned rules. It does not own transactions or accounts. Other modules store a category id, never a copy of the catalogue.
+Owns the chart of accounts, areas and versioned rules. A category id is an accounting account. Bank accounts and cards are payment sources, not this chart. Other modules store a category id, never a copy of the catalogue.
 
 ## Public contracts
 
@@ -13,7 +13,7 @@ Owns categories, areas and versioned rules. It does not own transactions or acco
 
 ## Invariants
 
-No invariants are implemented in this shell. When rules exist, a `manual` classification is never overwritten by a rule run, and only `rule` and `me` sources auto-apply.
+A `manual` classification is never overwritten by a rule run. Only `rule` and `me` sources auto-apply. Item rules are tried before supplier rules. Equal priority with different accounts does not classify. A mixed supplier with no item rule goes to triage. Farm property improvements do not count in spending and stay separate from farm equipment. Allocations for one transaction add up to its amount. Reports use allocations when they exist and do not also count the transaction.
 
 ## Events in
 
@@ -30,4 +30,4 @@ No invariants are implemented in this shell. When rules exist, a `manual` classi
 
 ## Slices
 
-AddCategory, ListCategories, AddArea, ListAreas, ProposeRule, ApproveRule, RejectRule, ListPendingRules, DryRunRule, and OnTransactionsRecorded. A learned rule does not auto-apply until it is approved. Approval writes version 2 and leaves version 1 in place. DryRunRule lists descriptions the rule would match. It does not approve the rule. A rejected rule leaves the queue and does not auto-apply.
+AddCategory, ListCategories, AddArea, ListAreas, ProposeRule, ApproveRule, RejectRule, ListPendingRules, DryRunRule, ListTriage, ResolveTriage, MarkMixedSupplier, and OnTransactionsRecorded. A learned rule does not auto-apply until it is approved. Approval writes version 2 and leaves version 1 in place. DryRunRule lists descriptions the rule would match. It does not approve the rule. A rejected rule leaves the queue and does not auto-apply.

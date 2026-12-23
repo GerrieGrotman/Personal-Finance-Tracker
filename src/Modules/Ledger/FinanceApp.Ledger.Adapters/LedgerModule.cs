@@ -71,6 +71,7 @@ public static class LedgerModule
         services.AddScoped<IUnitOfWork, EfUnitOfWork>();
         services.AddScoped<IIntegrationEventOutbox, EfLedgerOutbox>();
         services.AddScoped<ILedgerQueries, EfLedgerQueries>();
+        services.AddScoped<IAllocationWriter, SqlAllocationWriter>();
         services.AddScoped<OnClassificationDecidedHandler>();
         services.AddScoped<IClassificationDecidedHandler, ClassificationDecidedConsumer>();
         services.AddScoped<IOutboxMessageHandler, ClassificationDecidedOutboxConsumer>();

@@ -118,6 +118,16 @@ internal sealed class OutboxRow
     public DateTimeOffset? ProcessedUtc { get; set; }
 }
 
+internal sealed class AllocationRow
+{
+    public Guid Id { get; set; }
+    public Guid TransactionId { get; set; }
+    public Guid AccountId { get; set; }
+    public decimal Amount { get; set; }
+    public Guid? SlipLineId { get; set; }
+    public string Source { get; set; } = "";
+}
+
 internal sealed class LedgerDbContext(DbContextOptions<LedgerDbContext> options) : DbContext(options)
 {
     public DbSet<AccountRow> Accounts => Set<AccountRow>();
@@ -131,6 +141,8 @@ internal sealed class LedgerDbContext(DbContextOptions<LedgerDbContext> options)
     public DbSet<AccountShareRow> AccountShares => Set<AccountShareRow>();
 
     public DbSet<BalanceSnapshotRow> BalanceSnapshots => Set<BalanceSnapshotRow>();
+
+    public DbSet<AllocationRow> Allocations => Set<AllocationRow>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -178,6 +190,15 @@ internal sealed class LedgerDbContext(DbContextOptions<LedgerDbContext> options)
             entity.HasKey(row => new { row.AccountId, row.Date });
             entity.Property(row => row.Balance).HasPrecision(18, 2);
             entity.Property(row => row.Source).HasMaxLength(20).IsRequired();
+        });
+
+        modelBuilder.Entity<AllocationRow>(entity =>
+        {
+            entity.ToTable("Allocations", schema);
+            entity.HasKey(row => row.Id);
+            entity.Property(row => row.Amount).HasPrecision(18, 2);
+            entity.Property(row => row.Source).HasMaxLength(20).IsRequired();
+            entity.HasIndex(row => row.TransactionId);
         });
 
         modelBuilder.Entity<AccountShareRow>(entity =>

@@ -13,9 +13,9 @@ internal sealed class GetSpendingByCardMonthQueryHandler(ILedgerQueries ledger, 
     {
         var grants = scope.AccountGrants.ToDictionary(pair => pair.Key, pair => (int)pair.Value);
         var catalogue = await categories.ListAsync(cancellationToken);
-        var farm = catalogue.Where(item => item.Bucket == "farm").Select(item => item.CategoryId).ToHashSet();
-        var excluded = catalogue.Where(item => item.Bucket is "tax" or "employee-ra").Select(item => item.CategoryId).ToHashSet();
-        var rows = await ledger.ReportTransactionsAsync(scope.UserId.Value, grants, query.From, query.To, (int)AccountAccessLevel.Totals, cancellationToken);
+        var farm = catalogue.Where(item => item.Farm || item.Bucket == "farm").Select(item => item.CategoryId).ToHashSet();
+        var excluded = catalogue.Where(item => !item.CountsInSpending || item.Bucket is "tax" or "employee-ra" or "capital-gain").Select(item => item.CategoryId).ToHashSet();
+        var rows = await ledger.ReportSpendingRowsAsync(scope.UserId.Value, grants, query.From, query.To, (int)AccountAccessLevel.Totals, cancellationToken);
         var visible = scope.ApplyCategories(
             scope.ApplyTo(rows.AsQueryable(), row => row.AccountId, row => row.OwnerId, AccountAccessLevel.Totals),
             row => row.CategoryId).ToList();
@@ -36,7 +36,7 @@ internal sealed class GetSpendingByCardMonthQueryHandler(ILedgerQueries ledger, 
         var details = new List<SpendingDetail>();
         if (!string.IsNullOrWhiteSpace(query.CardKey) && !string.IsNullOrWhiteSpace(query.Month))
         {
-            var drilled = await ledger.ReportTransactionsAsync(scope.UserId.Value, grants, query.From, query.To, (int)AccountAccessLevel.Transactions, cancellationToken);
+            var drilled = await ledger.ReportSpendingRowsAsync(scope.UserId.Value, grants, query.From, query.To, (int)AccountAccessLevel.Transactions, cancellationToken);
             var open = scope.ApplyCategories(
                 scope.ApplyTo(drilled.AsQueryable(), row => row.AccountId, row => row.OwnerId, AccountAccessLevel.Transactions),
                 row => row.CategoryId);

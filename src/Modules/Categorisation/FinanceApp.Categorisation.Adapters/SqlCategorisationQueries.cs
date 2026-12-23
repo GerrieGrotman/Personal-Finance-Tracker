@@ -8,6 +8,6 @@ internal sealed class SqlCategorisationQueries(ICatalogue catalogue) : ICategori
     public async Task<IReadOnlyList<CategoryCatalogueItem>> ListAsync(CancellationToken cancellationToken)
     {
         var rows = await catalogue.ListCategoriesAsync(cancellationToken);
-        return rows.Select(row => new CategoryCatalogueItem(row.Id, row.Name, row.Bucket)).ToArray();
+        return rows.Select(row => new CategoryCatalogueItem(row.Id, row.Name, row.Bucket, row.Group, row.Kind, row.CountsInSpending, row.Farm, row.CapitalGains, row.Tax)).ToArray();
     }
 }

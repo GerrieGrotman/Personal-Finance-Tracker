@@ -11,10 +11,12 @@ internal sealed class RulesCategorisationApi(ICatalogue catalogue, IClock clock,
     public async Task ClassifyAsync(IReadOnlyList<TransactionToClassify> rows, CancellationToken cancellationToken)
     {
         var rules = await catalogue.AutoRulesAsync(cancellationToken);
+        var mixed = await catalogue.MixedSuppliersAsync(cancellationToken);
+        var choices = await catalogue.ChoicesAsync(cancellationToken);
         var decisions = new List<ClassificationDecidedEvent>();
         foreach (var row in rows)
         {
-            var match = RuleBook.Best(row.Description, rules);
+            var match = RuleBook.Decide(row.Description, rules, mixed, choices).Rule;
             if (match is not null)
             {
                 await catalogue.ClassifyAsync(row.TransactionId, match.CategoryId.Value, cancellationToken);

@@ -7,6 +7,12 @@ internal sealed class CategoryRow
     public Guid Id { get; set; }
     public string Name { get; set; } = "";
     public string Bucket { get; set; } = "";
+    public string AccountGroup { get; set; } = "Household";
+    public string AccountType { get; set; } = "expense";
+    public bool CountsInSpending { get; set; } = true;
+    public bool Farm { get; set; }
+    public bool CapitalGains { get; set; }
+    public bool Tax { get; set; }
 }
 
 internal sealed class AreaRow
@@ -24,6 +30,20 @@ internal sealed class RuleRow
     public int Source { get; set; }
     public int Version { get; set; } = 1;
     public bool Superseded { get; set; }
+    public int Level { get; set; } = 1;
+}
+
+internal sealed class MixedSupplierRow
+{
+    public string Token { get; set; } = "";
+}
+
+internal sealed class AllocationChoiceRow
+{
+    public Guid Id { get; set; }
+    public string Token { get; set; } = "";
+    public Guid AccountId { get; set; }
+    public Guid TransactionId { get; set; }
 }
 
 internal sealed class ClassificationRow
@@ -60,12 +80,23 @@ internal sealed class CategorisationDbContext(DbContextOptions<CategorisationDbC
     public DbSet<InboxRow> Inbox => Set<InboxRow>();
 
     public DbSet<OutboxRow> Outbox => Set<OutboxRow>();
+    public DbSet<MixedSupplierRow> MixedSuppliers => Set<MixedSupplierRow>();
+    public DbSet<AllocationChoiceRow> AllocationChoices => Set<AllocationChoiceRow>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         var sqlite = options.Extensions.Any(extension => extension.GetType().Name.Contains("Sqlite", StringComparison.Ordinal));
         var schema = sqlite ? null : "categorisation";
-        modelBuilder.Entity<CategoryRow>(entity => { entity.ToTable("Categories", schema); entity.HasKey(row => row.Id); entity.Property(row => row.Name).HasMaxLength(80); });
+        modelBuilder.Entity<CategoryRow>(entity =>
+        {
+            entity.ToTable("Categories", schema);
+            entity.HasKey(row => row.Id);
+            entity.Property(row => row.Name).HasMaxLength(80);
+            entity.Property(row => row.AccountGroup).HasMaxLength(40);
+            entity.Property(row => row.AccountType).HasMaxLength(20);
+        });
+        modelBuilder.Entity<MixedSupplierRow>(entity => { entity.ToTable("MixedSuppliers", schema); entity.HasKey(row => row.Token); entity.Property(row => row.Token).HasMaxLength(80); });
+        modelBuilder.Entity<AllocationChoiceRow>(entity => { entity.ToTable("AllocationChoices", schema); entity.HasKey(row => row.Id); entity.Property(row => row.Token).HasMaxLength(80); });
         modelBuilder.Entity<AreaRow>(entity => { entity.ToTable("Areas", schema); entity.HasKey(row => row.Id); entity.Property(row => row.Name).HasMaxLength(80); });
         modelBuilder.Entity<RuleRow>(entity => { entity.ToTable("Rules", schema); entity.HasKey(row => row.Id); entity.Property(row => row.Token).HasMaxLength(80); });
         modelBuilder.Entity<ClassificationRow>(entity => { entity.ToTable("Classifications", schema); entity.HasKey(row => row.TransactionId); });

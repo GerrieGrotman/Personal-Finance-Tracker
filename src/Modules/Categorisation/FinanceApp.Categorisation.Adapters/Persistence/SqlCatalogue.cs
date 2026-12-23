@@ -9,14 +9,50 @@ internal sealed class SqlCatalogue(CategorisationDbContext db) : ICatalogue
 {
     public Task AddCategoryAsync(Category category, CancellationToken cancellationToken)
     {
-        db.Categories.Add(new CategoryRow { Id = category.Id.Value, Name = category.Name, Bucket = category.Bucket });
+        db.Categories.Add(new CategoryRow
+        {
+            Id = category.Id.Value,
+            Name = category.Name,
+            Bucket = category.Bucket,
+            AccountGroup = category.Group,
+            AccountType = category.AccountType,
+            CountsInSpending = category.CountsInSpending,
+            Farm = category.Farm,
+            CapitalGains = category.CapitalGains,
+            Tax = category.Tax
+        });
         return Task.CompletedTask;
     }
 
-    public async Task<IReadOnlyList<(Guid Id, string Name, string Bucket)>> ListCategoriesAsync(CancellationToken cancellationToken)
+    public async Task<IReadOnlyList<CategoryFacts>> ListCategoriesAsync(CancellationToken cancellationToken)
     {
         var rows = await db.Categories.AsNoTracking().OrderBy(row => row.Name).ToListAsync(cancellationToken);
-        return rows.Select(row => (row.Id, row.Name, row.Bucket)).ToArray();
+        return rows.Select(row => new CategoryFacts(row.Id, row.Name, row.Bucket, row.AccountGroup, row.AccountType, row.CountsInSpending, row.Farm, row.CapitalGains, row.Tax)).ToArray();
+
+    }
+
+    public async Task MarkMixedAsync(string token, CancellationToken cancellationToken)
+    {
+        var normalised = token.Trim();
+        if (!await db.MixedSuppliers.AnyAsync(row => row.Token == normalised, cancellationToken))
+        {
+            db.MixedSuppliers.Add(new MixedSupplierRow { Token = normalised });
+        }
+    }
+
+    public async Task<IReadOnlyList<string>> MixedSuppliersAsync(CancellationToken cancellationToken) =>
+        await db.MixedSuppliers.AsNoTracking().Select(row => row.Token).ToListAsync(cancellationToken);
+
+    public Task RememberChoiceAsync(Guid id, string token, Guid accountId, Guid transactionId, CancellationToken cancellationToken)
+    {
+        db.AllocationChoices.Add(new AllocationChoiceRow { Id = id, Token = token.Trim(), AccountId = accountId, TransactionId = transactionId });
+        return Task.CompletedTask;
+    }
+
+    public async Task<IReadOnlyList<(string Token, Guid AccountId)>> ChoicesAsync(CancellationToken cancellationToken)
+    {
+        var rows = await db.AllocationChoices.AsNoTracking().ToListAsync(cancellationToken);
+        return rows.Select(row => (row.Token, row.AccountId)).ToArray();
     }
 
     public Task AddAreaAsync(Area area, CancellationToken cancellationToken)
@@ -40,7 +76,7 @@ internal sealed class SqlCatalogue(CategorisationDbContext db) : ICatalogue
     public async Task<MappingRule?> GetRuleAsync(RuleId id, CancellationToken cancellationToken)
     {
         var row = await db.Rules.FirstOrDefaultAsync(rule => rule.Id == id.Value, cancellationToken);
-        return row is null ? null : MappingRule.Restore(new RuleId(row.Id), row.Token, new CategoryId(row.CategoryId), row.Priority, (RuleSource)row.Source, row.Version, row.Superseded);
+        return row is null ? null : Restore(row);
     }
 
     public async Task SaveRuleAsync(MappingRule rule, CancellationToken cancellationToken)
@@ -88,7 +124,7 @@ internal sealed class SqlCatalogue(CategorisationDbContext db) : ICatalogue
     public Task CommitAsync(CancellationToken cancellationToken) => db.SaveChangesAsync(cancellationToken);
 
     private static MappingRule Restore(RuleRow row) =>
-        MappingRule.Restore(new RuleId(row.Id), row.Token, new CategoryId(row.CategoryId), row.Priority, (RuleSource)row.Source, row.Version, row.Superseded);
+        MappingRule.Restore(new RuleId(row.Id), row.Token, new CategoryId(row.CategoryId), row.Priority, (RuleSource)row.Source, row.Version, row.Superseded, (RuleLevel)row.Level);
 
     private static RuleRow Map(MappingRule rule) => new()
     {
@@ -98,6 +134,7 @@ internal sealed class SqlCatalogue(CategorisationDbContext db) : ICatalogue
         Priority = rule.Priority,
         Source = (int)rule.Source,
         Version = rule.Version,
-        Superseded = rule.Superseded
+        Superseded = rule.Superseded,
+        Level = (int)rule.Level
     };
 }

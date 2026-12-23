@@ -9,9 +9,13 @@ using FinanceApp.Categorisation.Adapters.Slices.DryRunRule;
 using FinanceApp.Categorisation.Adapters.Slices.ListAreas;
 using FinanceApp.Categorisation.Adapters.Slices.ListCategories;
 using FinanceApp.Categorisation.Adapters.Slices.ListPendingRules;
+using FinanceApp.Categorisation.Adapters.Slices.ListTriage;
+using FinanceApp.Categorisation.Adapters.Slices.MarkMixedSupplier;
+using FinanceApp.Categorisation.Adapters.Slices.ResolveTriage;
 using FinanceApp.Categorisation.Adapters.Slices.ProposeRule;
 using FinanceApp.Categorisation.Adapters.Slices.RejectRule;
 using FinanceApp.Categorisation.Application.Ports;
+using FinanceApp.Categorisation.Domain.Rules;
 using FinanceApp.Categorisation.Application.Slices.AddArea;
 using FinanceApp.Categorisation.Application.Slices.AddCategory;
 using FinanceApp.Categorisation.Application.Slices.ApproveRule;
@@ -19,6 +23,9 @@ using FinanceApp.Categorisation.Application.Slices.DryRunRule;
 using FinanceApp.Categorisation.Application.Slices.ListAreas;
 using FinanceApp.Categorisation.Application.Slices.ListCategories;
 using FinanceApp.Categorisation.Application.Slices.ListPendingRules;
+using FinanceApp.Categorisation.Application.Slices.ListTriage;
+using FinanceApp.Categorisation.Application.Slices.MarkMixedSupplier;
+using FinanceApp.Categorisation.Application.Slices.ResolveTriage;
 using FinanceApp.Categorisation.Application.Slices.OnTransactionsRecorded;
 using FinanceApp.Categorisation.Application.Slices.ProposeRule;
 using FinanceApp.Categorisation.Application.Slices.RejectRule;
@@ -80,6 +87,9 @@ public static class CategorisationModule
         services.AddScoped<IScopedQueryHandler<ListCategoriesQuery, IReadOnlyList<CategoryListItem>>, ListCategoriesQueryHandler>();
         services.AddScoped<IScopedQueryHandler<ListAreasQuery, IReadOnlyList<AreaListItem>>, ListAreasQueryHandler>();
         services.AddScoped<IScopedQueryHandler<DryRunRuleQuery, DryRunRuleResult>, DryRunRuleQueryHandler>();
+        services.AddScoped<IScopedQueryHandler<ListTriageQuery, IReadOnlyList<TriageItem>>, ListTriageQueryHandler>();
+        services.AddScoped<ICommandHandler<ResolveTriageCommand, ResolveTriageResult>, ResolveTriageCommandHandler>();
+        services.AddScoped<ICommandHandler<MarkMixedSupplierCommand, MarkMixedSupplierResult>, MarkMixedSupplierCommandHandler>();
         services.AddScoped<IValidator<AddCategoryCommand>, AddCategoryValidator>();
         services.AddScoped<IValidator<AddAreaCommand>, AddAreaValidator>();
         services.AddScoped<IValidator<ProposeRuleCommand>, ProposeRuleValidator>();
@@ -89,6 +99,9 @@ public static class CategorisationModule
         services.AddScoped<IValidator<ListCategoriesQuery>, ListCategoriesValidator>();
         services.AddScoped<IValidator<ListAreasQuery>, ListAreasValidator>();
         services.AddScoped<IValidator<DryRunRuleQuery>, DryRunRuleValidator>();
+        services.AddScoped<IValidator<ListTriageQuery>, ListTriageValidator>();
+        services.AddScoped<IValidator<ResolveTriageCommand>, ResolveTriageValidator>();
+        services.AddScoped<IValidator<MarkMixedSupplierCommand>, MarkMixedSupplierValidator>();
         services.AddScoped<IEndpoint, AddCategoryEndpoint>();
         services.AddScoped<IEndpoint, AddAreaEndpoint>();
         services.AddScoped<IEndpoint, ProposeRuleEndpoint>();
@@ -98,12 +111,27 @@ public static class CategorisationModule
         services.AddScoped<IEndpoint, ListCategoriesEndpoint>();
         services.AddScoped<IEndpoint, ListAreasEndpoint>();
         services.AddScoped<IEndpoint, DryRunRuleEndpoint>();
+        services.AddScoped<IEndpoint, ListTriageEndpoint>();
+        services.AddScoped<IEndpoint, ResolveTriageEndpoint>();
+        services.AddScoped<IEndpoint, MarkMixedSupplierEndpoint>();
         return services;
     }
 
     public static void EnsureCreated(IServiceProvider services)
     {
         using var scope = services.CreateScope();
-        scope.ServiceProvider.GetRequiredService<CategorisationDbContext>().Database.EnsureCreated();
+        var db = scope.ServiceProvider.GetRequiredService<CategorisationDbContext>();
+        db.Database.EnsureCreated();
+        if (!db.Categories.Any(row => row.Id == ChartOfAccounts.UnallocatedId))
+        {
+            db.Categories.Add(new CategoryRow
+            {
+                Id = ChartOfAccounts.UnallocatedId,
+                Name = "Unallocated",
+                AccountGroup = ChartOfAccounts.Unallocated,
+                CountsInSpending = true
+            });
+            db.SaveChanges();
+        }
     }
 }

@@ -27,6 +27,14 @@ internal sealed class SqlTransactionRepository(LedgerDbContext db) : ITransactio
             CardLast4 = transaction.CardLast4,
             Kind = transaction.Kind.ToString()
         });
+        db.Allocations.Add(new AllocationRow
+        {
+            Id = Guid.NewGuid(),
+            TransactionId = transaction.Id.Value,
+            AccountId = transaction.CategoryId ?? Guid.Parse("00000000-0000-0000-0000-0000000000a1"),
+            Amount = transaction.Amount.Amount,
+            Source = "import"
+        });
         return Task.CompletedTask;
     }
 
@@ -61,6 +69,11 @@ internal sealed class SqlTransactionRepository(LedgerDbContext db) : ITransactio
     {
         var row = await db.Transactions.FirstAsync(item => item.Id == transaction.Id.Value, cancellationToken);
         row.CategoryId = transaction.CategoryId;
+        var lines = await db.Allocations.Where(item => item.TransactionId == transaction.Id.Value).ToListAsync(cancellationToken);
+        if (lines.Count == 1 && transaction.CategoryId is Guid categoryId)
+        {
+            lines[0].AccountId = categoryId;
+        }
     }
 
     public async Task<HashSet<string>> ExistingFingerprintsAsync(Guid accountId, IReadOnlyCollection<string> fingerprints, CancellationToken cancellationToken)

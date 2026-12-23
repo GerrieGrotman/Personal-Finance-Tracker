@@ -16,11 +16,11 @@ internal sealed class AddCategoryEndpoint(ISender sender) : IEndpoint
             return EndpointResult.BadRequest(new { code = "Categorisation.Category.Invalid", message = "A JSON body is required." });
         }
 
-        var result = await sender.Send(new AddCategoryCommand(body?.Name ?? "", body?.Bucket), cancellationToken);
+        var result = await sender.Send(new AddCategoryCommand(body?.Name ?? "", body?.Bucket, body?.Group), cancellationToken);
         return result.IsSuccess
             ? EndpointResult.Created(new { categoryId = result.Value.CategoryId })
             : EndpointResult.BadRequest(new { code = result.Error.Code, message = result.Error.Message });
     }
 
-    private sealed record NameBody(string Name, string? Bucket);
+    private sealed record NameBody(string Name, string? Bucket, string? Group);
 }

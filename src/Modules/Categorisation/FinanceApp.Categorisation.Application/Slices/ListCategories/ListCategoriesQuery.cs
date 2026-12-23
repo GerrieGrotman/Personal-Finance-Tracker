@@ -8,4 +8,4 @@ internal sealed record ListCategoriesQuery : IQuery<IReadOnlyList<CategoryListIt
     public static readonly ListCategoriesQuery Instance = new();
 }
 
-internal sealed record CategoryListItem(Guid CategoryId, string Name, string Bucket);
+internal sealed record CategoryListItem(Guid CategoryId, string Name, string Bucket, string Group, string Kind, bool CountsInSpending, bool Farm, bool CapitalGains, bool Tax);

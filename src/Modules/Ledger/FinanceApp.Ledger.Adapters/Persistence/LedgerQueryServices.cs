@@ -80,6 +80,36 @@ internal sealed class EfLedgerQueries(LedgerDbContext db) : ILedgerQueries
         }).ToArray();
     }
 
+    public async Task<IReadOnlyList<ReportTransactionRow>> ReportSpendingRowsAsync(
+        Guid userId,
+        IReadOnlyDictionary<Guid, int> accountAccess,
+        DateOnly from,
+        DateOnly to,
+        int minimumAccess,
+        CancellationToken cancellationToken)
+    {
+        var transactions = await ReportTransactionsAsync(userId, accountAccess, from, to, minimumAccess, cancellationToken);
+        var ids = transactions.Select(row => row.TransactionId).ToArray();
+        var allocations = await db.Allocations.AsNoTracking().Where(row => ids.Contains(row.TransactionId)).ToListAsync(cancellationToken);
+        var byTransaction = allocations.GroupBy(row => row.TransactionId).ToDictionary(group => group.Key, group => group.ToArray());
+        var rows = new List<ReportTransactionRow>();
+        foreach (var transaction in transactions)
+        {
+            if (!byTransaction.TryGetValue(transaction.TransactionId, out var lines) || lines.Length == 0)
+            {
+                rows.Add(transaction);
+                continue;
+            }
+
+            foreach (var line in lines)
+            {
+                rows.Add(transaction with { Amount = line.Amount, CategoryId = line.AccountId });
+            }
+        }
+
+        return rows;
+    }
+
     public async Task<IReadOnlyList<AccountBalanceRow>> AccountBalancesAsync(
         Guid userId,
         IReadOnlyDictionary<Guid, int> accountAccess,

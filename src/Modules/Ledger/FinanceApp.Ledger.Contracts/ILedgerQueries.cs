@@ -21,6 +21,19 @@ public interface ILedgerQueries
         CancellationToken cancellationToken) =>
         Task.FromResult<IReadOnlyList<ReportTransactionRow>>([]);
 
+    /// <summary>
+    /// Spending rows. A transaction with allocations is returned once per allocation, never also as the transaction amount.
+    /// A transaction with no allocations is returned once, so totals stay the same before the backfill.
+    /// </summary>
+    Task<IReadOnlyList<ReportTransactionRow>> ReportSpendingRowsAsync(
+        Guid userId,
+        IReadOnlyDictionary<Guid, int> accountAccess,
+        DateOnly from,
+        DateOnly to,
+        int minimumAccess,
+        CancellationToken cancellationToken) =>
+        ReportTransactionsAsync(userId, accountAccess, from, to, minimumAccess, cancellationToken);
+
     Task<IReadOnlyList<AccountBalanceRow>> AccountBalancesAsync(
         Guid userId,
         IReadOnlyDictionary<Guid, int> accountAccess,

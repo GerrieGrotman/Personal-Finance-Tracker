@@ -11,6 +11,47 @@ internal static class CatalogueErrors
     public static readonly Error TokenRequired = new("Categorisation.Rule.TokenRequired", "A rule needs a token.");
     public static readonly Error NotPending = new("Categorisation.Rule.NotPending", "Only a learned or suggested rule can be approved.");
     public static readonly Error BucketUnknown = new("Categorisation.BucketUnknown", "Bucket is farm, tax, employee-ra, capital-gain, or blank.");
+    public static readonly Error GroupUnknown = new("Categorisation.GroupUnknown", "That accounting group is not on the chart.");
+}
+
+internal static class ChartOfAccounts
+{
+    public const string Household = "Household";
+    public const string FarmRunning = "Farm running costs";
+    public const string FarmEquipment = "Farm equipment";
+    public const string FarmImprovements = "Farm property improvements";
+    public const string HomeImprovements = "Home improvements";
+    public const string Income = "Income";
+    public const string Tax = "Tax";
+    public const string Retirement = "Employee retirement";
+    public const string Transfers = "Transfers and savings";
+    public const string Unallocated = "Unallocated";
+
+    public static readonly Guid UnallocatedId = Guid.Parse("00000000-0000-0000-0000-0000000000a1");
+
+    public static readonly string[] Groups =
+    [
+        Household, FarmRunning, FarmEquipment, FarmImprovements, HomeImprovements,
+        Income, Tax, Retirement, Transfers, Unallocated
+    ];
+
+    public static string GroupFromBucket(string bucket) => bucket switch
+    {
+        "farm" => FarmRunning,
+        "tax" => Tax,
+        "employee-ra" => Retirement,
+        "capital-gain" => FarmImprovements,
+        _ => Household
+    };
+
+    public static string BucketFromGroup(string group) => group switch
+    {
+        FarmRunning or FarmEquipment => "farm",
+        FarmImprovements => "capital-gain",
+        Tax => "tax",
+        Retirement => "employee-ra",
+        _ => ""
+    };
 }
 
 internal enum RuleSource
@@ -24,17 +65,35 @@ internal enum RuleSource
 
 internal sealed class Category : AggregateRoot<CategoryId>
 {
-    private Category(CategoryId id, string name, string bucket) : base(id)
+    private Category(CategoryId id, string name, string bucket, string group) : base(id)
     {
         Name = name;
         Bucket = bucket;
+        Group = group;
+        AccountType = group is ChartOfAccounts.Income ? "income" : group is ChartOfAccounts.Transfers or ChartOfAccounts.Retirement ? "transfer" : "expense";
+        Farm = group is ChartOfAccounts.FarmRunning or ChartOfAccounts.FarmEquipment or ChartOfAccounts.FarmImprovements;
+        CapitalGains = group is ChartOfAccounts.FarmImprovements;
+        Tax = group is ChartOfAccounts.Tax;
+        CountsInSpending = group is not (ChartOfAccounts.FarmImprovements or ChartOfAccounts.Tax or ChartOfAccounts.Retirement or ChartOfAccounts.Transfers or ChartOfAccounts.Income);
     }
 
     public string Name { get; }
 
     public string Bucket { get; }
 
-    public static Result<Category> Create(CategoryId id, string name, string? bucket = null)
+    public string Group { get; }
+
+    public string AccountType { get; }
+
+    public bool CountsInSpending { get; }
+
+    public bool Farm { get; }
+
+    public bool CapitalGains { get; }
+
+    public bool Tax { get; }
+
+    public static Result<Category> Create(CategoryId id, string name, string? bucket = null, string? group = null)
     {
         if (string.IsNullOrWhiteSpace(name))
         {
@@ -47,7 +106,35 @@ internal sealed class Category : AggregateRoot<CategoryId>
             return CatalogueErrors.BucketUnknown;
         }
 
-        return new Category(id, name.Trim(), normalised);
+        var chosen = string.IsNullOrWhiteSpace(group) ? ChartOfAccounts.GroupFromBucket(normalised) : group.Trim();
+        if (!ChartOfAccounts.Groups.Contains(chosen, StringComparer.Ordinal))
+        {
+            return CatalogueErrors.GroupUnknown;
+        }
+
+        if (string.IsNullOrWhiteSpace(bucket))
+        {
+            normalised = ChartOfAccounts.BucketFromGroup(chosen);
+        }
+
+        return new Category(id, name.Trim(), normalised, chosen);
+    }
+}
+
+internal sealed class MixedSupplier
+{
+    private MixedSupplier(string token) => Token = token;
+
+    public string Token { get; }
+
+    public static Result<MixedSupplier> Mark(string token)
+    {
+        if (string.IsNullOrWhiteSpace(token))
+        {
+            return CatalogueErrors.TokenRequired;
+        }
+
+        return new MixedSupplier(token.Trim());
     }
 }
 
@@ -70,13 +157,14 @@ internal sealed class Area : AggregateRoot<AreaId>
 
 internal sealed class MappingRule : AggregateRoot<RuleId>
 {
-    private MappingRule(RuleId id, string token, CategoryId categoryId, int priority, RuleSource source, int version) : base(id)
+    private MappingRule(RuleId id, string token, CategoryId categoryId, int priority, RuleSource source, int version, RuleLevel level) : base(id)
     {
         Token = token;
         CategoryId = categoryId;
         Priority = priority;
         Source = source;
         Version = version;
+        Level = level;
     }
 
     public string Token { get; }
@@ -89,18 +177,20 @@ internal sealed class MappingRule : AggregateRoot<RuleId>
 
     public int Version { get; }
 
+    public RuleLevel Level { get; }
+
     public bool Superseded { get; private set; }
 
     public bool AutoApplies => !Superseded && Source is RuleSource.Rule or RuleSource.Me;
 
-    public static Result<MappingRule> Propose(RuleId id, string token, CategoryId categoryId, int priority, RuleSource source)
+    public static Result<MappingRule> Propose(RuleId id, string token, CategoryId categoryId, int priority, RuleSource source, RuleLevel level = RuleLevel.Supplier)
     {
         if (string.IsNullOrWhiteSpace(token))
         {
             return CatalogueErrors.TokenRequired;
         }
 
-        return new MappingRule(id, token.Trim(), categoryId, priority, source, 1);
+        return new MappingRule(id, token.Trim(), categoryId, priority, source, 1, level);
     }
 
     public bool Matches(string description) =>
@@ -114,7 +204,7 @@ internal sealed class MappingRule : AggregateRoot<RuleId>
         }
 
         Superseded = true;
-        return new MappingRule(newId, Token, CategoryId, Priority, RuleSource.Rule, Version + 1);
+        return new MappingRule(newId, Token, CategoryId, Priority, RuleSource.Rule, Version + 1, Level);
     }
 
     public Result<bool> Reject()
@@ -128,18 +218,68 @@ internal sealed class MappingRule : AggregateRoot<RuleId>
         return true;
     }
 
-    internal static MappingRule Restore(RuleId id, string token, CategoryId categoryId, int priority, RuleSource source, int version, bool superseded)
+    internal static MappingRule Restore(RuleId id, string token, CategoryId categoryId, int priority, RuleSource source, int version, bool superseded, RuleLevel level = RuleLevel.Supplier)
     {
-        var rule = new MappingRule(id, token, categoryId, priority, source, version);
+        var rule = new MappingRule(id, token, categoryId, priority, source, version, level);
         rule.Superseded = superseded;
         return rule;
     }
 }
 
+internal enum RuleLevel
+{
+    Supplier = 1,
+    Item = 2
+}
+
+internal sealed record MatchDecision(MappingRule? Rule, string Reason);
+
 internal static class RuleBook
 {
     public static MappingRule? Best(string description, IEnumerable<MappingRule> rules) =>
-        rules.Where(rule => rule.AutoApplies && rule.Matches(description))
-            .OrderByDescending(rule => rule.Priority)
-            .FirstOrDefault();
+        Decide(description, rules, [], []).Rule;
+
+    public static MatchDecision Decide(
+        string description,
+        IEnumerable<MappingRule> rules,
+        IReadOnlyCollection<string> mixedSuppliers,
+        IReadOnlyList<(string Token, Guid AccountId)> pastChoices)
+    {
+        var auto = rules.Where(rule => rule.AutoApplies && rule.Matches(description)).ToArray();
+        var items = auto.Where(rule => rule.Level == RuleLevel.Item).ToArray();
+        if (items.Length > 0)
+        {
+            return Pick(items, "item");
+        }
+
+        var itemToken = pastChoices.Select(choice => choice.Token).FirstOrDefault(token => description.Contains(token, StringComparison.OrdinalIgnoreCase));
+        if (itemToken is not null)
+        {
+            var accounts = pastChoices.Where(choice => string.Equals(choice.Token, itemToken, StringComparison.OrdinalIgnoreCase)).Select(choice => choice.AccountId).Distinct().ToArray();
+            if (accounts.Length > 1)
+            {
+                return new MatchDecision(null, "history");
+            }
+        }
+
+        if (mixedSuppliers.Any(token => description.Contains(token, StringComparison.OrdinalIgnoreCase)))
+        {
+            return new MatchDecision(null, "mixed");
+        }
+
+        var suppliers = auto.Where(rule => rule.Level == RuleLevel.Supplier).ToArray();
+        return suppliers.Length == 0 ? new MatchDecision(null, "none") : Pick(suppliers, "supplier");
+    }
+
+    private static MatchDecision Pick(MappingRule[] matches, string reason)
+    {
+        var top = matches.Max(rule => rule.Priority);
+        var winners = matches.Where(rule => rule.Priority == top).ToArray();
+        if (winners.Select(rule => rule.CategoryId.Value).Distinct().Count() > 1)
+        {
+            return new MatchDecision(null, "conflict");
+        }
+
+        return new MatchDecision(winners[0], reason);
+    }
 }
