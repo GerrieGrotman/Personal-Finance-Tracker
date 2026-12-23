@@ -3,7 +3,11 @@
     <OutputType>Exe</OutputType>
   </PropertyGroup>
   <ItemGroup>
+    <PackageReference Include="HeyRed.ImageSharp.Heif" />
+    <PackageReference Include="LibHeif.Native.Runtime" />
+    <PackageReference Include="LibHeifSharp" />
     <PackageReference Include="Microsoft.Data.Sqlite" />
+    <PackageReference Include="SixLabors.ImageSharp" />
   </ItemGroup>
   <ItemGroup>
     <InternalsVisibleTo Include="FinanceApp.Host.Desktop.Tests" />

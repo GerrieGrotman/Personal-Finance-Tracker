@@ -101,6 +101,34 @@ public sealed class JobWorkerTests : IDisposable
     }
 
     [Fact]
+    public void Png_and_heic_photos_become_pages_of_the_slip_pdf()
+    {
+        var png = Convert.FromBase64String("iVBORw0KGgoAAAANSUhEUgAAAAgAAAAICAIAAABLbSncAAAACXBIWXMAAAABAAAAAQBPJcTWAAAAEElEQVR4nGNgYPiHAw0pCQCQsD+BbU3KfAAAAABJRU5ErkJggg==");
+        var heic = Convert.FromBase64String("AAAAHGZ0eXBoZWljAAAAAG1pZjFoZWljbWlhZgAAAXxtZXRhAAAAAAAAACFoZGxyAAAAAAAAAABwaWN0AAAAAAAAAAAAAAAAAAAAACJpbG9jAAAAAERAAAEAAQAAAAABoAABAAAAAAAAADMAAAAjaWluZgAAAAAAAQAAABVpbmZlAgAAAAABAABodmMxAAAAAA5waXRtAAAAAAABAAAA/GlwcnAAAADcaXBjbwAAAHVodmNDAQNwAAAAkAAAAAAAHvAA/P34+AAADwNgAAEAGEABDAH//wNwAAADAJAAAAMAAAMAHroCQGEAAQApQgEBA3AAAAMAkAAAAwAAAwAeoCCBBZbqrprm4CGgwIAAAAyAAAADAIRiAAEABkQBwXPBiQAAABNjb2xybmNseAABAA0ABoAAAAAUaXNwZQAAAAAAAABAAAAAQAAAAChjbGFwAAAACAAAAAEAAAAIAAAAAf///8gAAAAC////yAAAAAIAAAAQcGl4aQAAAAADCAgIAAAAGGlwbWEAAAAAAAAAAQABBYECAwWEAAAAO21kYXQAAAAvKAGvEyFkY0D1JyL//7edIg+0Dkf2XZYWdyugwVvy+sD2ZJvA86qRnoCHaacwFXg=");
+        var pngPath = Path.Combine(Path.GetTempPath(), "slip-page-" + Guid.NewGuid().ToString("N") + ".png");
+        var heicPath = Path.Combine(Path.GetTempPath(), "slip-page-" + Guid.NewGuid().ToString("N") + ".heic");
+        File.WriteAllBytes(pngPath, png);
+        File.WriteAllBytes(heicPath, heic);
+        try
+        {
+            Assert.True(SlipPhoto.IsPng(png));
+            Assert.True(SlipPhoto.IsHeic(heic));
+            Assert.True(SlipPhoto.IsJpeg(SlipPhoto.ToJpeg(pngPath)));
+            Assert.True(SlipPhoto.IsJpeg(SlipPhoto.ToJpeg(heicPath)));
+            var pdf = SlipPdf.Assemble(
+                [new SlipPdfPage(pngPath, "purchase"), new SlipPdfPage(heicPath, "payment")],
+                null);
+            Assert.True(SlipPdf.IsPdf(pdf));
+            Assert.Equal(2, SlipPdf.PageCount(pdf));
+        }
+        finally
+        {
+            File.Delete(pngPath);
+            File.Delete(heicPath);
+        }
+    }
+
+    [Fact]
     public void An_existing_pdf_is_kept_as_a_pdf()
     {
         var pdf = "%PDF-1.4\n1 0 obj\n<< /Type /Catalog /Pages 2 0 R >>\nendobj\n"u8.ToArray();

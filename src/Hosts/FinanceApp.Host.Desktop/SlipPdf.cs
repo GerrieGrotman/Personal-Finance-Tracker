@@ -19,7 +19,7 @@ internal static class SlipPdf
             return existingPdf;
         }
 
-        var images = pages.Select(page => ReadJpeg(page.Path)).ToArray();
+        var images = pages.Select(page => SlipPhoto.ToJpeg(page.Path)).ToArray();
         if (existingPdf is not null && IsPdf(existingPdf))
         {
             return AppendJpegs(existingPdf, images);
@@ -47,17 +47,6 @@ internal static class SlipPdf
         }
 
         return count;
-    }
-
-    private static byte[] ReadJpeg(string path)
-    {
-        var bytes = File.ReadAllBytes(path);
-        if (bytes.Length < 4 || bytes[0] != 0xFF || bytes[1] != 0xD8)
-        {
-            throw new InvalidOperationException("Slip photos must be JPEG images, one image per page.");
-        }
-
-        return bytes;
     }
 
     private static byte[] FromJpegs(IReadOnlyList<byte[]> images)
