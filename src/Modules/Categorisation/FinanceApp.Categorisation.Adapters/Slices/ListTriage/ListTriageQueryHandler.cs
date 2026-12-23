@@ -3,11 +3,12 @@ using FinanceApp.BuildingBlocks.Domain;
 using FinanceApp.Categorisation.Application.Ports;
 using FinanceApp.Categorisation.Application.Slices.ListTriage;
 using FinanceApp.Categorisation.Domain.Rules;
+using FinanceApp.Documents.Contracts;
 using FinanceApp.Ledger.Contracts;
 
 namespace FinanceApp.Categorisation.Adapters.Slices.ListTriage;
 
-internal sealed class ListTriageQueryHandler(ICatalogue catalogue, ILedgerQueries ledger)
+internal sealed class ListTriageQueryHandler(ICatalogue catalogue, ILedgerQueries ledger, IDocumentsQueries slips)
     : IScopedQueryHandler<ListTriageQuery, IReadOnlyList<TriageItem>>
 {
     public async Task<IReadOnlyList<TriageItem>> Handle(ListTriageQuery query, AccessScope scope, CancellationToken cancellationToken)
@@ -42,6 +43,11 @@ internal sealed class ListTriageQueryHandler(ICatalogue catalogue, ILedgerQuerie
                 .Select(group => new PastChoice(group.Key, group.Count()))
                 .ToArray();
             items.Add(new TriageItem(row.TransactionId, row.Date, row.Description, row.Amount, unallocated && decision.Rule is not null ? "unallocated" : decision.Reason, past));
+        }
+
+        foreach (var line in await slips.RemaindersAsync(scope.UserId.Value, cancellationToken))
+        {
+            items.Add(new TriageItem(line.LineId, line.Date, line.Text, line.Amount, "remainder", [], line.SlipId, line.LineId));
         }
 
         return items;

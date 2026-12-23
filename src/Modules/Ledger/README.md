@@ -47,6 +47,7 @@ Ledger owns accounts and, in later phases, transactions, statement import and ca
 | ListTransactions | query | View |
 | ShareAccount | command | ManageAccounts |
 | RecordBalance | command | ManageAccounts. A manual dated balance for an account with no statement. |
+| SplitTransaction | command | ManageAccounts. Allocations must add up to the transaction amount. |
 | OnClassificationDecided | event | — |
 
 <!-- slice-index:start -->

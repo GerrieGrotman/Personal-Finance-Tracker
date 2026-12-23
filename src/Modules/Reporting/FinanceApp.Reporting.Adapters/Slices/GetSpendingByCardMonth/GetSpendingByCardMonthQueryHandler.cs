@@ -1,12 +1,13 @@
 using ClosedXML.Excel;
 using FinanceApp.BuildingBlocks.Application;
 using FinanceApp.Categorisation.Contracts;
+using FinanceApp.Documents.Contracts;
 using FinanceApp.Ledger.Contracts;
 using FinanceApp.Reporting.Application.Slices.GetSpendingByCardMonth;
 
 namespace FinanceApp.Reporting.Adapters.Slices.GetSpendingByCardMonth;
 
-internal sealed class GetSpendingByCardMonthQueryHandler(ILedgerQueries ledger, ICategorisationQueries categories)
+internal sealed class GetSpendingByCardMonthQueryHandler(ILedgerQueries ledger, ICategorisationQueries categories, IDocumentsQueries slips)
     : IScopedQueryHandler<GetSpendingByCardMonthQuery, SpendingReport>
 {
     public async Task<SpendingReport> Handle(GetSpendingByCardMonthQuery query, AccessScope scope, CancellationToken cancellationToken)
@@ -23,6 +24,9 @@ internal sealed class GetSpendingByCardMonthQueryHandler(ILedgerQueries ledger, 
         {
             visible = visible.Where(row => row.OwnerId == ownerId).ToList();
         }
+
+        visible.AddRange(await CashRowsAsync(scope, query.From, query.To, cancellationToken));
+        visible = scope.ApplyCategories(visible.AsQueryable(), row => row.CategoryId).ToList();
 
         var spending = visible.Where(row => IsSpending(row, farm, excluded, query.IncludeFarm)).ToList();
         var months = ReportMonths.Between(query.From, query.To);
@@ -52,6 +56,26 @@ internal sealed class GetSpendingByCardMonthQueryHandler(ILedgerQueries ledger, 
         }
 
         return new SpendingReport(months, lines, lines.Sum(line => line.Total), details, workbook);
+    }
+
+    private async Task<IReadOnlyList<ReportTransactionRow>> CashRowsAsync(AccessScope scope, DateOnly from, DateOnly to, CancellationToken cancellationToken)
+    {
+        var lines = await slips.CashLinesAsync(scope.UserId.Value, from, to, cancellationToken);
+        return lines.Select(line => new ReportTransactionRow(
+            line.SlipId,
+            Guid.Empty,
+            line.OwnerId,
+            "Cash slip",
+            line.Date,
+            line.Date,
+            line.Text,
+            -Math.Abs(line.Amount),
+            line.ChartId,
+            "Cash",
+            null,
+            null,
+            null,
+            "Other")).ToArray();
     }
 
     private static bool IsSpending(ReportTransactionRow row, HashSet<Guid> farm, HashSet<Guid> excluded, bool includeFarm)

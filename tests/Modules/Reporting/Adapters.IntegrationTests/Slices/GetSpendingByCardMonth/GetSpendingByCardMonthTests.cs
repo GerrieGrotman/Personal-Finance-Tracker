@@ -1,6 +1,7 @@
 using FinanceApp.BuildingBlocks.Application;
 using FinanceApp.BuildingBlocks.Domain;
 using FinanceApp.Categorisation.Contracts;
+using FinanceApp.Documents.Contracts;
 using FinanceApp.Ledger.Contracts;
 using FinanceApp.Ledger.Contracts.Api;
 using FinanceApp.Reporting.Adapters.Slices.GetSpendingByCardMonth;
@@ -30,7 +31,7 @@ public class GetSpendingByCardMonthTests
             Row(OwnAccount, Owner, "Owner cheque", new DateOnly(2026, 10, 6), "Farm feed", -15m, "Card", CardId, "1001", Farm),
             Row(OwnAccount, Owner, "Owner cheque", new DateOnly(2026, 10, 7), "Interest", -12m, "Card", CardId, "1001", kind: "InterestCharged")
         };
-        var handler = new GetSpendingByCardMonthQueryHandler(new FakeLedger(rows, []), new FakeCategories());
+        var handler = new GetSpendingByCardMonthQueryHandler(new FakeLedger(rows, []), new FakeCategories(), new FakeSlips());
         var scope = AccessScope.Create(
             new UserId(Owner),
             false,
@@ -67,5 +68,14 @@ public class GetSpendingByCardMonthTests
     {
         public Task<IReadOnlyList<CategoryCatalogueItem>> ListAsync(CancellationToken cancellationToken) =>
             Task.FromResult<IReadOnlyList<CategoryCatalogueItem>>([new(Farm, "Farm feed", "farm")]);
+    }
+
+    private sealed class FakeSlips : IDocumentsQueries
+    {
+        public Task<IReadOnlyList<CashSlipLine>> CashLinesAsync(Guid ownerId, DateOnly from, DateOnly to, CancellationToken cancellationToken) =>
+            Task.FromResult<IReadOnlyList<CashSlipLine>>([]);
+
+        public Task<IReadOnlyList<RemainderSlipLine>> RemaindersAsync(Guid ownerId, CancellationToken cancellationToken) =>
+            Task.FromResult<IReadOnlyList<RemainderSlipLine>>([]);
     }
 }

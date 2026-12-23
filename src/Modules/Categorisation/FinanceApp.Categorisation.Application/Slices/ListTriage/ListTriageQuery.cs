@@ -16,4 +16,6 @@ internal sealed record TriageItem(
     string Description,
     decimal Amount,
     string Reason,
-    IReadOnlyList<PastChoice> PastChoices);
+    IReadOnlyList<PastChoice> PastChoices,
+    Guid? SlipId = null,
+    Guid? LineId = null);
