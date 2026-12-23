@@ -38,7 +38,7 @@ public class SqlScriptApplyTests
         var scripts = SqlScriptApply.List(Path.Combine(root, "infra", "sql"));
         var names = scripts.Select(script => script.Name).ToArray();
         Assert.Equal(
-            ["001_ledger.sql", "002_categorisation.sql", "003_identity.sql", "004_documents.sql", "005_reporting.sql", "006_full_numbers.sql", "007_chart_and_allocations.sql", "008_slip_capture.sql"],
+            ["001_ledger.sql", "002_categorisation.sql", "003_identity.sql", "004_documents.sql", "005_reporting.sql", "006_full_numbers.sql", "007_chart_and_allocations.sql", "008_slip_capture.sql", "009_slip_card_last4.sql"],
             names);
         var all = string.Join('\n', scripts.Select(script => script.Text));
         Assert.Contains("ledger.Outbox", all, StringComparison.Ordinal);
