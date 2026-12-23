@@ -196,6 +196,36 @@ public sealed class AccountsApi(
         CancellationToken cancellationToken) =>
         Dispatch(request, "POST", "/suppliers/mixed", cancellationToken);
 
+    [Function("ListSlips")]
+    public Task<HttpResponseData> ListSlips(
+        [HttpTrigger(AuthorizationLevel.Anonymous, "get", Route = "slips")] HttpRequestData request,
+        CancellationToken cancellationToken) =>
+        Dispatch(request, "GET", "/slips", cancellationToken);
+
+    [Function("CaptureSlip")]
+    public Task<HttpResponseData> CaptureSlip(
+        [HttpTrigger(AuthorizationLevel.Anonymous, "post", Route = "slips")] HttpRequestData request,
+        CancellationToken cancellationToken) =>
+        Dispatch(request, "POST", "/slips", cancellationToken);
+
+    [Function("AllocateSlipLine")]
+    public Task<HttpResponseData> AllocateSlipLine(
+        [HttpTrigger(AuthorizationLevel.Anonymous, "post", Route = "slips/lines")] HttpRequestData request,
+        CancellationToken cancellationToken) =>
+        Dispatch(request, "POST", "/slips/lines", cancellationToken);
+
+    [Function("MatchSlip")]
+    public Task<HttpResponseData> MatchSlip(
+        [HttpTrigger(AuthorizationLevel.Anonymous, "post", Route = "slips/match")] HttpRequestData request,
+        CancellationToken cancellationToken) =>
+        Dispatch(request, "POST", "/slips/match", cancellationToken);
+
+    [Function("SplitTransaction")]
+    public Task<HttpResponseData> SplitTransaction(
+        [HttpTrigger(AuthorizationLevel.Anonymous, "post", Route = "transactions/split")] HttpRequestData request,
+        CancellationToken cancellationToken) =>
+        Dispatch(request, "POST", "/transactions/split", cancellationToken);
+
     [Function("DrainOutbox")]
     public Task<HttpResponseData> DrainOutbox(
         [HttpTrigger(AuthorizationLevel.Anonymous, "post", Route = "system/outbox/drain")] HttpRequestData request,

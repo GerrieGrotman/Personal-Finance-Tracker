@@ -10,7 +10,7 @@ public static class WorkerHost
         using var queue = new JobQueue(database);
         using var http = new HttpClient { BaseAddress = new Uri(api) };
         GoogleDesktopSignIn.Apply(http, await GoogleDesktopSignIn.ResolveAsync(cancellationToken));
-        var worker = new JobWorker(queue, new PythonTool(script), new PythonTool(script), new HttpStatementPoster(http), new HttpOutboxDrain(http), tray);
+        var worker = new JobWorker(queue, new PythonTool(script), new PythonTool(script), new HttpStatementPoster(http), new HttpSlipPoster(http), new HttpOutboxDrain(http), tray);
         return await worker.PumpAsync(DateTimeOffset.UtcNow, cancellationToken);
     }
 }

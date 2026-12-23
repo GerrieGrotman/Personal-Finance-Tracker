@@ -102,7 +102,14 @@
         busy = true;
         try
         {
-            await Api.ResolveTriageAsync(item.TransactionId, accountId, item.Description, "supplier", CancellationToken.None);
+            if (item.SlipId is Guid slipId && item.LineId is Guid lineId)
+            {
+                await Api.AllocateSlipLineAsync(slipId, lineId, accountId, CancellationToken.None);
+            }
+            else
+            {
+                await Api.ResolveTriageAsync(item.TransactionId, accountId, item.Description, "item", CancellationToken.None);
+            }
             await LoadAsync();
         }
         catch (Exception ex)

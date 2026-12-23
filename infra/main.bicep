@@ -80,6 +80,7 @@ resource functionApp 'Microsoft.Web/sites@2023-12-01' = {
         { name: 'ConnectionStrings__Ledger', value: sqlConnection }
         { name: 'ConnectionStrings__Categorisation', value: sqlConnection }
         { name: 'ConnectionStrings__Identity', value: sqlConnection }
+        { name: 'ConnectionStrings__Documents', value: sqlConnection }
       ]
     }
   }

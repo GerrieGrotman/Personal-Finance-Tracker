@@ -23,6 +23,7 @@ if (string.Equals(app.Configuration["Database:EnsureCreated"], "true", StringCom
     LedgerModule.EnsureCreated(app.Services);
     CategorisationModule.EnsureCreated(app.Services);
     IdentityModule.EnsureCreated(app.Services);
+    DocumentsModule.EnsureCreated(app.Services);
 }
 
 if (string.Equals(app.Configuration["Identity:SeedSampleUsers"], "true", StringComparison.OrdinalIgnoreCase))

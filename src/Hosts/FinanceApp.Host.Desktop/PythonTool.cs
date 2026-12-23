@@ -47,6 +47,25 @@ public sealed class HttpStatementPoster(HttpClient http) : IStatementPoster
     }
 }
 
+public interface ISlipPoster
+{
+    Task PostAsync(string idempotencyKey, string body, CancellationToken cancellationToken);
+}
+
+public sealed class HttpSlipPoster(HttpClient http) : ISlipPoster
+{
+    public async Task PostAsync(string idempotencyKey, string body, CancellationToken cancellationToken)
+    {
+        using var request = new HttpRequestMessage(HttpMethod.Post, "slips")
+        {
+            Content = new StringContent(body, System.Text.Encoding.UTF8, "application/json")
+        };
+        request.Headers.TryAddWithoutValidation("X-Idempotency-Key", idempotencyKey);
+        using var response = await http.SendAsync(request, cancellationToken);
+        response.EnsureSuccessStatusCode();
+    }
+}
+
 public sealed class HttpOutboxDrain(HttpClient http) : IOutboxDrain
 {
     public async Task DrainAsync(CancellationToken cancellationToken)

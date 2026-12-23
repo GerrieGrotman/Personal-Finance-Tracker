@@ -49,12 +49,31 @@
                         <td>@row.Description</td>
                         <td class="num">@row.Amount.ToString("0.00")</td>
                         <td class="num">@row.Balance.ToString("0.00")</td>
+                        <td><button @onclick="() => StartSplit(row)">Split</button></td>
                     </tr>
                 }
             </tbody>
         </table>
     }
 </section>
+
+@if (splitFor is not null)
+{
+    <section class="panel">
+        <h2>Split @splitFor.Description</h2>
+        <p>Amounts must add up to @splitFor.Amount.ToString("0.00").</p>
+        <label>Accounting account id <input @bind="splitAccount" /></label>
+        <label>Amount <input @bind="splitAmount" type="number" step="0.01" /></label>
+        <button @onclick="AddSplitLine">Add line</button>
+        <ul>
+            @foreach (var line in splitLines)
+            {
+                <li>@line.ChartId @line.Amount.ToString("0.00")</li>
+            }
+        </ul>
+        <button class="primary" disabled="@busy" @onclick="SaveSplitAsync">Save split</button>
+    </section>
+}
 
 @code {
     private List<AccountListItemDto> accounts = [];
@@ -65,6 +84,49 @@
     private string text = "";
     private string? message;
     private bool busy;
+    private TransactionListItemDto? splitFor;
+    private string splitAccount = "";
+    private decimal splitAmount;
+    private List<(Guid ChartId, decimal Amount)> splitLines = [];
+
+    private void StartSplit(TransactionListItemDto row)
+    {
+        splitFor = row;
+        splitLines = [];
+        splitAmount = row.Amount;
+    }
+
+    private void AddSplitLine()
+    {
+        if (Guid.TryParse(splitAccount, out var chartId))
+        {
+            splitLines.Add((chartId, splitAmount));
+        }
+    }
+
+    private async Task SaveSplitAsync()
+    {
+        if (splitFor is null)
+        {
+            return;
+        }
+
+        busy = true;
+        try
+        {
+            await Api.SplitTransactionAsync(splitFor.TransactionId, splitLines, CancellationToken.None);
+            splitFor = null;
+            await LoadAsync();
+        }
+        catch (Exception ex)
+        {
+            message = ex is FinanceApiException api ? api.Body : ex.Message;
+        }
+        finally
+        {
+            busy = false;
+        }
+    }
 
     protected override async Task OnInitializedAsync()
     {

@@ -14,7 +14,7 @@ public sealed class JobWorkerTests : IDisposable
         using var queue = new JobQueue("Data Source=" + _database);
         var poster = new FlakyPoster();
         var drain = new CountingDrain();
-        var worker = new JobWorker(queue, new EchoParser(), new EchoParser(), poster, drain, new ConsoleTray());
+        var worker = new JobWorker(queue, new EchoParser(), new EchoParser(), poster, new SilentSlips(), drain, new ConsoleTray());
         queue.Enqueue("statement", "statement.json", "batch-1", now);
         queue.Enqueue("statement", "statement.json", "batch-1", now);
 
@@ -73,6 +73,11 @@ public sealed class JobWorkerTests : IDisposable
         public Task<string> ParseAsync(string filePath, CancellationToken cancellationToken) => Task.FromResult("{\"accountId\":\"aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa\",\"transactions\":[]}");
 
         public Task<string> ReadAsync(string filePath, CancellationToken cancellationToken) => Task.FromResult("slip");
+    }
+
+    private sealed class SilentSlips : ISlipPoster
+    {
+        public Task PostAsync(string idempotencyKey, string body, CancellationToken cancellationToken) => Task.CompletedTask;
     }
 
     private sealed class CountingDrain : IOutboxDrain

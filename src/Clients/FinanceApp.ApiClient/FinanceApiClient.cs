@@ -19,7 +19,11 @@ public sealed record PendingRuleDto(Guid RuleId, string Token, Guid CategoryId, 
 
 public sealed record PastChoiceDto(Guid AccountId, int Count);
 
-public sealed record TriageItemDto(Guid TransactionId, DateOnly Date, string Description, decimal Amount, string Reason, IReadOnlyList<PastChoiceDto> PastChoices);
+public sealed record TriageItemDto(Guid TransactionId, DateOnly Date, string Description, decimal Amount, string Reason, IReadOnlyList<PastChoiceDto> PastChoices, Guid? SlipId = null, Guid? LineId = null);
+
+public sealed record SlipLineDto(Guid LineId, string Text, decimal Amount, Guid? ChartId, bool Remainder);
+
+public sealed record SlipItemDto(Guid SlipId, string FileId, string Supplier, DateOnly CapturedOn, string Kind, bool Cash, decimal Total, decimal Vat, decimal Discount, bool Linked, IReadOnlyList<SlipLineDto> Lines);
 
 public sealed record DryRunDto(int Version, IReadOnlyList<string> Descriptions);
 
@@ -146,6 +150,21 @@ public sealed class FinanceApiClient(HttpClient http)
 
     public Task ResolveTriageAsync(Guid transactionId, Guid accountId, string token, string level, CancellationToken cancellationToken) =>
         PostAsync("triage", new { transactionId, accountId, token, level }, cancellationToken);
+
+    public Task<List<SlipItemDto>> ListSlipsAsync(CancellationToken cancellationToken) =>
+        GetAsync<List<SlipItemDto>>("slips", cancellationToken);
+
+    public Task CaptureSlipAsync(object body, CancellationToken cancellationToken) =>
+        PostAsync("slips", body, cancellationToken);
+
+    public Task AllocateSlipLineAsync(Guid slipId, Guid lineId, Guid chartId, CancellationToken cancellationToken) =>
+        PostAsync("slips/lines", new { slipId, lineId, chartId }, cancellationToken);
+
+    public Task MatchSlipAsync(Guid slipId, Guid transactionId, CancellationToken cancellationToken) =>
+        PostAsync("slips/match", new { slipId, transactionId }, cancellationToken);
+
+    public Task SplitTransactionAsync(Guid transactionId, IReadOnlyList<(Guid ChartId, decimal Amount)> lines, CancellationToken cancellationToken) =>
+        PostAsync("transactions/split", new { transactionId, lines = lines.Select(line => new { chartId = line.ChartId, amount = line.Amount }) }, cancellationToken);
 
     public Task RejectRuleAsync(Guid ruleId, CancellationToken cancellationToken) =>
         PostAsync("rules/" + ruleId + "/reject", new { }, cancellationToken);

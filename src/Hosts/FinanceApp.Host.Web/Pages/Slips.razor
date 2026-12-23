@@ -1,0 +1,211 @@
+@page "/slips"
+@inject FinanceApiClient Api
+@inject UserSession Session
+@implements IDisposable
+
+<PageTitle>Slips</PageTitle>
+
+<section class="panel">
+    <h2>Capture a slip</h2>
+    <label>Drive file id <input @bind="fileId" /></label>
+    <label>Supplier <input @bind="supplier" /></label>
+    <label>Date <input @bind="capturedOn" type="date" /></label>
+    <label>Kind
+        <select @bind="kind">
+            <option value="slip">Slip</option>
+            <option value="invoice">Invoice</option>
+        </select>
+    </label>
+    <label><input @bind="cash" type="checkbox" /> Cash, no bank transaction</label>
+    <label>Total <input @bind="total" type="number" step="0.01" /></label>
+    <label>VAT <input @bind="vat" type="number" step="0.01" /></label>
+    <label>Discount <input @bind="discount" type="number" step="0.01" /></label>
+    <label><input @bind="partial" type="checkbox" /> Partial read</label>
+    <label>Lines, one per row as text and amount
+        <textarea @bind="lineText" rows="4"></textarea>
+    </label>
+    <button class="primary" disabled="@busy" @onclick="CaptureAsync">Save slip</button>
+    @if (!string.IsNullOrEmpty(message))
+    {
+        <p class="message" role="status">@message</p>
+    }
+</section>
+
+<section class="panel">
+    <h2>Slips and invoices</h2>
+    @if (slips.Count == 0)
+    {
+        <p>No slips yet.</p>
+    }
+    else
+    {
+        @foreach (var slip in slips)
+        {
+            <article>
+                <h3>@slip.Supplier <span>@(slip.Linked ? "Linked to a bank transaction" : "Not linked")</span></h3>
+                <p>@slip.Kind @slip.CapturedOn.ToString("yyyy-MM-dd") total @slip.Total.ToString("0.00") VAT @slip.Vat.ToString("0.00") discount @slip.Discount.ToString("0.00")</p>
+                <ul>
+                    @foreach (var line in slip.Lines)
+                    {
+                        <li>
+                            @line.Text @line.Amount.ToString("0.00") @(line.Remainder ? "remainder" : "")
+                            <select @bind="chosen[line.LineId]">
+                                <option value="">Account</option>
+                                @foreach (var category in categories)
+                                {
+                                    <option value="@category.CategoryId">@category.Name</option>
+                                }
+                            </select>
+                            <button disabled="@busy" @onclick="() => AllocateAsync(slip.SlipId, line.LineId)">Allocate</button>
+                        </li>
+                    }
+                </ul>
+                @if (!slip.Linked)
+                {
+                    <label>Bank transaction id <input @bind="matchId[slip.SlipId]" /></label>
+                    <button disabled="@busy" @onclick="() => MatchAsync(slip.SlipId)">Match and split</button>
+                }
+            </article>
+        }
+    }
+</section>
+
+@code {
+    private List<SlipItemDto> slips = [];
+    private List<CategoryItemDto> categories = [];
+    private Dictionary<Guid, string> chosen = [];
+    private Dictionary<Guid, string> matchId = [];
+    private string fileId = "";
+    private string supplier = "Corner Grocer";
+    private DateTime? capturedOn = DateTime.Today;
+    private string kind = "slip";
+    private bool cash;
+    private decimal total;
+    private decimal vat;
+    private decimal discount;
+    private bool partial;
+    private string lineText = "";
+    private string? message;
+    private bool busy;
+
+    protected override async Task OnInitializedAsync()
+    {
+        Session.Changed += OnChanged;
+        await LoadAsync();
+    }
+
+    private void OnChanged() => _ = InvokeAsync(LoadAsync);
+
+    public void Dispose() => Session.Changed -= OnChanged;
+
+    private async Task LoadAsync()
+    {
+        try
+        {
+            slips = await Api.ListSlipsAsync(CancellationToken.None);
+            categories = (await Api.ListCategoriesAsync(CancellationToken.None)).ToList();
+            foreach (var line in slips.SelectMany(slip => slip.Lines))
+            {
+                chosen.TryAdd(line.LineId, line.ChartId?.ToString() ?? "");
+            }
+
+            foreach (var slip in slips)
+            {
+                matchId.TryAdd(slip.SlipId, "");
+            }
+        }
+        catch (Exception ex)
+        {
+            message = ex is FinanceApiException api ? api.Body : ex.Message;
+        }
+    }
+
+    private async Task CaptureAsync()
+    {
+        busy = true;
+        message = null;
+        try
+        {
+            var lines = lineText.Split('\n', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
+                .Select(row =>
+                {
+                    var parts = row.Split(' ', 2, StringSplitOptions.TrimEntries);
+                    var amount = parts.Length == 2 && decimal.TryParse(parts[1], out var value) ? value : 0m;
+                    var text = parts.Length == 2 ? parts[0] : row;
+                    return new { text, amount };
+                })
+                .ToArray();
+            await Api.CaptureSlipAsync(new
+            {
+                fileId,
+                supplier,
+                capturedOn = capturedOn is null ? (DateOnly?)null : DateOnly.FromDateTime(capturedOn.Value),
+                kind,
+                cash,
+                total,
+                vat,
+                discount,
+                partial,
+                lines
+            }, CancellationToken.None);
+            lineText = "";
+            await LoadAsync();
+        }
+        catch (Exception ex)
+        {
+            message = ex is FinanceApiException api ? api.Body : ex.Message;
+        }
+        finally
+        {
+            busy = false;
+        }
+    }
+
+    private async Task AllocateAsync(Guid slipId, Guid lineId)
+    {
+        if (!chosen.TryGetValue(lineId, out var raw) || !Guid.TryParse(raw, out var chartId))
+        {
+            message = "Choose an accounting account.";
+            return;
+        }
+
+        busy = true;
+        try
+        {
+            await Api.AllocateSlipLineAsync(slipId, lineId, chartId, CancellationToken.None);
+            await LoadAsync();
+        }
+        catch (Exception ex)
+        {
+            message = ex is FinanceApiException api ? api.Body : ex.Message;
+        }
+        finally
+        {
+            busy = false;
+        }
+    }
+
+    private async Task MatchAsync(Guid slipId)
+    {
+        if (!matchId.TryGetValue(slipId, out var raw) || !Guid.TryParse(raw, out var transactionId))
+        {
+            message = "Enter the bank transaction id.";
+            return;
+        }
+
+        busy = true;
+        try
+        {
+            await Api.MatchSlipAsync(slipId, transactionId, CancellationToken.None);
+            await LoadAsync();
+        }
+        catch (Exception ex)
+        {
+            message = ex is FinanceApiException api ? api.Body : ex.Message;
+        }
+        finally
+        {
+            busy = false;
+        }
+    }
+}
