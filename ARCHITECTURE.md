@@ -79,7 +79,7 @@ The four shells in 0.4 now have slices. This is the part that is true in the cod
 - **Chart.** `categorisation.Categories` is the chart of accounts. Ids are unchanged. Each row has a group, a type, and flags for counts-in-spending, farm, capital gains and tax. Bank accounts and cards stay in Ledger.
 - **Allocations.** `ledger.Allocations` holds the split of one transaction. The lines add up to the transaction amount. A purchase with no split has one line. `007_chart_and_allocations.sql` backfills one line per existing transaction. Spending reads those lines and does not also add the transaction amount.
 - **Triage.** `GET /triage` lists expenses with no rule, a conflict, a mixed supplier, or disagreeing past choices. `POST /triage` assigns the account and proposes a learned rule. The rule waits for approval. Item rules match before supplier rules.
-- **Slips.** Capture, line allocation, matching a slip to a bank row, manual splits, and counting an unmatched cash slip in spending are built. Original files stay in Drive. OCR stays on the desktop and posts through the API.
+- **Slips.** Capture, line allocation, matching a slip to a bank row, manual splits, and counting an unmatched cash slip in spending are built. Unmatched slips get bank suggestions from amount, date, merchant and card last four. Ambiguous suggestions are not confirmed automatically. Original files stay in Drive. OCR stays on the desktop, and the worker posts the `POST /slips` JSON body.
 
 ---
 
