@@ -78,6 +78,63 @@ public sealed class JobWorkerTests : IDisposable
     }
 
     [Fact]
+    public void Photos_and_a_card_machine_slip_become_one_pdf_with_marked_pages()
+    {
+        var jpeg = Convert.FromBase64String("/9j/4AAQSkZJRgABAgAAAQABAAD//gAQTGF2YzYwLjMxLjEwMgD/2wBDAAgEBAQEBAUFBQUFBQYGBgYGBgYGBgYGBgYHBwcICAgHBwcGBgcHCAgICAkJCQgICAgJCQoKCgwMCwsODg4RERT/xABMAAEBAAAAAAAAAAAAAAAAAAAABgEBAQAAAAAAAAAAAAAAAAAABgcQAQAAAAAAAAAAAAAAAAAAAAARAQAAAAAAAAAAAAAAAAAAAAD/wAARCAAIAAgDASIAAhEAAxEA/9oADAMBAAIRAxEAPwCLAFF/f//Z");
+        var first = Path.Combine(Path.GetTempPath(), "slip-page-" + Guid.NewGuid().ToString("N") + ".jpg");
+        var payment = Path.Combine(Path.GetTempPath(), "slip-pay-" + Guid.NewGuid().ToString("N") + ".jpg");
+        File.WriteAllBytes(first, jpeg);
+        File.WriteAllBytes(payment, jpeg);
+        try
+        {
+            var pdf = SlipPdf.Assemble(
+                [new SlipPdfPage(first, "purchase"), new SlipPdfPage(payment, "payment")],
+                null);
+            Assert.True(SlipPdf.IsPdf(pdf));
+            Assert.Equal(2, SlipPdf.PageCount(pdf));
+        }
+        finally
+        {
+            File.Delete(first);
+            File.Delete(payment);
+        }
+    }
+
+    [Fact]
+    public void An_existing_pdf_is_kept_as_a_pdf()
+    {
+        var pdf = "%PDF-1.4\n1 0 obj\n<< /Type /Catalog /Pages 2 0 R >>\nendobj\n"u8.ToArray();
+        var kept = SlipPdf.Assemble([], pdf);
+        Assert.Equal(pdf, kept);
+    }
+
+    [Fact]
+    public void Payment_page_ocr_confirms_the_card_and_does_not_add_line_items()
+    {
+        var json = SlipCaptureJson.FromOcr(
+            "drive-pdf",
+            """
+            --- page 1 purchase ---
+            Corner Grocer
+            2026-12-01
+            milk 10.00
+            coffee 12.00
+            sugar 8.00
+            VAT 0.00
+            TOTAL 30.00
+            --- page 2 payment ---
+            CARD ****1001
+            AMOUNT 30.00
+            """);
+        using var document = System.Text.Json.JsonDocument.Parse(json);
+        var root = document.RootElement;
+        Assert.Equal(3, root.GetProperty("lines").GetArrayLength());
+        Assert.Equal("1001", root.GetProperty("cardLast4").GetString());
+        Assert.Equal(30.00m, root.GetProperty("paymentAmount").GetDecimal());
+        Assert.Equal("payment", root.GetProperty("pages")[1].GetProperty("role").GetString());
+    }
+
+    [Fact]
     public async Task The_python_adapter_refuses_to_run_without_a_script_path()
     {
         var tool = new PythonTool("");

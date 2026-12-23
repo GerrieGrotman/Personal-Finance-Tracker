@@ -9,6 +9,11 @@ internal static partial class SlipCaptureJson
     public static string FromOcr(string payload, string ocrOutput)
     {
         var fileId = FileId(payload, ocrOutput);
+        if (ocrOutput.Contains("--- page ", StringComparison.Ordinal))
+        {
+            return FromPages(fileId, ocrOutput);
+        }
+
         if (TryReadCapture(ocrOutput, fileId, out var json))
         {
             return json;
@@ -57,6 +62,74 @@ internal static partial class SlipCaptureJson
         {
             return false;
         }
+    }
+
+    private static string FromPages(string fileId, string ocrOutput)
+    {
+        var pages = new List<(int Number, string Role, string Text)>();
+        var currentRole = "purchase";
+        var currentNumber = 1;
+        var buffer = new List<string>();
+        foreach (var row in ocrOutput.Split('\n'))
+        {
+            var marker = PageMarker().Match(row.Trim());
+            if (marker.Success)
+            {
+                if (buffer.Count > 0)
+                {
+                    pages.Add((currentNumber, currentRole, string.Join('\n', buffer)));
+                    buffer.Clear();
+                }
+
+                currentNumber = int.Parse(marker.Groups[1].Value, CultureInfo.InvariantCulture);
+                currentRole = marker.Groups[2].Value;
+                continue;
+            }
+
+            buffer.Add(row);
+        }
+
+        if (buffer.Count > 0)
+        {
+            pages.Add((currentNumber, currentRole, string.Join('\n', buffer)));
+        }
+
+        var purchaseText = string.Join('\n', pages.Where(page => page.Role != "payment").Select(page => page.Text));
+        var paymentText = string.Join('\n', pages.Where(page => page.Role == "payment").Select(page => page.Text));
+        using var purchase = JsonDocument.Parse(FromText(fileId, purchaseText));
+        decimal? paymentAmount = null;
+        string? paymentLast4 = null;
+        foreach (var row in paymentText.Split('\n', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
+        {
+            if (TryLabelAmount(row, "total", out var paid) || TryLabelAmount(row, "amount", out paid))
+            {
+                paymentAmount = paid;
+            }
+
+            if (row.Contains("card", StringComparison.OrdinalIgnoreCase) || row.Contains('*'))
+            {
+                paymentLast4 ??= Last4(row);
+            }
+        }
+
+        var root = purchase.RootElement;
+        return JsonSerializer.Serialize(new
+        {
+            fileId,
+            supplier = root.GetProperty("supplier").GetString(),
+            capturedOn = root.GetProperty("capturedOn").GetString(),
+            kind = root.GetProperty("kind").GetString(),
+            cash = root.GetProperty("cash").GetBoolean(),
+            total = paymentAmount ?? root.GetProperty("total").GetDecimal(),
+            vat = root.GetProperty("vat").GetDecimal(),
+            discount = root.GetProperty("discount").GetDecimal(),
+            partial = root.GetProperty("partial").GetBoolean(),
+            cardLast4 = paymentLast4 ?? root.GetProperty("cardLast4").GetString(),
+            paymentAmount,
+            paymentLast4,
+            pages = pages.Select(page => new { pageNumber = page.Number, role = page.Role }),
+            lines = root.GetProperty("lines")
+        });
     }
 
     private static string FromText(string fileId, string text)
@@ -277,4 +350,7 @@ internal static partial class SlipCaptureJson
 
     [GeneratedRegex(@"-?\d+[.,]\d{2}")]
     private static partial Regex AmountToken();
+
+    [GeneratedRegex(@"^--- page (\d+) (purchase|payment) ---$")]
+    private static partial Regex PageMarker();
 }

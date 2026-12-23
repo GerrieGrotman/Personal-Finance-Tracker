@@ -10,15 +10,14 @@ public sealed class JobWorker(JobQueue queue, IStatementParser parser, ISlipOcr 
         {
             try
             {
-                var raw = job.Kind == "ocr"
-                    ? await ocr.ReadAsync(job.Payload, cancellationToken)
-                    : await parser.ParseAsync(job.Payload, cancellationToken);
                 if (job.Kind == "ocr")
                 {
-                    await slips.PostAsync(job.IdempotencyKey, SlipCaptureJson.FromOcr(job.Payload, raw), cancellationToken);
+                    var prepared = await SlipPdfJob.PrepareAsync(job.Payload, ocr, cancellationToken);
+                    await slips.PostAsync(job.IdempotencyKey, SlipCaptureJson.FromOcr(prepared.FileId, prepared.OcrText), cancellationToken);
                 }
                 else
                 {
+                    var raw = await parser.ParseAsync(job.Payload, cancellationToken);
                     await poster.PostAsync(job.IdempotencyKey, raw, cancellationToken);
                 }
 
