@@ -1,6 +1,6 @@
 # Ledger
 
-Owns accounts, and later transactions, statement import and cards. Does not own categories, documents or reports.
+Owns accounts, transactions, statement import, cards and manual allocation splits. Does not own categories, documents or reports. `POST /transactions/split` replaces a transaction's allocations. The lines must add up to the transaction amount.
 
 ## Public contracts
 
