@@ -18,7 +18,7 @@ internal sealed class CaptureSlipEndpoint(ISender sender) : IEndpoint
 
         var lines = (body.Lines ?? []).Select(line => new CaptureSlipLine(line.Text, line.Amount)).ToArray();
         var result = await sender.Send(
-            new CaptureSlipCommand(body.FileId, body.Supplier ?? "", body.CapturedOn, body.Kind ?? "slip", body.Cash, body.Total, body.Vat, body.Discount, body.Partial, lines),
+            new CaptureSlipCommand(body.FileId, body.Supplier ?? "", body.CapturedOn, body.Kind ?? "slip", body.Cash, body.Total, body.Vat, body.Discount, body.Partial, lines, body.CardLast4),
             cancellationToken);
         return result.IsSuccess
             ? EndpointResult.Created(new { slipId = result.Value.SlipId, lines = result.Value.Lines })
@@ -27,5 +27,5 @@ internal sealed class CaptureSlipEndpoint(ISender sender) : IEndpoint
 
     private sealed record LineBody(string Text, decimal Amount);
 
-    private sealed record Body(string FileId, string? Supplier, DateOnly? CapturedOn, string? Kind, bool Cash, decimal Total, decimal Vat, decimal Discount, bool Partial, IReadOnlyList<LineBody>? Lines);
+    private sealed record Body(string FileId, string? Supplier, DateOnly? CapturedOn, string? Kind, bool Cash, decimal Total, decimal Vat, decimal Discount, bool Partial, IReadOnlyList<LineBody>? Lines, string? CardLast4);
 }

@@ -6,12 +6,14 @@ using FinanceApp.Documents.Adapters.Slices.AllocateSlipLine;
 using FinanceApp.Documents.Adapters.Slices.CaptureSlip;
 using FinanceApp.Documents.Adapters.Slices.ListSlips;
 using FinanceApp.Documents.Adapters.Slices.MatchSlip;
+using FinanceApp.Documents.Adapters.Slices.SuggestSlipMatches;
 using FinanceApp.Documents.Adapters.Storage;
 using FinanceApp.Documents.Application.Ports;
 using FinanceApp.Documents.Application.Slices.AllocateSlipLine;
 using FinanceApp.Documents.Application.Slices.CaptureSlip;
 using FinanceApp.Documents.Application.Slices.ListSlips;
 using FinanceApp.Documents.Application.Slices.MatchSlip;
+using FinanceApp.Documents.Application.Slices.SuggestSlipMatches;
 using FinanceApp.Documents.Contracts;
 using FluentValidation;
 using Microsoft.EntityFrameworkCore;
@@ -65,14 +67,17 @@ public static class DocumentsModule
         services.AddScoped<ICommandHandler<AllocateSlipLineCommand, AllocateSlipLineResult>, AllocateSlipLineCommandHandler>();
         services.AddScoped<ICommandHandler<MatchSlipCommand, MatchSlipResult>, MatchSlipCommandHandler>();
         services.AddScoped<IScopedQueryHandler<ListSlipsQuery, IReadOnlyList<SlipListItem>>, ListSlipsQueryHandler>();
+        services.AddScoped<IScopedQueryHandler<SuggestSlipMatchesQuery, SuggestSlipMatchesResult>, SuggestSlipMatchesQueryHandler>();
         services.AddScoped<IValidator<CaptureSlipCommand>, CaptureSlipValidator>();
         services.AddScoped<IValidator<AllocateSlipLineCommand>, AllocateSlipLineValidator>();
         services.AddScoped<IValidator<MatchSlipCommand>, MatchSlipValidator>();
         services.AddScoped<IValidator<ListSlipsQuery>, ListSlipsValidator>();
+        services.AddScoped<IValidator<SuggestSlipMatchesQuery>, SuggestSlipMatchesValidator>();
         services.AddScoped<IEndpoint, CaptureSlipEndpoint>();
         services.AddScoped<IEndpoint, ListSlipsEndpoint>();
         services.AddScoped<IEndpoint, AllocateSlipLineEndpoint>();
         services.AddScoped<IEndpoint, MatchSlipEndpoint>();
+        services.AddScoped<IEndpoint, SuggestSlipMatchesEndpoint>();
         return services;
     }
 

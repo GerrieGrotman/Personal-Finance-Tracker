@@ -34,7 +34,7 @@ internal sealed class Slip : AggregateRoot<SlipId>
 {
     private readonly List<SlipLine> _lines;
 
-    private Slip(SlipId id, Guid ownerId, string fileId, string supplier, DateOnly capturedOn, string kind, bool cash, decimal total, decimal vat, decimal discount, List<SlipLine> lines)
+    private Slip(SlipId id, Guid ownerId, string fileId, string supplier, DateOnly capturedOn, string kind, bool cash, decimal total, decimal vat, decimal discount, string? cardLast4, List<SlipLine> lines)
         : base(id)
     {
         OwnerId = ownerId;
@@ -46,6 +46,7 @@ internal sealed class Slip : AggregateRoot<SlipId>
         Total = total;
         Vat = vat;
         Discount = discount;
+        CardLast4 = cardLast4;
         _lines = lines;
     }
 
@@ -58,6 +59,7 @@ internal sealed class Slip : AggregateRoot<SlipId>
     public decimal Total { get; }
     public decimal Vat { get; }
     public decimal Discount { get; }
+    public string? CardLast4 { get; }
     public Guid? MatchedTransactionId { get; private set; }
     public bool Linked => MatchedTransactionId is not null;
     public IReadOnlyList<SlipLine> Lines => _lines;
@@ -75,7 +77,8 @@ internal sealed class Slip : AggregateRoot<SlipId>
         decimal discount,
         IReadOnlyList<(Guid LineId, string Text, decimal Amount)> lines,
         bool partial,
-        Guid remainderId)
+        Guid remainderId,
+        string? cardLast4 = null)
     {
         if (string.IsNullOrWhiteSpace(fileId))
         {
@@ -112,7 +115,7 @@ internal sealed class Slip : AggregateRoot<SlipId>
         }
 
         var normalisedKind = string.Equals(kind, "invoice", StringComparison.OrdinalIgnoreCase) ? "invoice" : "slip";
-        return new Slip(id, ownerId, fileId.Trim(), supplier.Trim(), capturedOn, normalisedKind, cash, total, vat, discount, built);
+        return new Slip(id, ownerId, fileId.Trim(), supplier.Trim(), capturedOn, normalisedKind, cash, total, vat, discount, NormaliseLast4(cardLast4), built);
     }
 
     public void Match(Guid transactionId) => MatchedTransactionId = transactionId;
@@ -131,10 +134,22 @@ internal sealed class Slip : AggregateRoot<SlipId>
         decimal vat,
         decimal discount,
         Guid? matched,
-        IEnumerable<SlipLine> lines)
+        IEnumerable<SlipLine> lines,
+        string? cardLast4 = null)
     {
-        var slip = new Slip(id, ownerId, fileId, supplier, capturedOn, kind, cash, total, vat, discount, lines.ToList());
+        var slip = new Slip(id, ownerId, fileId, supplier, capturedOn, kind, cash, total, vat, discount, cardLast4, lines.ToList());
         slip.MatchedTransactionId = matched;
         return slip;
+    }
+
+    private static string? NormaliseLast4(string? cardLast4)
+    {
+        if (string.IsNullOrWhiteSpace(cardLast4))
+        {
+            return null;
+        }
+
+        var digits = new string(cardLast4.Where(char.IsDigit).ToArray());
+        return digits.Length >= 4 ? digits[^4..] : null;
     }
 }

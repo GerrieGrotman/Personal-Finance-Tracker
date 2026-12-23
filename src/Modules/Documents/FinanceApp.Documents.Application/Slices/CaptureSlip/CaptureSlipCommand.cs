@@ -16,6 +16,7 @@ internal sealed record CaptureSlipCommand(
     decimal Vat,
     decimal Discount,
     bool Partial,
-    IReadOnlyList<CaptureSlipLine> Lines) : ICommand<CaptureSlipResult>;
+    IReadOnlyList<CaptureSlipLine> Lines,
+    string? CardLast4 = null) : ICommand<CaptureSlipResult>;
 
 internal sealed record CaptureSlipResult(Guid SlipId, int Lines);

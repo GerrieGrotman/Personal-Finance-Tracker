@@ -8,5 +8,6 @@ internal sealed class CaptureSlipValidator : AbstractValidator<CaptureSlipComman
     {
         RuleFor(x => x.FileId).NotEmpty().MaximumLength(200);
         RuleFor(x => x.Supplier).MaximumLength(80);
+        RuleFor(x => x.CardLast4).MaximumLength(16).When(x => x.CardLast4 is not null);
     }
 }

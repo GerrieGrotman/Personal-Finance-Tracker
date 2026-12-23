@@ -25,7 +25,8 @@ internal sealed class CaptureSlipCommandHandler(ISlipStore slips, ICurrentUser u
             command.Discount,
             lines,
             command.Partial,
-            ids.NewGuid());
+            ids.NewGuid(),
+            command.CardLast4);
         if (slip.IsFailure)
         {
             return slip.Error;

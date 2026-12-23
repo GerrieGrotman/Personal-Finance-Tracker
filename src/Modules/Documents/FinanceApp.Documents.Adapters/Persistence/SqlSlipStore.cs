@@ -36,6 +36,14 @@ internal sealed class SqlSlipStore(DocumentsDbContext db) : ISlipStore, IDocumen
         return rows.Select(Restore).ToArray();
     }
 
+    public async Task<SlipMatchSource?> ReadMatchSourceAsync(Guid slipId, CancellationToken cancellationToken)
+    {
+        var row = await db.Slips.AsNoTracking().FirstOrDefaultAsync(slip => slip.Id == slipId, cancellationToken);
+        return row is null
+            ? null
+            : new SlipMatchSource(row.Id, row.OwnerId, row.Supplier, row.CapturedOn, row.Total, row.Cash, row.MatchedTransactionId is not null, row.CardLast4);
+    }
+
     public Task CommitAsync(CancellationToken cancellationToken) => db.SaveChangesAsync(cancellationToken);
 
     public async Task<IReadOnlyList<CashSlipLine>> CashLinesAsync(Guid ownerId, DateOnly from, DateOnly to, CancellationToken cancellationToken)
@@ -64,6 +72,7 @@ internal sealed class SqlSlipStore(DocumentsDbContext db) : ISlipStore, IDocumen
         Total = slip.Total,
         Vat = slip.Vat,
         Discount = slip.Discount,
+        CardLast4 = slip.CardLast4,
         Lines = slip.Lines.Select(line => new SlipLineRow
         {
             Id = line.Id,
@@ -87,6 +96,6 @@ internal sealed class SqlSlipStore(DocumentsDbContext db) : ISlipStore, IDocumen
 
             return restored;
         });
-        return Slip.Restore(new SlipId(row.Id), row.OwnerId, row.FileId, row.Supplier, row.CapturedOn, row.Kind, row.Cash, row.Total, row.Vat, row.Discount, row.MatchedTransactionId, lines);
+        return Slip.Restore(new SlipId(row.Id), row.OwnerId, row.FileId, row.Supplier, row.CapturedOn, row.Kind, row.Cash, row.Total, row.Vat, row.Discount, row.MatchedTransactionId, lines, row.CardLast4);
     }
 }

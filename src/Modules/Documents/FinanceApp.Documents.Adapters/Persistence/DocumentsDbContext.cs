@@ -15,6 +15,7 @@ internal sealed class SlipRow
     public decimal Vat { get; set; }
     public decimal Discount { get; set; }
     public Guid? MatchedTransactionId { get; set; }
+    public string? CardLast4 { get; set; }
     public List<SlipLineRow> Lines { get; set; } = [];
 }
 
@@ -44,6 +45,7 @@ internal sealed class DocumentsDbContext(DbContextOptions<DocumentsDbContext> op
             entity.Property(row => row.FileId).HasMaxLength(200);
             entity.Property(row => row.Supplier).HasMaxLength(80);
             entity.Property(row => row.Kind).HasMaxLength(20);
+            entity.Property(row => row.CardLast4).HasMaxLength(4);
             entity.Property(row => row.Total).HasPrecision(18, 2);
             entity.Property(row => row.Vat).HasPrecision(18, 2);
             entity.Property(row => row.Discount).HasPrecision(18, 2);
