@@ -84,7 +84,7 @@ Sign-in is Google, checked in the API, with an allow-list of invited subjects. N
 
 ## Decisions since phase 0
 
-- Original documents (slip and invoice PDFs, statements) are stored in the owner's Google Drive (ADR-0015). A slip is one PDF. Photos are combined into that PDF, one image per page. A card-machine slip is a payment page of the same PDF. The Documents module keeps a provider-neutral `IDocumentFileStore`. The Drive adapter uses an app folder and stores the file id on the document. OAuth scope is `drive.file`. Blob or OneDrive would be a different adapter.
+- Original documents (slip and invoice PDFs, statements) are stored in the owner's Google Drive (ADR-0015). A slip is one PDF. JPEG, PNG and HEIC photos are combined into that PDF, one image per page. The desktop worker converts PNG and HEIC. A card-machine slip is a payment page of the same PDF. The Documents module keeps a provider-neutral `IDocumentFileStore`. The Drive adapter uses an app folder and stores the file id on the document. OAuth scope is `drive.file`. Blob or OneDrive would be a different adapter.
 - The Gmail invoice watcher stays in phase 4.
 
 ## Open points
