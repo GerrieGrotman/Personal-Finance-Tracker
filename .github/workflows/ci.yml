@@ -13,6 +13,8 @@ jobs:
       - uses: actions/setup-dotnet@v4
         with:
           dotnet-version: 8.0.x
+      - name: HEIC decoder
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq libheif1 libheif-plugin-libde265
       - name: Build
         run: dotnet build FinanceApp.sln -warnaserror --nologo
       - name: Architecture tests

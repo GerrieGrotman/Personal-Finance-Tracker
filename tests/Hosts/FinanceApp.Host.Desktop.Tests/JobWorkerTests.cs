@@ -104,7 +104,7 @@ public sealed class JobWorkerTests : IDisposable
     public void Png_and_heic_photos_become_pages_of_the_slip_pdf()
     {
         var png = Convert.FromBase64String("iVBORw0KGgoAAAANSUhEUgAAAAgAAAAICAIAAABLbSncAAAACXBIWXMAAAABAAAAAQBPJcTWAAAAEElEQVR4nGNgYPiHAw0pCQCQsD+BbU3KfAAAAABJRU5ErkJggg==");
-        var heic = Convert.FromBase64String("AAAAHGZ0eXBoZWljAAAAAG1pZjFoZWljbWlhZgAAAXxtZXRhAAAAAAAAACFoZGxyAAAAAAAAAABwaWN0AAAAAAAAAAAAAAAAAAAAACJpbG9jAAAAAERAAAEAAQAAAAABoAABAAAAAAAAADMAAAAjaWluZgAAAAAAAQAAABVpbmZlAgAAAAABAABodmMxAAAAAA5waXRtAAAAAAABAAAA/GlwcnAAAADcaXBjbwAAAHVodmNDAQNwAAAAkAAAAAAAHvAA/P34+AAADwNgAAEAGEABDAH//wNwAAADAJAAAAMAAAMAHroCQGEAAQApQgEBA3AAAAMAkAAAAwAAAwAeoCCBBZbqrprm4CGgwIAAAAyAAAADAIRiAAEABkQBwXPBiQAAABNjb2xybmNseAABAA0ABoAAAAAUaXNwZQAAAAAAAABAAAAAQAAAAChjbGFwAAAACAAAAAEAAAAIAAAAAf///8gAAAAC////yAAAAAIAAAAQcGl4aQAAAAADCAgIAAAAGGlwbWEAAAAAAAAAAQABBYECAwWEAAAAO21kYXQAAAAvKAGvEyFkY0D1JyL//7edIg+0Dkf2XZYWdyugwVvy+sD2ZJvA86qRnoCHaacwFXg=");
+        var heic = Convert.FromBase64String("AAAAHGZ0eXBoZWljAAAAAG1pZjFoZWljbWlhZgAAAXxtZXRhAAAAAAAAACFoZGxyAAAAAAAAAABwaWN0AAAAAAAAAAAAAAAAAAAAACJpbG9jAAAAAERAAAEAAQAAAAABoAABAAAAAAAAADYAAAAjaWluZgAAAAAAAQAAABVpbmZlAgAAAAABAABodmMxAAAAAA5waXRtAAAAAAABAAAA/GlwcnAAAADcaXBjbwAAAHVodmNDAQNwAAAAkAAAAAAAHvAA/P34+AAADwNgAAEAGEABDAH//wNwAAADAJAAAAMAAAMAHroCQGEAAQApQgEBA3AAAAMAkAAAAwAAAwAeoCCBBZbqrprm4CGgwIAAAAyAAAADAIRiAAEABkQBwXPBiQAAABNjb2xybmNseAABAA0ABoAAAAAUaXNwZQAAAAAAAABAAAAAQAAAAChjbGFwAAAACAAAAAEAAAAIAAAAAf///8gAAAAC////yAAAAAIAAAAQcGl4aQAAAAADCAgIAAAAGGlwbWEAAAAAAAAAAQABBYECAwWEAAAAPm1kYXQAAAAyKAGvBPIWhzRxZNLf/jw//I/sh5//2iABJtUI7P1SxGAmv3XroGTEzROpbNAoK6inXqY=");
         var pngPath = Path.Combine(Path.GetTempPath(), "slip-page-" + Guid.NewGuid().ToString("N") + ".png");
         var heicPath = Path.Combine(Path.GetTempPath(), "slip-page-" + Guid.NewGuid().ToString("N") + ".heic");
         File.WriteAllBytes(pngPath, png);
@@ -125,6 +125,24 @@ public sealed class JobWorkerTests : IDisposable
         {
             File.Delete(pngPath);
             File.Delete(heicPath);
+        }
+    }
+
+    [Fact]
+    public void A_duplicate_payment_photo_does_not_add_another_pdf_page()
+    {
+        var jpeg = Convert.FromBase64String("/9j/4AAQSkZJRgABAgAAAQABAAD//gAQTGF2YzYwLjMxLjEwMgD/2wBDAAgEBAQEBAUFBQUFBQYGBgYGBgYGBgYGBgYHBwcICAgHBwcGBgcHCAgICAkJCQgICAgJCQoKCgwMCwsODg4RERT/xABMAAEBAAAAAAAAAAAAAAAAAAAABgEBAQAAAAAAAAAAAAAAAAAABgcQAQAAAAAAAAAAAAAAAAAAAAARAQAAAAAAAAAAAAAAAAAAAAD/wAARCAAIAAgDASIAAhEAAxEA/9oADAMBAAIRAxEAPwCLAFF/f//Z");
+        var first = Path.Combine(Path.GetTempPath(), "slip-page-" + Guid.NewGuid().ToString("N") + ".jpg");
+        File.WriteAllBytes(first, jpeg);
+        try
+        {
+            var pdf = SlipPdf.Assemble([new SlipPdfPage(first, "payment")], null);
+            var again = SlipPdf.Assemble([new SlipPdfPage(first, "payment")], pdf);
+            Assert.Equal(SlipPdf.PageCount(pdf), SlipPdf.PageCount(again));
+        }
+        finally
+        {
+            File.Delete(first);
         }
     }
 

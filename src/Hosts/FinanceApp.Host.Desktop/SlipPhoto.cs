@@ -25,11 +25,18 @@ internal static class SlipPhoto
             throw new InvalidOperationException("Slip photos must be JPEG, PNG or HEIC, one image per page.");
         }
 
-        EnsureHeif();
-        using var image = Image.Load(bytes);
-        using var output = new MemoryStream();
-        image.Save(output, new JpegEncoder { Quality = 90 });
-        return output.ToArray();
+        try
+        {
+            EnsureHeif();
+            using var image = Image.Load(bytes);
+            using var output = new MemoryStream();
+            image.Save(output, new JpegEncoder { Quality = 90 });
+            return output.ToArray();
+        }
+        catch (Exception ex) when (IsHeic(bytes) && ex is not InvalidOperationException)
+        {
+            return ConvertHeicWithTool(path);
+        }
     }
 
     public static bool IsJpeg(byte[] bytes) =>
@@ -76,6 +83,60 @@ internal static class SlipPhoto
         return IntPtr.Zero;
     }
 
+    private static byte[] ConvertHeicWithTool(string path)
+    {
+        var output = Path.Combine(Path.GetTempPath(), "slip-heic-" + Guid.NewGuid().ToString("N") + ".jpg");
+        try
+        {
+            foreach (var tool in new[] { "heif-convert", "ffmpeg" })
+            {
+                if (!TryRun(tool, tool == "ffmpeg" ? $"-y -i \"{path}\" \"{output}\"" : $"\"{path}\" \"{output}\""))
+                {
+                    continue;
+                }
+
+                if (File.Exists(output) && new FileInfo(output).Length > 0)
+                {
+                    return File.ReadAllBytes(output);
+                }
+            }
+        }
+        finally
+        {
+            if (File.Exists(output))
+            {
+                File.Delete(output);
+            }
+        }
+
+        throw new InvalidOperationException("This HEIC photo could not be decoded. Install libheif with an HEVC plugin, or heif-convert.");
+    }
+
+    private static bool TryRun(string fileName, string arguments)
+    {
+        try
+        {
+            var start = new System.Diagnostics.ProcessStartInfo(fileName, arguments)
+            {
+                RedirectStandardOutput = true,
+                RedirectStandardError = true,
+                UseShellExecute = false
+            };
+            using var process = System.Diagnostics.Process.Start(start);
+            if (process is null)
+            {
+                return false;
+            }
+
+            process.WaitForExit(30000);
+            return process.ExitCode == 0;
+        }
+        catch (Exception ex) when (ex is System.ComponentModel.Win32Exception or InvalidOperationException)
+        {
+            return false;
+        }
+    }
+
     private static void EnsureHeif()
     {
         if (_heifReady)
@@ -91,6 +152,12 @@ internal static class SlipPhoto
             }
 
             NativeLibrary.SetDllImportResolver(typeof(HeifContext).Assembly, ResolveHeif);
+            var plugin = "/usr/lib/x86_64-linux-gnu/libheif/plugins";
+            if (Directory.Exists(plugin) && string.IsNullOrWhiteSpace(Environment.GetEnvironmentVariable("LIBHEIF_PLUGIN_PATH")))
+            {
+                Environment.SetEnvironmentVariable("LIBHEIF_PLUGIN_PATH", plugin);
+            }
+
             new HeifConfigurationModule().Configure(Configuration.Default);
             _heifReady = true;
         }
