@@ -20,6 +20,7 @@ Ledger owns accounts and, in later phases, transactions, statement import and ca
 2. The stored number is masked: at most four digits, or a value containing `*`. A full number is `Ledger.Account.NumberNotMasked`.
 3. An account has an owner. `UserId.Empty` is rejected.
 4. `ListAccounts` applies account scope. The app Owner does not see an account they do not own and that was not shared with them.
+5. Allocation lines add up to the transaction amount. A percentage split over 100% is rejected. A split under 100% stores the remainder on Unallocated.
 
 ## Events in
 
@@ -47,7 +48,8 @@ Ledger owns accounts and, in later phases, transactions, statement import and ca
 | ListTransactions | query | View |
 | ShareAccount | command | ManageAccounts |
 | RecordBalance | command | ManageAccounts. A manual dated balance for an account with no statement. |
-| SplitTransaction | command | ManageAccounts. Allocations must add up to the transaction amount. |
+| SplitTransaction | command | ManageAccounts. Amount or percentage split. Lines add up to the transaction amount. Work notes and a staff-payment flag are optional. |
+| GetTransaction | query | View. One transaction and its allocation lines. Scoped. |
 | OnClassificationDecided | event | — |
 
 <!-- slice-index:start -->

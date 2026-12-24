@@ -13,7 +13,7 @@ internal sealed class ExportPresetQueryHandler(ILedgerQueries ledger, ICategoris
     {
         var year = new TaxYear(query.TaxYear);
         var grants = scope.AccountGrants.ToDictionary(pair => pair.Key, pair => (int)pair.Value);
-        var rows = await ledger.ReportTransactionsAsync(scope.UserId.Value, grants, year.Start, year.End, (int)AccountAccessLevel.Transactions, cancellationToken);
+        var rows = await ledger.ReportSpendingRowsAsync(scope.UserId.Value, grants, year.Start, year.End, (int)AccountAccessLevel.Transactions, cancellationToken);
         var visible = scope.ApplyCategories(
             scope.ApplyTo(rows.AsQueryable(), row => row.AccountId, row => row.OwnerId, AccountAccessLevel.Transactions),
             row => row.CategoryId).ToList();
@@ -25,7 +25,9 @@ internal sealed class ExportPresetQueryHandler(ILedgerQueries ledger, ICategoris
 
         var workbook = WorkbookFile.Base64(query.Preset == "cgt" ? "CGT proof" : "Tax year", sheet =>
         {
-            string[] headers = ["Date", "Description", "Amount", "Account", "Kind"];
+            string[] headers = query.Preset == "cgt"
+                ? ["Date", "Description", "Amount", "Account", "Kind", "Work note"]
+                : ["Date", "Description", "Amount", "Account", "Kind"];
             for (var column = 0; column < headers.Length; column++)
             {
                 sheet.Cell(1, column + 1).Value = headers[column];
@@ -39,6 +41,10 @@ internal sealed class ExportPresetQueryHandler(ILedgerQueries ledger, ICategoris
                 sheet.Cell(index + 2, 3).Value = row.Amount;
                 sheet.Cell(index + 2, 4).Value = row.AccountName;
                 sheet.Cell(index + 2, 5).Value = row.Kind;
+                if (query.Preset == "cgt")
+                {
+                    sheet.Cell(index + 2, 6).Value = row.Note ?? row.WorkNote ?? "";
+                }
             }
         });
         var name = query.Preset == "cgt" ? $"cgt-proof-{query.TaxYear}.xlsx" : $"tax-year-{query.TaxYear}.xlsx";

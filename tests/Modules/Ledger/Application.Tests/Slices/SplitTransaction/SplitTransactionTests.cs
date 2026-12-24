@@ -8,7 +8,7 @@ public class SplitTransactionTests
     public void A_manual_split_must_add_up_to_the_transaction_amount()
     {
         var source = File.ReadAllText(Path.Combine(FindRoot(), "src", "Modules", "Ledger", "FinanceApp.Ledger.Application", "Slices", "SplitTransaction", "SplitTransactionCommandHandler.cs"));
-        Assert.Contains("Allocations must add up", source, StringComparison.Ordinal);
+        Assert.Contains("AllocationSplit.Resolve", source, StringComparison.Ordinal);
         Assert.Contains("ReplaceAsync", source, StringComparison.Ordinal);
     }
 

@@ -35,7 +35,26 @@ public sealed record TransactionListItemDto(
     decimal Amount,
     decimal Balance,
     Guid OwnerId,
-    Guid? CategoryId);
+    Guid? CategoryId,
+    bool StaffPayment = false,
+    string? WorkNote = null,
+    decimal AllocatedPercent = 100,
+    decimal RemainingPercent = 0);
+
+public sealed record AllocationItemDto(Guid ChartId, decimal Amount, decimal? Percentage, string? Note);
+
+public sealed record TransactionDetailDto(
+    Guid TransactionId,
+    Guid AccountId,
+    DateOnly Date,
+    string Description,
+    decimal Amount,
+    Guid? CategoryId,
+    bool StaffPayment,
+    string? WorkNote,
+    decimal AllocatedPercent,
+    decimal RemainingPercent,
+    IReadOnlyList<AllocationItemDto> Allocations);
 
 public sealed record ShareAccountRequest(Guid AccountId, Guid GranteeUserId, string Level);
 

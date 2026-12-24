@@ -19,7 +19,7 @@ public sealed record PendingRuleDto(Guid RuleId, string Token, Guid CategoryId, 
 
 public sealed record PastChoiceDto(Guid AccountId, int Count);
 
-public sealed record TriageItemDto(Guid TransactionId, DateOnly Date, string Description, decimal Amount, string Reason, IReadOnlyList<PastChoiceDto> PastChoices, Guid? SlipId = null, Guid? LineId = null);
+public sealed record TriageItemDto(Guid TransactionId, DateOnly Date, string Description, decimal Amount, string Reason, IReadOnlyList<PastChoiceDto> PastChoices, Guid? SlipId = null, Guid? LineId = null, decimal AllocatedPercent = 0, decimal RemainingPercent = 100, bool StaffPayment = false, string? WorkNote = null);
 
 public sealed record SlipLineDto(Guid LineId, string Text, decimal Amount, Guid? ChartId, bool Remainder);
 
@@ -172,8 +172,14 @@ public sealed class FinanceApiClient(HttpClient http)
     public Task<SlipMatchSuggestionDto> SuggestSlipMatchesAsync(Guid slipId, CancellationToken cancellationToken) =>
         GetAsync<SlipMatchSuggestionDto>($"slips/{slipId}/matches", cancellationToken);
 
+    public Task<TransactionDetailDto> GetTransactionAsync(Guid transactionId, CancellationToken cancellationToken) =>
+        GetAsync<TransactionDetailDto>("transactions/" + transactionId, cancellationToken);
+
     public Task SplitTransactionAsync(Guid transactionId, IReadOnlyList<(Guid ChartId, decimal Amount)> lines, CancellationToken cancellationToken) =>
-        PostAsync("transactions/split", new { transactionId, lines = lines.Select(line => new { chartId = line.ChartId, amount = line.Amount }) }, cancellationToken);
+        SplitTransactionAsync(transactionId, lines.Select(line => new AllocationItemDto(line.ChartId, line.Amount, null, null)).ToArray(), false, null, cancellationToken);
+
+    public Task SplitTransactionAsync(Guid transactionId, IReadOnlyList<AllocationItemDto> lines, bool staffPayment, string? workNote, CancellationToken cancellationToken) =>
+        PostAsync("transactions/split", new { transactionId, staffPayment, workNote, lines = lines.Select(line => new { chartId = line.ChartId, amount = line.Amount, percentage = line.Percentage, note = line.Note }) }, cancellationToken);
 
     public Task RejectRuleAsync(Guid ruleId, CancellationToken cancellationToken) =>
         PostAsync("rules/" + ruleId + "/reject", new { }, cancellationToken);

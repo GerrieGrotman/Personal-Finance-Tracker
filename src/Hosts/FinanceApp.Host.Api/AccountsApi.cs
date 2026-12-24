@@ -97,6 +97,13 @@ public sealed class AccountsApi(
         CancellationToken cancellationToken) =>
         Dispatch(request, "GET", "/transactions", cancellationToken);
 
+    [Function("GetTransaction")]
+    public Task<HttpResponseData> GetTransaction(
+        [HttpTrigger(AuthorizationLevel.Anonymous, "get", Route = "transactions/{transactionId}")] HttpRequestData request,
+        string transactionId,
+        CancellationToken cancellationToken) =>
+        Dispatch(request, "GET", "/transactions/{transactionId}", cancellationToken, new Dictionary<string, string> { ["transactionId"] = transactionId });
+
     [Function("SignIn")]
     public Task<HttpResponseData> SignIn(
         [HttpTrigger(AuthorizationLevel.Anonymous, "post", Route = "sign-in")] HttpRequestData request,

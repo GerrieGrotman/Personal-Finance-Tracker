@@ -6,5 +6,6 @@
     <InternalsVisibleTo Include="FinanceApp.Categorisation.Application" />
     <InternalsVisibleTo Include="FinanceApp.Categorisation.Adapters" />
     <InternalsVisibleTo Include="FinanceApp.Categorisation.Application.Tests" />
+    <InternalsVisibleTo Include="FinanceApp.Categorisation.Adapters.IntegrationTests" />
   </ItemGroup>
 </Project>

@@ -13,7 +13,7 @@ Owns the chart of accounts, areas and versioned rules. A category id is an accou
 
 ## Invariants
 
-A `manual` classification is never overwritten by a rule run. Only `rule` and `me` sources auto-apply. Item rules are tried before supplier rules. Equal priority with different accounts does not classify. A mixed supplier with no item rule goes to triage. Farm property improvements do not count in spending and stay separate from farm equipment. Allocations for one transaction add up to its amount. Reports use allocations when they exist and do not also count the transaction.
+A `manual` classification is never overwritten by a rule run. Only `rule` and `me` sources auto-apply. Item rules are tried before supplier rules. Equal priority with different accounts does not classify. A mixed supplier with no item rule goes to triage. Farm property improvements do not count in spending and stay separate from farm equipment. Allocations for one transaction add up to its amount. A remainder on Unallocated keeps the payment in triage. Reports use allocations when they exist and do not also count the transaction.
 
 ## Events in
 

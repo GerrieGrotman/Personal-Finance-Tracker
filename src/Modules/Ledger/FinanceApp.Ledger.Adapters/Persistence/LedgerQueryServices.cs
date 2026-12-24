@@ -17,7 +17,7 @@ internal sealed class EfLedgerQueries(LedgerDbContext db) : ILedgerQueries
         CancellationToken cancellationToken)
     {
         var grants = accountAccess.ToDictionary(pair => pair.Key, pair => (AccountAccessLevel)pair.Value);
-        var scope = AccessScope.Create(new UserId(userId), false, [Right.View], null, grants);
+        var scope = AccessScope.Create(new UserId(userId), false, [Right.View], null, grants, seesAllCategories: true);
         var rows = db.Transactions.AsNoTracking().Where(row => row.Date >= from && row.Date <= to);
         var visible = scope.ApplyCategories(
             scope.ApplyTo(rows, accountColumn: row => row.AccountId, ownerColumn: row => row.OwnerId, minimum: AccountAccessLevel.Transactions),
@@ -53,7 +53,7 @@ internal sealed class EfLedgerQueries(LedgerDbContext db) : ILedgerQueries
         var rows = await filtered.ToListAsync(cancellationToken);
         var accounts = await db.Accounts.AsNoTracking().ToDictionaryAsync(account => account.Id, cancellationToken);
         var cards = await db.Cards.AsNoTracking().ToDictionaryAsync(card => card.Id, cancellationToken);
-        return rows.Select(row =>
+        var mapped = rows.Select(row =>
         {
             accounts.TryGetValue(row.AccountId, out var account);
             CardRow? card = null;
@@ -76,8 +76,34 @@ internal sealed class EfLedgerQueries(LedgerDbContext db) : ILedgerQueries
                 row.CardId,
                 row.CardLast4 ?? card?.Last4,
                 card?.Label,
-                row.Kind);
+                row.Kind,
+                row.StaffPayment,
+                row.WorkNote);
         }).ToArray();
+        var ids = mapped.Select(item => item.TransactionId).ToHashSet();
+        var allocations = (await db.Allocations.AsNoTracking().ToListAsync(cancellationToken))
+            .Where(item => ids.Contains(item.TransactionId))
+            .ToList();
+        var remaining = allocations
+            .GroupBy(item => item.TransactionId)
+            .ToDictionary(group => group.Key, group => Remaining(mapped.First(item => item.TransactionId == group.Key).Amount, group));
+        return mapped.Select(item => item with
+        {
+            RemainingPercent = remaining.GetValueOrDefault(
+                item.TransactionId,
+                item.CategoryId is null || item.CategoryId == Guid.Parse("00000000-0000-0000-0000-0000000000a1") ? 100 : 0)
+        }).ToArray();
+    }
+
+    private static decimal Remaining(decimal amount, IEnumerable<AllocationRow> allocations)
+    {
+        var unallocated = allocations.Where(item => item.AccountId == Guid.Parse("00000000-0000-0000-0000-0000000000a1")).Sum(item => item.Amount);
+        if (amount == 0)
+        {
+            return unallocated == 0 ? 0 : 100;
+        }
+
+        return decimal.Round(Math.Abs(unallocated) / Math.Abs(amount) * 100m, 2, MidpointRounding.AwayFromZero);
     }
 
     public async Task<ReportTransactionRow?> FindTransactionAsync(Guid transactionId, CancellationToken cancellationToken)
@@ -116,7 +142,10 @@ internal sealed class EfLedgerQueries(LedgerDbContext db) : ILedgerQueries
     {
         var transactions = await ReportTransactionsAsync(userId, accountAccess, from, to, minimumAccess, cancellationToken);
         var ids = transactions.Select(row => row.TransactionId).ToArray();
-        var allocations = await db.Allocations.AsNoTracking().Where(row => ids.Contains(row.TransactionId)).ToListAsync(cancellationToken);
+        var idSet = ids.ToHashSet();
+        var allocations = (await db.Allocations.AsNoTracking().ToListAsync(cancellationToken))
+            .Where(row => idSet.Contains(row.TransactionId))
+            .ToList();
         var byTransaction = allocations.GroupBy(row => row.TransactionId).ToDictionary(group => group.Key, group => group.ToArray());
         var rows = new List<ReportTransactionRow>();
         foreach (var transaction in transactions)
@@ -129,7 +158,7 @@ internal sealed class EfLedgerQueries(LedgerDbContext db) : ILedgerQueries
 
             foreach (var line in lines)
             {
-                rows.Add(transaction with { Amount = line.Amount, CategoryId = line.AccountId });
+                rows.Add(transaction with { Amount = line.Amount, CategoryId = line.AccountId, Note = line.Note, Percentage = line.Percentage });
             }
         }
 
@@ -164,7 +193,8 @@ internal sealed class EfLedgerQueries(LedgerDbContext db) : ILedgerQueries
     private static AccessScope Scope(Guid userId, IReadOnlyDictionary<Guid, int> accountAccess)
     {
         var grants = accountAccess.ToDictionary(pair => pair.Key, pair => (AccountAccessLevel)pair.Value);
-        return AccessScope.Create(new UserId(userId), false, [Right.View], null, grants);
+        // Callers apply category scope. This query only enforces account access.
+        return AccessScope.Create(new UserId(userId), false, [Right.View], null, grants, seesAllCategories: true);
     }
 }
 

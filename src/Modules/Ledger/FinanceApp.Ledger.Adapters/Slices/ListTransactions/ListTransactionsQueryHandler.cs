@@ -45,7 +45,7 @@ internal sealed class ListTransactionsQueryHandler(LedgerDbContext db)
 
         return await visible.OrderByDescending(row => row.Date)
             .Select(row => new TransactionListItemDto(
-                row.Id, row.AccountId, row.Date, row.Time, row.TimeSource, row.Description, row.Amount, row.Balance, row.OwnerId, row.CategoryId))
+                row.Id, row.AccountId, row.Date, row.Time, row.TimeSource, row.Description, row.Amount, row.Balance, row.OwnerId, row.CategoryId, row.StaffPayment, row.WorkNote, 100, 0))
             .ToListAsync(cancellationToken);
     }
 }

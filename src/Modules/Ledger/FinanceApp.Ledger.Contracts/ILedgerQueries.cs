@@ -58,7 +58,12 @@ public sealed record ReportTransactionRow(
     Guid? CardId,
     string? CardLast4,
     string? CardLabel,
-    string Kind);
+    string Kind,
+    bool StaffPayment = false,
+    string? WorkNote = null,
+    string? Note = null,
+    decimal? Percentage = null,
+    decimal RemainingPercent = 0);
 
 public sealed record SnapshotPoint(DateOnly Date, decimal Balance, string Source);
 

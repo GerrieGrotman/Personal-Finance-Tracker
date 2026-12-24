@@ -18,4 +18,8 @@ internal sealed record TriageItem(
     string Reason,
     IReadOnlyList<PastChoice> PastChoices,
     Guid? SlipId = null,
-    Guid? LineId = null);
+    Guid? LineId = null,
+    decimal AllocatedPercent = 0,
+    decimal RemainingPercent = 100,
+    bool StaffPayment = false,
+    string? WorkNote = null);

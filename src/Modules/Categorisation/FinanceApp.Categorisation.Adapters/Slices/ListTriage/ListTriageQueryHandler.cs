@@ -30,19 +30,32 @@ internal sealed class ListTriageQueryHandler(ICatalogue catalogue, ILedgerQuerie
         var items = new List<TriageItem>();
         foreach (var row in visible)
         {
-            var decision = RuleBook.Decide(row.Description, rules, mixed, choices);
-            var unallocated = row.CategoryId is null || row.CategoryId == ChartOfAccounts.UnallocatedId;
-            if (!unallocated && decision.Rule is not null)
+            var remaining = row.RemainingPercent;
+            if (remaining <= 0)
             {
                 continue;
             }
 
+            var decision = RuleBook.Decide(row.Description, rules, mixed, choices);
+            var allocated = decimal.Round(100m - remaining, 2, MidpointRounding.AwayFromZero);
+            var progress = $"{allocated:0.##}% allocated · {remaining:0.##}% remaining";
+            var staff = row.StaffPayment || LooksLikeStaff(row.Description);
             var past = choices
                 .Where(choice => row.Description.Contains(choice.Token, StringComparison.OrdinalIgnoreCase))
                 .GroupBy(choice => choice.AccountId)
                 .Select(group => new PastChoice(group.Key, group.Count()))
                 .ToArray();
-            items.Add(new TriageItem(row.TransactionId, row.Date, row.Description, row.Amount, unallocated && decision.Rule is not null ? "unallocated" : decision.Reason, past));
+            items.Add(new TriageItem(
+                row.TransactionId,
+                row.Date,
+                row.Description,
+                row.Amount,
+                remaining < 100 ? progress : decision.Reason,
+                past,
+                AllocatedPercent: allocated,
+                RemainingPercent: remaining,
+                StaffPayment: staff,
+                WorkNote: row.WorkNote));
         }
 
         foreach (var line in await slips.RemaindersAsync(scope.UserId.Value, cancellationToken))
@@ -52,4 +65,9 @@ internal sealed class ListTriageQueryHandler(ICatalogue catalogue, ILedgerQuerie
 
         return items;
     }
+
+    private static bool LooksLikeStaff(string description) =>
+        description.Contains("wage", StringComparison.OrdinalIgnoreCase)
+        || description.Contains("staff", StringComparison.OrdinalIgnoreCase)
+        || description.Contains("salary", StringComparison.OrdinalIgnoreCase);
 }
