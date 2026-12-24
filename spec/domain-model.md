@@ -16,6 +16,8 @@ A statement belongs to an account and is unique by account and statement number.
 
 A transaction has an account, a date, an optional time and time source, description, amount, balance, statement, category id, area, card, and status. The fingerprint is a hash of account, date, amount, description and balance. Time is omitted when the source has none. Bank statement rows that only have a date store a date and a blank time.
 
+A transaction can be marked as a staff payment and can carry an overall work note. Allocations split the amount across accounting accounts. A line may store a percentage (0–100, two decimal places) and a work note. Percentages convert to ZAR cents that add up to the transaction total; a rounding cent goes to the largest share. Percentages over 100% are rejected. A split under 100% stores the remainder on Unallocated and stays in triage until every cent is on a real accounting account.
+
 ## Balance snapshot (Ledger, phase 1)
 
 Account, date, amount, source (`statement` or `manual`). The latest snapshot is the as-of balance. Manual entries are for accounts with no statements, such as cash or a loan that was added as an account.

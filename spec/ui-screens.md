@@ -1,0 +1,15 @@
+# Screens
+
+Illustrative names only.
+
+## Transactions
+
+The list opens a detail panel for one payment. The panel can mark a staff payment, store an overall work note, and split the amount by percentage across accounting accounts. Each line can carry a work note. A live remaining-percent figure shows what is still unallocated. Saving under 100% keeps the remainder on Unallocated.
+
+## Triage
+
+The queue lists payments that still have an Unallocated remainder, including a partial split. Each row shows allocated versus remaining percent, for example `40% allocated · 60% remaining`. An incomplete staff payment is highlighted. A percentage split and a work note can be saved from the row. The payment leaves the queue when 100% is on real accounting accounts.
+
+## Export
+
+CGT proof includes the allocation work note beside the allocated amount.

@@ -38,7 +38,7 @@
     {
         <table>
             <thead>
-                <tr><th>Date</th><th>Time</th><th>Description</th><th>Amount</th><th>Balance</th></tr>
+                <tr><th>Date</th><th>Time</th><th>Description</th><th>Amount</th><th>Balance</th><th></th></tr>
             </thead>
             <tbody>
                 @foreach (var row in rows)
@@ -49,7 +49,7 @@
                         <td>@row.Description</td>
                         <td class="num">@row.Amount.ToString("0.00")</td>
                         <td class="num">@row.Balance.ToString("0.00")</td>
-                        <td><button @onclick="() => StartSplit(row)">Split</button></td>
+                        <td><button @onclick="() => OpenDetailAsync(row)">Split</button></td>
                     </tr>
                 }
             </tbody>
@@ -57,20 +57,42 @@
     }
 </section>
 
-@if (splitFor is not null)
+@if (detail is not null)
 {
-    <section class="panel">
-        <h2>Split @splitFor.Description</h2>
-        <p>Amounts must add up to @splitFor.Amount.ToString("0.00").</p>
-        <label>Accounting account id <input @bind="splitAccount" /></label>
-        <label>Amount <input @bind="splitAmount" type="number" step="0.01" /></label>
+    <section class="panel @(detail.StaffPayment && detail.RemainingPercent > 0 ? "staff-open" : null)">
+        <h2>@(detail.StaffPayment ? "Staff payment" : "Transaction") · @detail.Description</h2>
+        <p>@detail.AllocatedPercent.ToString("0.##")% allocated · @detail.RemainingPercent.ToString("0.##")% remaining. Amounts must add up to @detail.Amount.ToString("0.00").</p>
+        <label><input type="checkbox" @bind="staffPayment" /> Staff payment</label>
+        <label>Overall work note <input @bind="workNote" maxlength="200" placeholder="General farm maintenance" /></label>
+        <label>Accounting account
+            <select @bind="splitAccount">
+                <option value="">Choose</option>
+                @foreach (var category in categories)
+                {
+                    <option value="@category.CategoryId">@category.Name</option>
+                }
+            </select>
+        </label>
+        <label>Percent <input @bind="splitPercent" type="number" step="0.01" min="0" max="100" /></label>
+        <label>Work note <input @bind="splitNote" maxlength="200" placeholder="Built a wall" /></label>
         <button @onclick="AddSplitLine">Add line</button>
+        <p>Live remaining: @LiveRemaining().ToString("0.##")%</p>
         <ul>
             @foreach (var line in splitLines)
             {
-                <li>@line.ChartId @line.Amount.ToString("0.00")</li>
+                <li>@NameOf(line.ChartId) · @((line.Percentage ?? 0).ToString("0.##"))% · @(line.Note ?? "")</li>
             }
         </ul>
+        @if (detail.Allocations.Count > 0)
+        {
+            <p>Saved split</p>
+            <ul>
+                @foreach (var line in detail.Allocations)
+                {
+                    <li>@NameOf(line.ChartId) · @line.Amount.ToString("0.00") · @((line.Percentage ?? 0).ToString("0.##"))% · @(line.Note ?? "")</li>
+                }
+            </ul>
+        }
         <button class="primary" disabled="@busy" @onclick="SaveSplitAsync">Save split</button>
     </section>
 }
@@ -78,35 +100,64 @@
 @code {
     private List<AccountListItemDto> accounts = [];
     private List<TransactionListItemDto> rows = [];
+    private List<CategoryItemDto> categories = [];
     private string accountId = "";
     private DateTime? from = new DateTime(2026, 3, 1);
     private DateTime? to = new DateTime(2027, 2, 28);
     private string text = "";
     private string? message;
     private bool busy;
-    private TransactionListItemDto? splitFor;
+    private TransactionDetailDto? detail;
+    private bool staffPayment;
+    private string workNote = "";
     private string splitAccount = "";
-    private decimal splitAmount;
-    private List<(Guid ChartId, decimal Amount)> splitLines = [];
+    private decimal splitPercent;
+    private string splitNote = "";
+    private List<AllocationItemDto> splitLines = [];
 
-    private void StartSplit(TransactionListItemDto row)
+    private async Task OpenDetailAsync(TransactionListItemDto row)
     {
-        splitFor = row;
-        splitLines = [];
-        splitAmount = row.Amount;
+        busy = true;
+        try
+        {
+            detail = await Api.GetTransactionAsync(row.TransactionId, CancellationToken.None);
+            staffPayment = detail.StaffPayment;
+            workNote = detail.WorkNote ?? "";
+            splitLines = detail.Allocations
+                .Where(line => line.ChartId != Guid.Parse("00000000-0000-0000-0000-0000000000a1") && line.Percentage is > 0)
+                .Select(line => new AllocationItemDto(line.ChartId, line.Amount, line.Percentage, line.Note))
+                .ToList();
+            splitPercent = detail.RemainingPercent == 0 ? 0 : detail.RemainingPercent;
+            splitNote = "";
+            splitAccount = "";
+        }
+        catch (Exception ex)
+        {
+            message = ex is FinanceApiException api ? api.Body : ex.Message;
+        }
+        finally
+        {
+            busy = false;
+        }
     }
 
     private void AddSplitLine()
     {
-        if (Guid.TryParse(splitAccount, out var chartId))
+        if (Guid.TryParse(splitAccount, out var chartId) && splitPercent > 0)
         {
-            splitLines.Add((chartId, splitAmount));
+            splitLines.Add(new AllocationItemDto(chartId, 0, splitPercent, string.IsNullOrWhiteSpace(splitNote) ? null : splitNote.Trim()));
+            splitNote = "";
         }
     }
 
+    private decimal LiveRemaining() => Math.Max(0, 100 - splitLines.Sum(line => line.Percentage ?? 0));
+
+    private string NameOf(Guid chartId) =>
+        categories.FirstOrDefault(category => category.CategoryId == chartId)?.Name ?? chartId.ToString("N")[..8];
+
     private async Task SaveSplitAsync()
     {
-        if (splitFor is null)
+        if (detail is null)
         {
             return;
         }
@@ -114,8 +165,8 @@
         busy = true;
         try
         {
-            await Api.SplitTransactionAsync(splitFor.TransactionId, splitLines, CancellationToken.None);
-            splitFor = null;
+            await Api.SplitTransactionAsync(detail.TransactionId, splitLines, staffPayment, string.IsNullOrWhiteSpace(workNote) ? null : workNote.Trim(), CancellationToken.None);
+            await OpenDetailAsync(new TransactionListItemDto(detail.TransactionId, detail.AccountId, detail.Date, null, "", detail.Description, detail.Amount, 0, Guid.Empty, detail.CategoryId));
             await LoadAsync();
         }
         catch (Exception ex)
@@ -148,6 +199,7 @@
         try
         {
             var nextAccounts = (await Api.ListAccountsAsync(null, CancellationToken.None)).ToList();
+            var nextCategories = (await Api.ListCategoriesAsync(CancellationToken.None)).ToList();
             Guid? filter = Guid.TryParse(accountId, out var id) ? id : null;
             var nextRows = (await Api.ListTransactionsAsync(
                 filter,
@@ -161,6 +213,7 @@
             }
 
             accounts = nextAccounts;
+            categories = nextCategories;
             rows = nextRows;
         }
         catch (Exception ex)
