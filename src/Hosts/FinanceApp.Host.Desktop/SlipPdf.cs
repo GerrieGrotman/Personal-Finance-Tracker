@@ -9,6 +9,21 @@ internal static class SlipPdf
 {
     public static byte[] Assemble(IReadOnlyList<SlipPdfPage> pages, byte[]? existingPdf)
     {
+        if (existingPdf is not null && IsPdf(existingPdf))
+        {
+            var existingPages = PageCount(existingPdf);
+            var paymentAlreadyThere = pages.Any(page => string.Equals(page.Role, "payment", StringComparison.OrdinalIgnoreCase))
+                && existingPages > 0
+                && pages.Count(page => string.Equals(page.Role, "payment", StringComparison.OrdinalIgnoreCase)) > 0
+                && pages.All(page => string.Equals(page.Role, "payment", StringComparison.OrdinalIgnoreCase));
+            if (paymentAlreadyThere)
+            {
+                return existingPdf;
+            }
+
+            pages = pages.Where(page => !string.Equals(page.Role, "payment", StringComparison.OrdinalIgnoreCase) || existingPages == 0).ToArray();
+        }
+
         if (pages.Count == 0)
         {
             if (existingPdf is null || !IsPdf(existingPdf))
