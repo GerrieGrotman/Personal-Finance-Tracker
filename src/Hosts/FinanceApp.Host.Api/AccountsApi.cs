@@ -85,6 +85,12 @@ public sealed class AccountsApi(
         CancellationToken cancellationToken) =>
         Dispatch(request, "POST", "/numbers/match", cancellationToken);
 
+    [Function("ListStatementGaps")]
+    public Task<HttpResponseData> ListStatementGaps(
+        [HttpTrigger(AuthorizationLevel.Anonymous, "get", Route = "statement-gaps")] HttpRequestData request,
+        CancellationToken cancellationToken) =>
+        Dispatch(request, "GET", "/statement-gaps", cancellationToken);
+
     [Function("ImportStatement")]
     public Task<HttpResponseData> ImportStatement(
         [HttpTrigger(AuthorizationLevel.Anonymous, "post", Route = "statements")] HttpRequestData request,

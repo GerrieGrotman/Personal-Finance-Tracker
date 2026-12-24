@@ -9,6 +9,7 @@ using FinanceApp.Ledger.Adapters.Slices.AddCard;
 using FinanceApp.Ledger.Adapters.Slices.ImportStatement;
 using FinanceApp.Ledger.Adapters.Slices.ListAccounts;
 using FinanceApp.Ledger.Adapters.Slices.ListCards;
+using FinanceApp.Ledger.Adapters.Slices.ListStatementGaps;
 using FinanceApp.Ledger.Adapters.Slices.ListTransactions;
 using FinanceApp.Ledger.Adapters.Slices.RecordBalance;
 using FinanceApp.Ledger.Adapters.Slices.RemoveCard;
@@ -21,6 +22,7 @@ using FinanceApp.Ledger.Application.Slices.AddCard;
 using FinanceApp.Ledger.Application.Slices.ImportStatement;
 using FinanceApp.Ledger.Application.Slices.ListAccounts;
 using FinanceApp.Ledger.Application.Slices.ListCards;
+using FinanceApp.Ledger.Application.Slices.ListStatementGaps;
 using FinanceApp.Ledger.Application.Slices.ListTransactions;
 using FinanceApp.Ledger.Application.Slices.RecordBalance;
 using FinanceApp.Ledger.Application.Slices.RemoveCard;
@@ -72,6 +74,7 @@ public static class LedgerModule
         services.AddScoped<ITransactionRepository, SqlTransactionRepository>();
         services.AddScoped<IAccountShareRepository, SqlAccountShareRepository>();
         services.AddScoped<IBalanceSnapshotRepository, SqlBalanceSnapshotRepository>();
+        services.AddScoped<IStatementRepository, SqlStatementRepository>();
         services.AddScoped<IUnitOfWork, EfUnitOfWork>();
         services.AddScoped<IIntegrationEventOutbox, EfLedgerOutbox>();
         services.AddScoped<ILedgerQueries, EfLedgerQueries>();
@@ -92,6 +95,7 @@ public static class LedgerModule
         services.AddScoped<IScopedQueryHandler<ListCardsQuery, IReadOnlyList<CardListItemDto>>, ListCardsQueryHandler>();
         services.AddScoped<IScopedQueryHandler<ListTransactionsQuery, IReadOnlyList<TransactionListItemDto>>, ListTransactionsQueryHandler>();
         services.AddScoped<IScopedQueryHandler<GetTransactionQuery, TransactionDetailDto?>, GetTransactionQueryHandler>();
+        services.AddScoped<IScopedQueryHandler<ListStatementGapsQuery, IReadOnlyList<StatementGapDto>>, ListStatementGapsQueryHandler>();
         services.AddScoped<IValidator<AddAccountCommand>, AddAccountValidator>();
         services.AddScoped<IValidator<ListAccountsQuery>, ListAccountsValidator>();
         services.AddScoped<IValidator<AddCardCommand>, AddCardValidator>();
@@ -99,6 +103,7 @@ public static class LedgerModule
         services.AddScoped<IValidator<ImportStatementCommand>, ImportStatementValidator>();
         services.AddScoped<IValidator<ListTransactionsQuery>, ListTransactionsValidator>();
         services.AddScoped<IValidator<GetTransactionQuery>, GetTransactionValidator>();
+        services.AddScoped<IValidator<ListStatementGapsQuery>, ListStatementGapsValidator>();
         services.AddScoped<IValidator<ShareAccountCommand>, ShareAccountValidator>();
         services.AddScoped<IValidator<RecordBalanceCommand>, RecordBalanceValidator>();
         services.AddScoped<IValidator<SplitTransactionCommand>, SplitTransactionValidator>();
@@ -114,6 +119,7 @@ public static class LedgerModule
         services.AddScoped<IEndpoint, ImportStatementEndpoint>();
         services.AddScoped<IEndpoint, ListTransactionsEndpoint>();
         services.AddScoped<IEndpoint, GetTransactionEndpoint>();
+        services.AddScoped<IEndpoint, ListStatementGapsEndpoint>();
         services.AddScoped<IEndpoint, ShareAccountEndpoint>();
         services.AddScoped<IEndpoint, RecordBalanceEndpoint>();
         services.AddScoped<IEndpoint, SplitTransactionEndpoint>();

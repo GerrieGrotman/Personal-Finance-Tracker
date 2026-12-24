@@ -7,7 +7,9 @@ internal sealed record ImportStatementCommand(
     Guid AccountId,
     IReadOnlyList<ImportRow> Transactions,
     DateOnly? ClosingDate = null,
-    decimal? ClosingBalance = null) : ICommand<ImportStatementResult>;
+    decimal? ClosingBalance = null,
+    int? StatementNumber = null,
+    decimal? OpeningBalance = null) : ICommand<ImportStatementResult>;
 
 internal sealed record ImportRow(
     DateOnly Date,

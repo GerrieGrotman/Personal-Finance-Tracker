@@ -52,7 +52,7 @@ internal sealed class GetInterestByAccountMonthQueryHandler(ILedgerQueries ledge
 
     private static InterestCell Cell(AccountBalanceRow account, string month, IReadOnlyList<ReportTransactionRow> rows)
     {
-        if (string.CompareOrdinal(ReportMonths.Of(account.Opened), month) > 0)
+        if (account.Opened is DateOnly opened && string.CompareOrdinal(ReportMonths.Of(opened), month) > 0)
         {
             return new InterestCell("n/a", null, null, null, null, null);
         }

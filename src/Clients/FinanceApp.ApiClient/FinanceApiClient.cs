@@ -57,9 +57,11 @@ public sealed record NetBalanceReportDto(decimal Household, IReadOnlyList<OwnerT
 
 public sealed record OwnerTotalDto(Guid OwnerId, decimal Balance);
 
-public sealed record AccountTotalDto(string Name, Guid OwnerId, decimal Balance, DateOnly AsOf);
+public sealed record AccountTotalDto(string Name, Guid OwnerId, decimal? Balance, DateOnly? AsOf);
 
-public sealed record MonthTotalDto(string Month, decimal Balance);
+public sealed record MonthTotalDto(string Month, decimal? Balance);
+
+public sealed record StatementGapDto(Guid AccountId, string DisplayName, IReadOnlyList<string> Notices, decimal? EarliestOpeningBalance, decimal? CurrentBalance, DateOnly? CurrentAsOf);
 
 public sealed class FinanceApiClient(HttpClient http)
 {
@@ -87,6 +89,9 @@ public sealed class FinanceApiClient(HttpClient http)
 
     public Task ImportStatementAsync(ImportStatementRequest request, CancellationToken cancellationToken) =>
         PostAsync("statements", request, cancellationToken);
+
+    public Task<List<StatementGapDto>> ListStatementGapsAsync(Guid? accountId, CancellationToken cancellationToken) =>
+        GetAsync<List<StatementGapDto>>(accountId is Guid id ? "statement-gaps?accountId=" + id : "statement-gaps", cancellationToken);
 
     public Task<List<CardListItemDto>> ListCardsAsync(CancellationToken cancellationToken) =>
         GetAsync<List<CardListItemDto>>("cards", cancellationToken);

@@ -14,6 +14,6 @@ internal sealed record NetBalanceReport(
 
 internal sealed record OwnerTotal(Guid OwnerId, decimal Balance);
 
-internal sealed record AccountTotal(string Name, Guid OwnerId, decimal Balance, DateOnly AsOf);
+internal sealed record AccountTotal(string Name, Guid OwnerId, decimal? Balance, DateOnly? AsOf);
 
-internal sealed record MonthTotal(string Month, decimal Balance);
+internal sealed record MonthTotal(string Month, decimal? Balance);

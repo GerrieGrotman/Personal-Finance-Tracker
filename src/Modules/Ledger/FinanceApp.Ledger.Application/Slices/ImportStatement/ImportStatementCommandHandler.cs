@@ -12,6 +12,7 @@ internal sealed class ImportStatementCommandHandler(
     ITransactionRepository transactions,
     ICardRepository cards,
     IBalanceSnapshotRepository snapshots,
+    IStatementRepository statements,
     IIntegrationEventOutbox outbox,
     IUnitOfWork unitOfWork,
     ICategorisationApi categorisation,
@@ -76,6 +77,14 @@ internal sealed class ImportStatementCommandHandler(
         if (Closing(command, drafted) is { } closing)
         {
             await snapshots.UpsertAsync(account.Id.Value, closing.Date, closing.Balance, SnapshotSource.Statement, cancellationToken);
+            await statements.UpsertAsync(
+                ids.NewGuid(),
+                account.Id.Value,
+                command.StatementNumber,
+                closing.Date,
+                command.OpeningBalance,
+                closing.Balance,
+                cancellationToken);
         }
 
         await unitOfWork.CommitAsync(cancellationToken);

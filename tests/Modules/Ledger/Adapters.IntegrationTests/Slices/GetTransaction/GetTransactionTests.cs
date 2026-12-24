@@ -37,6 +37,7 @@ public sealed class GetTransactionTests : IDisposable
         services.AddScoped<ICardRepository, SqlCardRepository>();
         services.AddScoped<ITransactionRepository, SqlTransactionRepository>();
         services.AddScoped<IBalanceSnapshotRepository, SqlBalanceSnapshotRepository>();
+        services.AddScoped<IStatementRepository, SqlStatementRepository>();
         services.AddScoped<IUnitOfWork, EfUnitOfWork>();
         services.AddScoped<IIntegrationEventOutbox, EfLedgerOutbox>();
         services.AddScoped<IAllocationWriter, SqlAllocationWriter>();

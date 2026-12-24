@@ -20,13 +20,19 @@ internal sealed class GetNetBalanceQueryHandler(ILedgerQueries ledger)
         var accounts = rows.Select(row =>
         {
             var latest = row.Snapshots.OrderByDescending(snapshot => snapshot.Date).FirstOrDefault();
-            return latest is null
-                ? new AccountTotal(row.DisplayName, row.OwnerId, row.OpeningBalance, row.Opened)
-                : new AccountTotal(row.DisplayName, row.OwnerId, latest.Balance, latest.Date);
+            if (latest is not null)
+            {
+                return new AccountTotal(row.DisplayName, row.OwnerId, latest.Balance, latest.Date);
+            }
+
+            return row.OpeningBalance is decimal opening
+                ? new AccountTotal(row.DisplayName, row.OwnerId, opening, row.Opened)
+                : new AccountTotal(row.DisplayName, row.OwnerId, null, null);
         }).ToArray();
-        var owners = accounts.GroupBy(account => account.OwnerId).Select(group => new OwnerTotal(group.Key, group.Sum(account => account.Balance))).ToArray();
+        var known = accounts.Where(account => account.Balance is not null).ToArray();
+        var owners = known.GroupBy(account => account.OwnerId).Select(group => new OwnerTotal(group.Key, group.Sum(account => account.Balance!.Value))).ToArray();
         var months = ReportMonths.Between(query.From, query.To);
-        var trend = months.Select(month => new MonthTotal(month, rows.Sum(row => BalanceAt(row, month)))).ToArray();
+        var trend = months.Select(month => new MonthTotal(month, MonthBalance(rows, month))).ToArray();
         string? workbook = query.Export
             ? WorkbookFile.Base64("Net balance", sheet =>
             {
@@ -36,23 +42,39 @@ internal sealed class GetNetBalanceQueryHandler(ILedgerQueries ledger)
                 for (var index = 0; index < accounts.Length; index++)
                 {
                     sheet.Cell(index + 2, 1).Value = accounts[index].Name;
-                    sheet.Cell(index + 2, 2).Value = accounts[index].Balance;
-                    sheet.Cell(index + 2, 3).Value = accounts[index].AsOf.ToString("yyyy-MM-dd");
+                    if (accounts[index].Balance is decimal balance)
+                    {
+                        sheet.Cell(index + 2, 2).Value = balance;
+                    }
+
+                    sheet.Cell(index + 2, 3).Value = accounts[index].AsOf?.ToString("yyyy-MM-dd") ?? "No statements yet";
                 }
             })
             : null;
-        return new NetBalanceReport(accounts.Sum(account => account.Balance), owners, accounts, trend, workbook);
+        return new NetBalanceReport(known.Sum(account => account.Balance!.Value), owners, accounts, trend, workbook);
     }
 
-    private static decimal BalanceAt(AccountBalanceRow account, string month)
+    private static decimal? MonthBalance(IReadOnlyList<AccountBalanceRow> rows, string month)
     {
-        var end = DateOnly.Parse(month + "-01").AddMonths(1).AddDays(-1);
-        if (account.Opened > end)
+        var start = DateOnly.Parse(month + "-01");
+        var end = start.AddMonths(1).AddDays(-1);
+        decimal total = 0;
+        var any = false;
+        foreach (var account in rows)
         {
-            return 0;
+            var snapshot = account.Snapshots
+                .Where(item => item.Date >= start && item.Date <= end)
+                .OrderByDescending(item => item.Date)
+                .FirstOrDefault();
+            if (snapshot is null)
+            {
+                continue;
+            }
+
+            total += snapshot.Balance;
+            any = true;
         }
 
-        var snapshot = account.Snapshots.Where(item => item.Date <= end).OrderByDescending(item => item.Date).FirstOrDefault();
-        return snapshot?.Balance ?? account.OpeningBalance;
+        return any ? total : null;
     }
 }

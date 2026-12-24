@@ -18,6 +18,11 @@ internal interface IBalanceSnapshotRepository
     Task UpsertAsync(Guid accountId, DateOnly date, decimal balance, SnapshotSource source, CancellationToken cancellationToken);
 }
 
+internal interface IStatementRepository
+{
+    Task UpsertAsync(Guid id, Guid accountId, int? statementNumber, DateOnly closingDate, decimal? openingBalance, decimal closingBalance, CancellationToken cancellationToken);
+}
+
 internal interface IAccountShareRepository
 {
     Task SaveAsync(Guid accountId, Guid granteeUserId, int level, CancellationToken cancellationToken);

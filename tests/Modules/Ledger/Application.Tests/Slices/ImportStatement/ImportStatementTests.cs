@@ -51,7 +51,7 @@ public class ImportStatementTests
         var card = Card.Add(new CardId(Guid.NewGuid()), _account.Id, _account.OwnerId, "1001", "Household card").Value;
         var snapshots = new FakeSnapshots();
         var handler = new ImportStatementCommandHandler(
-            _accounts, _transactions, new FakeCards(card), snapshots, _outbox, new FakeUnitOfWork(), _classifier,
+            _accounts, _transactions, new FakeCards(card), snapshots, new FakeStatements(), _outbox, new FakeUnitOfWork(), _classifier,
             new MutableUser(_account.OwnerId),
             new FixedClock(new DateTimeOffset(2026, 12, 5, 8, 0, 0, TimeSpan.Zero)),
             new SequenceIds(),
@@ -93,7 +93,7 @@ public class ImportStatementTests
     }
 
     private ImportStatementCommandHandler Handler(UserId? user = null) => new(
-        _accounts, _transactions, new FakeCards(), new FakeSnapshots(), _outbox, new FakeUnitOfWork(), _classifier,
+        _accounts, _transactions, new FakeCards(), new FakeSnapshots(), new FakeStatements(), _outbox, new FakeUnitOfWork(), _classifier,
         new MutableUser(user ?? _account.OwnerId),
         new FixedClock(new DateTimeOffset(2026, 12, 5, 8, 0, 0, TimeSpan.Zero)),
         new SequenceIds(),
@@ -128,6 +128,12 @@ public class ImportStatementTests
         public Task SaveAsync(Card card, CancellationToken cancellationToken) => Task.CompletedTask;
         public Task<IReadOnlyList<Card>> ListActiveForAccountAsync(AccountId accountId, CancellationToken cancellationToken) =>
             Task.FromResult<IReadOnlyList<Card>>(cards.Where(card => card.AccountId == accountId && card.IsActive).ToArray());
+    }
+
+    private sealed class FakeStatements : IStatementRepository
+    {
+        public Task UpsertAsync(Guid id, Guid accountId, int? statementNumber, DateOnly closingDate, decimal? openingBalance, decimal closingBalance, CancellationToken cancellationToken) =>
+            Task.CompletedTask;
     }
 
     private sealed class FakeSnapshots : IBalanceSnapshotRepository
