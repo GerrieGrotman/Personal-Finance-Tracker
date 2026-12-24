@@ -34,6 +34,8 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
       - uses: actions/setup-dotnet@v4
         with:
           dotnet-version: 8.0.x
@@ -42,8 +44,30 @@ jobs:
           client-id: ${{ vars.AZURE_CLIENT_ID }}
           tenant-id: ${{ vars.AZURE_TENANT_ID }}
           subscription-id: ${{ vars.AZURE_SUBSCRIPTION_ID }}
+      - name: Check for SQL migration changes
+        id: sql_changes
+        env:
+          BEFORE: ${{ github.event.before }}
+        run: |
+          set -euo pipefail
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ] \
+            || [ -z "${BEFORE}" ] \
+            || [ "${BEFORE}" = "0000000000000000000000000000000000000000" ] \
+            || ! git cat-file -e "${BEFORE}^{commit}"; then
+            echo "changed=true" >> "$GITHUB_OUTPUT"
+            echo "SQL migrations will run."
+            exit 0
+          fi
+          if [ -n "$(git diff --name-only "$BEFORE" "${{ github.sha }}" -- infra/sql/)" ]; then
+            echo "changed=true" >> "$GITHUB_OUTPUT"
+            echo "SQL scripts changed, so migrations will run."
+          else
+            echo "changed=false" >> "$GITHUB_OUTPUT"
+            echo "No SQL script changes, so migrations are skipped."
+          fi
       - name: Discover SQL and open a temporary firewall rule
         id: sql
+        if: steps.sql_changes.outputs.changed == 'true'
         run: |
           set -euo pipefail
           mapfile -t servers < <(az sql server list -g "${{ vars.AZURE_RESOURCE_GROUP }}" --query "[].name" -o tsv)
@@ -73,11 +97,12 @@ jobs:
           echo "database=$database" >> "$GITHUB_OUTPUT"
           echo "host=$host" >> "$GITHUB_OUTPUT"
       - name: Apply SQL migrations
+        if: steps.sql_changes.outputs.changed == 'true'
         env:
           SQL_CONNECTION: Server=tcp:${{ steps.sql.outputs.host }},1433;Database=${{ steps.sql.outputs.database }};Encrypt=True;
         run: dotnet run --project tools/ApplySql -- --auth default infra/sql
       - name: Remove the temporary SQL firewall rule
-        if: always()
+        if: always() && steps.sql_changes.outputs.changed == 'true'
         run: |
           set -euo pipefail
           if [ -z "${SQL_SERVER:-}" ]; then

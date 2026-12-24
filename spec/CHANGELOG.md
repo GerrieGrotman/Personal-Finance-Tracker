@@ -48,6 +48,7 @@
 - Any-order slips: a card-machine slip, an invoice and a bank statement can arrive separately. The same purchase is reused. A later invoice attaches lines and pages. A unique statement row links the bank transaction. Duplicates do not double-count spending. `011_slip_any_order.sql` stores file hashes and the content key.
 - Staff payment splits: a payment can be marked as staff work, with an overall note and a work note on each allocation. Splits can be entered as percentages. Cents add up to the transaction total, a remainder under 100% stays on Unallocated and in triage, and CGT proof includes the work note. `012_staff_payment_splits.sql` stores the new columns.
 - Deploy applies `infra/sql` automatically. The workflow finds the SQL server and database in the resource group, opens a temporary firewall rule, runs `tools/ApplySql --auth default`, and deletes the rule afterwards. ApplySql retries a paused database and keeps `dbo.SchemaVersions` idempotent.
+- Deploy runs those SQL steps only when a file under `infra/sql` changed, or when the workflow is started by hand, so a UI-only or API-only deploy does not wake the serverless database.
 - Unhandled exceptions return a JSON 500 with CORS headers, naming the exception type and a short masked message.
 - SQL connections retry while the free database resumes from pause.
 - Sign-in hides the Google button once signed in, offers sign out, keeps the session across reloads, and shows the Google email.
