@@ -36,6 +36,12 @@ public sealed class ReportsApi(
         CancellationToken cancellationToken) =>
         Dispatch(request, "GET", "/reports/net-balance", cancellationToken);
 
+    [Function("GetCgtProof")]
+    public Task<HttpResponseData> CgtProof(
+        [HttpTrigger(AuthorizationLevel.Anonymous, "get", Route = "reports/cgt-proof")] HttpRequestData request,
+        CancellationToken cancellationToken) =>
+        Dispatch(request, "GET", "/reports/cgt-proof", cancellationToken);
+
     [Function("ExportPreset")]
     public Task<HttpResponseData> Preset(
         [HttpTrigger(AuthorizationLevel.Anonymous, "get", Route = "reports/presets/{preset}")] HttpRequestData request,

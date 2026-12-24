@@ -43,6 +43,7 @@ public sealed class GetTransactionTests : IDisposable
         services.AddScoped<IIntegrationEventOutbox, EfLedgerOutbox>();
         services.AddScoped<IAllocationWriter, SqlAllocationWriter>();
         services.AddSingleton<ICategorisationApi>(new FakeClassifier());
+        services.AddSingleton<ICategorisationQueries>(new FakeCategories());
         services.AddScoped<ICommandHandler<AddAccountCommand, AddAccountResult>, AddAccountCommandHandler>();
         services.AddScoped<ICommandHandler<ImportStatementCommand, ImportStatementResult>, ImportStatementCommandHandler>();
         services.AddScoped<ICommandHandler<SplitTransactionCommand, SplitTransactionResult>, SplitTransactionCommandHandler>();
@@ -169,6 +170,12 @@ public sealed class GetTransactionTests : IDisposable
     private sealed class FixedClock(DateTimeOffset now) : IClock { public DateTimeOffset UtcNow => now; }
     private sealed class GuidIdGenerator : IIdGenerator { public Guid NewGuid() => Guid.NewGuid(); }
     private sealed class FixedCorrelation : ICorrelationId { public Guid Current { get; } = Guid.Parse("bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb"); }
+    private sealed class FakeCategories : ICategorisationQueries
+    {
+        public Task<IReadOnlyList<CategoryCatalogueItem>> ListAsync(CancellationToken cancellationToken) =>
+            Task.FromResult<IReadOnlyList<CategoryCatalogueItem>>([]);
+    }
+
     private sealed class FakeClassifier : ICategorisationApi
     {
         public Task ClassifyAsync(IReadOnlyList<TransactionToClassify> rows, CancellationToken cancellationToken) => Task.CompletedTask;

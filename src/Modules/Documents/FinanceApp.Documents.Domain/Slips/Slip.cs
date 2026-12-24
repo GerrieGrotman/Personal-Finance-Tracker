@@ -282,6 +282,26 @@ internal sealed class Slip : AggregateRoot<SlipId>
 
     public void Match(Guid transactionId) => MatchedTransactionId = transactionId;
 
+    public void RememberReference(string? link, string? path, string? notes, string? bucket, string contentKey)
+    {
+        ExternalLink = string.IsNullOrWhiteSpace(link) ? null : link.Trim();
+        ExternalPath = string.IsNullOrWhiteSpace(path) ? null : path.Trim();
+        Notes = string.IsNullOrWhiteSpace(notes) ? null : notes.Trim();
+        Bucket = string.IsNullOrWhiteSpace(bucket) ? null : bucket.Trim();
+        if (!string.IsNullOrWhiteSpace(contentKey))
+        {
+            ContentKey = contentKey.Trim();
+        }
+    }
+
+    public string? ExternalLink { get; private set; }
+
+    public string? ExternalPath { get; private set; }
+
+    public string? Notes { get; private set; }
+
+    public string? Bucket { get; private set; }
+
     public SlipLine? Line(Guid lineId) => _lines.FirstOrDefault(line => line.Id == lineId);
 
     internal static Slip Restore(

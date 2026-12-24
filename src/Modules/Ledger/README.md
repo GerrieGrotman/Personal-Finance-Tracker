@@ -46,7 +46,7 @@ Ledger owns accounts and, in later phases, transactions, statement import and ca
 | AddCard | command | ManageAccounts |
 | RemoveCard | command | ManageAccounts |
 | ListCards | query | View |
-| ImportStatement | command | Upload. Card last-4 resolves through Cards. Closing balance is one snapshot per account and date. Out-of-order statement numbers are accepted. An optional original file is stored and linked. |
+| ImportStatement | command | Upload. Card last-4 resolves through Cards. Closing balance is one snapshot per account and date. Out-of-order statement numbers are accepted. An optional original file is stored and linked. An existing Drive file can be linked without uploading bytes. Rows may be pre-allocated by accounting account id or category name. |
 | ListStatementGaps | query | View. Missing statement numbers and continuity gaps. Scoped. |
 | ListStatements | query | View. Imported statement headers and whether a file is stored. Scoped to transaction access. |
 | DownloadStatement | query | View. Original statement bytes for a visible statement. Scoped. |

@@ -96,6 +96,33 @@
         }
       }
     },
+    "/rules/import": {
+      "post": {
+        "operationId": "importRules",
+        "summary": "Bulk-import categorisation rules and skip duplicates",
+        "responses": {
+          "200": { "description": "importedCount and skippedCount." }
+        }
+      }
+    },
+    "/slips/references": {
+      "post": {
+        "operationId": "importSlipReference",
+        "summary": "Bulk-import slip metadata and external links",
+        "responses": {
+          "200": { "description": "importedCount and skippedCount." }
+        }
+      }
+    },
+    "/reports/cgt-proof": {
+      "get": {
+        "operationId": "getCgtProof",
+        "summary": "CGT proof as structured items, with an optional workbook",
+        "responses": {
+          "200": { "description": "Totals, item count and items. Workbook only when requested." }
+        }
+      }
+    },
     "/statements/{statementId}/file": {
       "get": {
         "operationId": "downloadStatement",

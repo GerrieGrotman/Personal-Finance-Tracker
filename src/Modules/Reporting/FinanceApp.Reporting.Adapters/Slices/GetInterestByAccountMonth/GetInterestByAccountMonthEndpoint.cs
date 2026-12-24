@@ -13,16 +13,27 @@ internal sealed class GetInterestByAccountMonthEndpoint(ISender sender) : IEndpo
     {
         var from = ParseDate(request, "from") ?? new DateOnly(DateTime.UtcNow.Year, 3, 1);
         var to = ParseDate(request, "to") ?? from.AddYears(1).AddDays(-1);
-        var report = await sender.Query(new GetInterestByAccountMonthQuery(
-            from,
-            to,
-            ParseGuid(request, "ownerId"),
-            ParseGuid(request, "accountId"),
-            request.Query.TryGetValue("month", out var month) ? month : null,
-            Flag(request, "expanded"),
-            Flag(request, "includeFees"),
-            Flag(request, "export")), cancellationToken);
-        return EndpointResult.Ok(report);
+        try
+        {
+            var report = await sender.Query(new GetInterestByAccountMonthQuery(
+                from,
+                to,
+                ParseGuid(request, "ownerId"),
+                ParseGuid(request, "accountId"),
+                request.Query.TryGetValue("month", out var month) ? month : null,
+                Flag(request, "expanded"),
+                Flag(request, "includeFees"),
+                Flag(request, "export")), cancellationToken);
+            return EndpointResult.Ok(report);
+        }
+        catch (UnauthorizedAccessException ex)
+        {
+            return EndpointResult.Forbidden(new { code = "GetInterestByAccountMonth.Forbidden", message = ex.Message });
+        }
+        catch (InvalidOperationException ex)
+        {
+            return EndpointResult.BadRequest(new { code = "GetInterestByAccountMonth.Invalid", message = ex.Message });
+        }
     }
 
     private static bool Flag(EndpointRequest request, string key) =>

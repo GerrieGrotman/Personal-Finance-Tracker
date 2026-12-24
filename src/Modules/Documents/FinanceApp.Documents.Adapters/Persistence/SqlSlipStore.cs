@@ -26,6 +26,10 @@ internal sealed class SqlSlipStore(DocumentsDbContext db) : ISlipStore, IDocumen
         row.FileId = slip.FileId;
         row.FileHash = slip.FileHash;
         row.ContentKey = slip.ContentKey;
+        row.ExternalLink = slip.ExternalLink;
+        row.ExternalPath = slip.ExternalPath;
+        row.Notes = slip.Notes;
+        row.Bucket = slip.Bucket;
         row.CardLast4 = slip.CardLast4;
         row.Vat = slip.Vat;
         row.Discount = slip.Discount;
@@ -83,6 +87,13 @@ internal sealed class SqlSlipStore(DocumentsDbContext db) : ISlipStore, IDocumen
         return slip is not null && slip.OwnerId == ownerId ? slip : null;
     }
 
+    public async Task<Slip?> FindByContentKeyAsync(Guid ownerId, string contentKey, CancellationToken cancellationToken)
+    {
+        var row = await db.Slips.Include(slip => slip.Lines).Include(slip => slip.Pages)
+            .FirstOrDefaultAsync(slip => slip.OwnerId == ownerId && (slip.ContentKey == contentKey || slip.ExternalLink == contentKey || slip.ExternalPath == contentKey), cancellationToken);
+        return row is null ? null : Restore(row);
+    }
+
     public async Task<IReadOnlyList<Slip>> FindCandidatesAsync(Guid ownerId, decimal total, DateOnly capturedOn, CancellationToken cancellationToken)
     {
         var from = capturedOn.AddDays(-3);
@@ -132,6 +143,10 @@ internal sealed class SqlSlipStore(DocumentsDbContext db) : ISlipStore, IDocumen
         CardLast4 = slip.CardLast4,
         FileHash = slip.FileHash,
         ContentKey = slip.ContentKey,
+        ExternalLink = slip.ExternalLink,
+        ExternalPath = slip.ExternalPath,
+        Notes = slip.Notes,
+        Bucket = slip.Bucket,
         Lines = slip.Lines.Select(line => new SlipLineRow
         {
             Id = line.Id,
@@ -164,6 +179,8 @@ internal sealed class SqlSlipStore(DocumentsDbContext db) : ISlipStore, IDocumen
             return restored;
         });
         var pages = row.Pages.OrderBy(page => page.PageNumber).Select(page => new SlipPage(page.Id, page.PageNumber, page.Role, page.FileHash));
-        return Slip.Restore(new SlipId(row.Id), row.OwnerId, row.FileId, row.Supplier, row.CapturedOn, row.Kind, row.Cash, row.Total, row.Vat, row.Discount, row.MatchedTransactionId, lines, row.CardLast4, pages, row.FileHash);
+        var slip = Slip.Restore(new SlipId(row.Id), row.OwnerId, row.FileId, row.Supplier, row.CapturedOn, row.Kind, row.Cash, row.Total, row.Vat, row.Discount, row.MatchedTransactionId, lines, row.CardLast4, pages, row.FileHash);
+        slip.RememberReference(row.ExternalLink, row.ExternalPath, row.Notes, row.Bucket, row.ContentKey ?? slip.ContentKey);
+        return slip;
     }
 }

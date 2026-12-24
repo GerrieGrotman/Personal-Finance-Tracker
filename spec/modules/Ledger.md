@@ -30,7 +30,7 @@ Owns accounts, transactions, statement import, cards and manual allocation split
 | `AddCard` | command | ManageAccounts | Card belongs to an owned account. Last 4 digits and a label. |
 | `RemoveCard` | command | ManageAccounts | Marks the card inactive. |
 | `ListCards` | query | View | Active cards the caller may see. Masked number. |
-| `ImportStatement` | command | Upload | Inserts parsed rows. Idempotent by fingerprint. Unknown time stays blank. A card last-4 is resolved through the account's cards; otherwise the row is Cash, EFT or Unknown. Kind distinguishes interest charged, rebate, received, and fees. The statement closing balance is stored once per account and date. Out-of-order statement numbers are accepted. An optional original file is stored under `statements/{account}/{year}` and linked. |
+| `ImportStatement` | command | Upload | Inserts parsed rows. Idempotent by fingerprint. Unknown time stays blank. A card last-4 is resolved through the account's cards; otherwise the row is Cash, EFT or Unknown. Kind distinguishes interest charged, rebate, received, and fees. The statement closing balance is stored once per account and date. Out-of-order statement numbers are accepted. An optional original file is stored under `statements/{account}/{year}` and linked. `existingFile` links a Drive file already stored. A row may name `accountingAccountId` or `categoryName` to allocate during import. |
 | `ListStatementGaps` | query | View | Missing statement numbers and continuity gaps. Scoped. |
 | `ListStatements` | query | View | Imported statement headers. Marks whether a file is stored. Scoped. |
 | `DownloadStatement` | query | View | Original statement file. Scoped. Missing file is reported. |

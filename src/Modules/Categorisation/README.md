@@ -13,7 +13,7 @@ Owns the chart of accounts, areas and versioned rules. A category id is an accou
 
 ## Invariants
 
-A `manual` classification is never overwritten by a rule run. Only `rule` and `me` sources auto-apply. Item rules are tried before supplier rules. Equal priority with different accounts does not classify. A mixed supplier with no item rule goes to triage. Farm property improvements do not count in spending and stay separate from farm equipment. Allocations for one transaction add up to its amount. A remainder on Unallocated keeps the payment in triage. Reports use allocations when they exist and do not also count the transaction.
+A `manual` classification is never overwritten by a rule run. Only `rule` and `me` sources auto-apply. Item rules are tried before supplier rules. Equal priority with different accounts does not classify. A mixed supplier with no item rule goes to triage. Farm property improvements and home improvements do not count in spending and are capital-gains accounts. Farm property improvements stay separate from farm equipment. Allocations for one transaction add up to its amount. A remainder on Unallocated keeps the payment in triage. Reports use allocations when they exist and do not also count the transaction.
 
 ## Events in
 
@@ -30,4 +30,4 @@ A `manual` classification is never overwritten by a rule run. Only `rule` and `m
 
 ## Slices
 
-AddCategory, ListCategories, AddArea, ListAreas, ProposeRule, ApproveRule, RejectRule, ListPendingRules, DryRunRule, ListTriage, ResolveTriage, MarkMixedSupplier, and OnTransactionsRecorded. A learned rule does not auto-apply until it is approved. Approval writes version 2 and leaves version 1 in place. DryRunRule lists descriptions the rule would match. It does not approve the rule. A rejected rule leaves the queue and does not auto-apply.
+AddCategory, ListCategories, AddArea, ListAreas, ProposeRule, ImportRules, ApproveRule, RejectRule, ListPendingRules, DryRunRule, ListTriage, ResolveTriage, MarkMixedSupplier, and OnTransactionsRecorded. ImportRules writes auto-apply rules and skips a duplicate pattern on the same accounting account. A learned rule does not auto-apply until it is approved. Approval writes version 2 and leaves version 1 in place. DryRunRule lists descriptions the rule would match. It does not approve the rule. A rejected rule leaves the queue and does not auto-apply.

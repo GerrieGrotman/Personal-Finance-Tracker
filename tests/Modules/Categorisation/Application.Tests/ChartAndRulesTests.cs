@@ -20,6 +20,16 @@ public class ChartAndRulesTests
     }
 
     [Fact]
+    public void Home_improvements_are_capital_gains_and_stay_out_of_spending()
+    {
+        var home = Category.Create(new CategoryId(Guid.NewGuid()), "Roof repair", group: ChartOfAccounts.HomeImprovements).Value;
+        Assert.True(home.CapitalGains);
+        Assert.False(home.CountsInSpending);
+        Assert.False(home.Farm);
+        Assert.Equal("capital-gain", home.Bucket);
+    }
+
+    [Fact]
     public void An_item_rule_is_tried_before_a_supplier_rule()
     {
         var groceries = Guid.NewGuid();

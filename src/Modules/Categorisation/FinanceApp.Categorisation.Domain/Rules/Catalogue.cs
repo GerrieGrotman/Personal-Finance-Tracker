@@ -47,7 +47,7 @@ internal static class ChartOfAccounts
     public static string BucketFromGroup(string group) => group switch
     {
         FarmRunning or FarmEquipment => "farm",
-        FarmImprovements => "capital-gain",
+        FarmImprovements or HomeImprovements => "capital-gain",
         Tax => "tax",
         Retirement => "employee-ra",
         _ => ""
@@ -72,9 +72,9 @@ internal sealed class Category : AggregateRoot<CategoryId>
         Group = group;
         AccountType = group is ChartOfAccounts.Income ? "income" : group is ChartOfAccounts.Transfers or ChartOfAccounts.Retirement ? "transfer" : "expense";
         Farm = group is ChartOfAccounts.FarmRunning or ChartOfAccounts.FarmEquipment or ChartOfAccounts.FarmImprovements;
-        CapitalGains = group is ChartOfAccounts.FarmImprovements;
+        CapitalGains = group is ChartOfAccounts.FarmImprovements or ChartOfAccounts.HomeImprovements;
         Tax = group is ChartOfAccounts.Tax;
-        CountsInSpending = group is not (ChartOfAccounts.FarmImprovements or ChartOfAccounts.Tax or ChartOfAccounts.Retirement or ChartOfAccounts.Transfers or ChartOfAccounts.Income);
+        CountsInSpending = group is not (ChartOfAccounts.FarmImprovements or ChartOfAccounts.HomeImprovements or ChartOfAccounts.Tax or ChartOfAccounts.Retirement or ChartOfAccounts.Transfers or ChartOfAccounts.Income);
     }
 
     public string Name { get; }

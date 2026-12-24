@@ -18,8 +18,19 @@ internal sealed class GetSpendingByCardMonthEndpoint(ISender sender) : IEndpoint
         request.Query.TryGetValue("cardKey", out var cardKey);
         request.Query.TryGetValue("month", out var month);
         var export = request.Query.TryGetValue("export", out var flag) && string.Equals(flag, "true", StringComparison.OrdinalIgnoreCase);
-        var report = await sender.Query(new GetSpendingByCardMonthQuery(from, to, includeFarm, owner, cardKey, month, export), cancellationToken);
-        return EndpointResult.Ok(report);
+        try
+        {
+            var report = await sender.Query(new GetSpendingByCardMonthQuery(from, to, includeFarm, owner, cardKey, month, export), cancellationToken);
+            return EndpointResult.Ok(report);
+        }
+        catch (UnauthorizedAccessException ex)
+        {
+            return EndpointResult.Forbidden(new { code = "GetSpendingByCardMonth.Forbidden", message = ex.Message });
+        }
+        catch (InvalidOperationException ex)
+        {
+            return EndpointResult.BadRequest(new { code = "GetSpendingByCardMonth.Invalid", message = ex.Message });
+        }
     }
 
     private static DateOnly? ParseDate(EndpointRequest request, string key) =>

@@ -171,6 +171,12 @@ public sealed class AccountsApi(
         CancellationToken cancellationToken) =>
         Dispatch(request, "POST", "/areas", cancellationToken);
 
+    [Function("ImportRules")]
+    public Task<HttpResponseData> ImportRules(
+        [HttpTrigger(AuthorizationLevel.Anonymous, "post", Route = "rules/import")] HttpRequestData request,
+        CancellationToken cancellationToken) =>
+        Dispatch(request, "POST", "/rules/import", cancellationToken);
+
     [Function("ProposeRule")]
     public Task<HttpResponseData> ProposeRule(
         [HttpTrigger(AuthorizationLevel.Anonymous, "post", Route = "rules")] HttpRequestData request,
@@ -227,6 +233,12 @@ public sealed class AccountsApi(
         [HttpTrigger(AuthorizationLevel.Anonymous, "get", Route = "slips")] HttpRequestData request,
         CancellationToken cancellationToken) =>
         Dispatch(request, "GET", "/slips", cancellationToken);
+
+    [Function("ImportSlipReference")]
+    public Task<HttpResponseData> ImportSlipReference(
+        [HttpTrigger(AuthorizationLevel.Anonymous, "post", Route = "slips/references")] HttpRequestData request,
+        CancellationToken cancellationToken) =>
+        Dispatch(request, "POST", "/slips/references", cancellationToken);
 
     [Function("CaptureSlip")]
     public Task<HttpResponseData> CaptureSlip(

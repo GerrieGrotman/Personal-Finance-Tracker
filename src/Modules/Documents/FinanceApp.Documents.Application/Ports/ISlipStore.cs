@@ -26,6 +26,8 @@ internal interface ISlipStore
 
     Task<Slip?> FindByFileHashAsync(Guid ownerId, string fileHash, CancellationToken cancellationToken);
 
+    Task<Slip?> FindByContentKeyAsync(Guid ownerId, string contentKey, CancellationToken cancellationToken);
+
     Task<IReadOnlyList<Slip>> FindCandidatesAsync(Guid ownerId, decimal total, DateOnly capturedOn, CancellationToken cancellationToken);
 
     Task<IReadOnlyList<Slip>> ListUnmatchedAsync(CancellationToken cancellationToken);

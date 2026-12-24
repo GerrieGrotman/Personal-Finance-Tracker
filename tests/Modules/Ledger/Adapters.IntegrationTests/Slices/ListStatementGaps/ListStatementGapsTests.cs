@@ -11,6 +11,7 @@ using FinanceApp.Ledger.Application.Slices.ImportStatement;
 using FinanceApp.Ledger.Application.Slices.ListAccounts;
 using FinanceApp.Ledger.Application.Slices.ListStatementGaps;
 using FinanceApp.Ledger.Application.Slices.ListTransactions;
+using FinanceApp.Ledger.Contracts;
 using FinanceApp.Ledger.Contracts.Api;
 using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
@@ -40,6 +41,8 @@ public sealed class ListStatementGapsTests : IDisposable
         services.AddScoped<IUnitOfWork, EfUnitOfWork>();
         services.AddScoped<IIntegrationEventOutbox, EfLedgerOutbox>();
         services.AddSingleton<ICategorisationApi>(new FakeClassifier());
+        services.AddSingleton<ICategorisationQueries>(new FakeCategories());
+        services.AddScoped<IAllocationWriter, SqlAllocationWriter>();
         services.AddScoped<ICommandHandler<AddAccountCommand, AddAccountResult>, AddAccountCommandHandler>();
         services.AddScoped<ICommandHandler<ImportStatementCommand, ImportStatementResult>, ImportStatementCommandHandler>();
         services.AddScoped<IScopedQueryHandler<ListAccountsQuery, IReadOnlyList<AccountListItemDto>>, ListAccountsQueryHandler>();
@@ -166,6 +169,12 @@ public sealed class ListStatementGapsTests : IDisposable
     private sealed class FixedClock(DateTimeOffset now) : IClock { public DateTimeOffset UtcNow => now; }
     private sealed class GuidIdGenerator : IIdGenerator { public Guid NewGuid() => Guid.NewGuid(); }
     private sealed class FixedCorrelation : ICorrelationId { public Guid Current { get; } = Guid.Parse("bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb"); }
+    private sealed class FakeCategories : ICategorisationQueries
+    {
+        public Task<IReadOnlyList<CategoryCatalogueItem>> ListAsync(CancellationToken cancellationToken) =>
+            Task.FromResult<IReadOnlyList<CategoryCatalogueItem>>([]);
+    }
+
     private sealed class FakeClassifier : ICategorisationApi
     {
         public Task ClassifyAsync(IReadOnlyList<TransactionToClassify> rows, CancellationToken cancellationToken) => Task.CompletedTask;

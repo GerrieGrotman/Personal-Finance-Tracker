@@ -15,7 +15,21 @@ public sealed record ImportTransactionRequest(
     decimal Balance,
     string? CardLast4 = null,
     string? Channel = null,
-    string? Kind = null);
+    string? Kind = null,
+    Guid? AccountingAccountId = null,
+    string? CategoryName = null,
+    bool CapitalGains = false,
+    string? WorkNote = null,
+    Guid? TransferLinkId = null,
+    decimal? PrintedBalance = null);
+
+public sealed record ExistingStatementFileRequest(
+    string Provider,
+    string FileId,
+    string FileName,
+    string ContentType,
+    long SizeBytes,
+    string Sha256);
 
 public sealed record ImportStatementRequest(
     Guid AccountId,
@@ -26,7 +40,12 @@ public sealed record ImportStatementRequest(
     decimal? OpeningBalance = null,
     string? FileName = null,
     string? ContentType = null,
-    string? ContentBase64 = null);
+    string? ContentBase64 = null,
+    DateOnly? PeriodFrom = null,
+    DateOnly? PeriodTo = null,
+    string? FileBase64 = null,
+    ExistingStatementFileRequest? ExistingFile = null,
+    string? Source = null);
 
 public sealed record StatementListItemDto(
     Guid StatementId,
@@ -41,7 +60,7 @@ public sealed record StatementListItemDto(
     string? ContentType,
     long? ByteSize);
 
-public sealed record ImportStatementResponse(int Added, int AlreadyThere);
+public sealed record ImportStatementResponse(int Added, int AlreadyThere, Guid? StatementId = null, int AllocatedCount = 0);
 
 public sealed record TransactionListItemDto(
     Guid TransactionId,

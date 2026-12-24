@@ -1,0 +1,85 @@
+using FinanceApp.BuildingBlocks.Application;
+using FinanceApp.BuildingBlocks.Domain;
+using FinanceApp.Documents.Application.Ports;
+using FinanceApp.Documents.Application.Slices.ImportSlipReference;
+using FinanceApp.Documents.Domain.Slips;
+using Xunit;
+
+namespace FinanceApp.Documents.Application.Tests.Slices.ImportSlipReference;
+
+public class ImportSlipReferenceTests
+{
+    [Fact]
+    public async Task Importing_the_same_link_twice_skips_the_duplicate()
+    {
+        var store = new MemorySlips();
+        var handler = new ImportSlipReferenceCommandHandler(store, new FixedUser(), new SequenceIds());
+        var item = new ImportSlipItem(new DateOnly(2026, 4, 2), "Corner Hardware", 120m, "capital-gain", "1001", "slip-1.pdf", "https://example.test/slips/1", null, "roof", null);
+
+        var first = await handler.Handle(new ImportSlipReferenceCommand([item]), CancellationToken.None);
+        var second = await handler.Handle(new ImportSlipReferenceCommand([item]), CancellationToken.None);
+
+        Assert.Equal(1, first.Value.ImportedCount);
+        Assert.Equal(1, second.Value.SkippedCount);
+        Assert.Single(store.Rows);
+        Assert.Equal("https://example.test/slips/1", store.Rows[0].ExternalLink);
+    }
+
+    [Fact]
+    public async Task A_slip_without_a_supplier_is_rejected()
+    {
+        var validator = new ImportSlipReferenceValidator();
+        var result = await validator.ValidateAsync(new ImportSlipReferenceCommand([
+            new ImportSlipItem(new DateOnly(2026, 4, 2), "", 10m, "other", null, "a.pdf", null, null, null, null)
+        ]));
+        Assert.False(result.IsValid);
+    }
+
+    private sealed class FixedUser : ICurrentUser
+    {
+        public UserId Id { get; } = new(Guid.Parse("11111111-1111-1111-1111-111111111111"));
+
+        public bool IsAppOwner => true;
+    }
+
+    private sealed class SequenceIds : IIdGenerator
+    {
+        public Guid NewGuid() => Guid.NewGuid();
+    }
+
+    private sealed class MemorySlips : ISlipStore
+    {
+        public List<Slip> Rows { get; } = [];
+
+        public Task AddAsync(Slip slip, CancellationToken cancellationToken)
+        {
+            Rows.Add(slip);
+            return Task.CompletedTask;
+        }
+
+        public Task<Slip?> GetAsync(Guid slipId, CancellationToken cancellationToken) =>
+            Task.FromResult(Rows.SingleOrDefault(slip => slip.Id.Value == slipId));
+
+        public Task SaveAsync(Slip slip, CancellationToken cancellationToken) => Task.CompletedTask;
+
+        public Task<IReadOnlyList<Slip>> ListAsync(Guid ownerId, CancellationToken cancellationToken) =>
+            Task.FromResult<IReadOnlyList<Slip>>(Rows.Where(slip => slip.OwnerId == ownerId).ToArray());
+
+        public Task<SlipMatchSource?> ReadMatchSourceAsync(Guid slipId, CancellationToken cancellationToken) =>
+            Task.FromResult<SlipMatchSource?>(null);
+
+        public Task<Slip?> FindByFileHashAsync(Guid ownerId, string fileHash, CancellationToken cancellationToken) =>
+            Task.FromResult(Rows.FirstOrDefault(slip => slip.OwnerId == ownerId && slip.FileHash == fileHash));
+
+        public Task<Slip?> FindByContentKeyAsync(Guid ownerId, string contentKey, CancellationToken cancellationToken) =>
+            Task.FromResult(Rows.FirstOrDefault(slip => slip.OwnerId == ownerId && (slip.ContentKey == contentKey || slip.ExternalLink == contentKey || slip.ExternalPath == contentKey)));
+
+        public Task<IReadOnlyList<Slip>> FindCandidatesAsync(Guid ownerId, decimal total, DateOnly capturedOn, CancellationToken cancellationToken) =>
+            Task.FromResult<IReadOnlyList<Slip>>([]);
+
+        public Task<IReadOnlyList<Slip>> ListUnmatchedAsync(CancellationToken cancellationToken) =>
+            Task.FromResult<IReadOnlyList<Slip>>([]);
+
+        public Task CommitAsync(CancellationToken cancellationToken) => Task.CompletedTask;
+    }
+}

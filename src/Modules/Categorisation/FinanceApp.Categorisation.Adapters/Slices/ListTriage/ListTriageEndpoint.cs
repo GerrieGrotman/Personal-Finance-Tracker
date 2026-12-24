@@ -9,6 +9,19 @@ internal sealed class ListTriageEndpoint(ISender sender) : IEndpoint
 {
     public EndpointRoute Route => EndpointRoute.Get("/triage");
 
-    public async Task<EndpointResult> Handle(EndpointRequest request, CancellationToken cancellationToken) =>
-        EndpointResult.Ok(await sender.Query(ListTriageQuery.Instance, cancellationToken));
+    public async Task<EndpointResult> Handle(EndpointRequest request, CancellationToken cancellationToken)
+    {
+        try
+        {
+            return EndpointResult.Ok(await sender.Query(ListTriageQuery.Instance, cancellationToken));
+        }
+        catch (UnauthorizedAccessException ex)
+        {
+            return EndpointResult.Forbidden(new { code = "ListTriage.Forbidden", message = ex.Message });
+        }
+        catch (InvalidOperationException ex)
+        {
+            return EndpointResult.BadRequest(new { code = "ListTriage.Invalid", message = ex.Message });
+        }
+    }
 }

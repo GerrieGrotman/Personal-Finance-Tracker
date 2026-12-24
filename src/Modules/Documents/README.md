@@ -39,6 +39,7 @@ None yet.
 | Slice | Kind | Right |
 |---|---|---|
 | CaptureSlip | command | Upload |
+| ImportSlipReference | command | Upload. Stores an external link or path. Idempotent by link, path, or date, supplier, amount and file name. |
 | ListSlips | query | View |
 | AllocateSlipLine | command | EditCategory |
 | MatchSlip | command | ManageAccounts |

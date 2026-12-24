@@ -81,9 +81,11 @@ internal sealed class EfLedgerQueries(LedgerDbContext db) : ILedgerQueries
                 row.WorkNote);
         }).ToArray();
         var ids = mapped.Select(item => item.TransactionId).ToHashSet();
-        var allocations = (await db.Allocations.AsNoTracking().ToListAsync(cancellationToken))
-            .Where(item => ids.Contains(item.TransactionId))
-            .ToList();
+        var allocations = ids.Count == 0
+            ? []
+            : (await db.Allocations.AsNoTracking().ToListAsync(cancellationToken))
+                .Where(item => ids.Contains(item.TransactionId))
+                .ToList();
         var remaining = allocations
             .GroupBy(item => item.TransactionId)
             .ToDictionary(group => group.Key, group => Remaining(mapped.First(item => item.TransactionId == group.Key).Amount, group));
@@ -143,9 +145,11 @@ internal sealed class EfLedgerQueries(LedgerDbContext db) : ILedgerQueries
         var transactions = await ReportTransactionsAsync(userId, accountAccess, from, to, minimumAccess, cancellationToken);
         var ids = transactions.Select(row => row.TransactionId).ToArray();
         var idSet = ids.ToHashSet();
-        var allocations = (await db.Allocations.AsNoTracking().ToListAsync(cancellationToken))
-            .Where(row => idSet.Contains(row.TransactionId))
-            .ToList();
+        var allocations = idSet.Count == 0
+            ? []
+            : (await db.Allocations.AsNoTracking().ToListAsync(cancellationToken))
+                .Where(row => idSet.Contains(row.TransactionId))
+                .ToList();
         var byTransaction = allocations.GroupBy(row => row.TransactionId).ToDictionary(group => group.Key, group => group.ToArray());
         var rows = new List<ReportTransactionRow>();
         foreach (var transaction in transactions)

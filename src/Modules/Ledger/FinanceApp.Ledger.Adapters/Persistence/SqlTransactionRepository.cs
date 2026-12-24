@@ -94,7 +94,7 @@ internal sealed class SqlTransactionRepository(LedgerDbContext db) : ITransactio
 
 internal sealed class SqlStatementRepository(LedgerDbContext db) : IStatementRepository
 {
-    public async Task UpsertAsync(
+    public async Task<Guid> UpsertAsync(
         Guid id,
         Guid accountId,
         int? statementNumber,
@@ -125,7 +125,7 @@ internal sealed class SqlStatementRepository(LedgerDbContext db) : IStatementRep
                 StoredUtc = file?.StoredUtc,
                 Provider = file?.Provider
             });
-            return;
+            return id;
         }
 
         row.ClosingDate = closingDate;
@@ -141,6 +141,8 @@ internal sealed class SqlStatementRepository(LedgerDbContext db) : IStatementRep
             row.StoredUtc = file.StoredUtc;
             row.Provider = file.Provider;
         }
+
+        return row.Id;
     }
 
     public async Task<StatementFileMeta?> FindByHashAsync(string fileHash, CancellationToken cancellationToken)

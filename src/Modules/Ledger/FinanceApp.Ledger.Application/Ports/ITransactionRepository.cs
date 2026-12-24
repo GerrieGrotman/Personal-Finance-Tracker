@@ -29,7 +29,7 @@ internal sealed record StatementFileMeta(
 
 internal interface IStatementRepository
 {
-    Task UpsertAsync(
+    Task<Guid> UpsertAsync(
         Guid id,
         Guid accountId,
         int? statementNumber,

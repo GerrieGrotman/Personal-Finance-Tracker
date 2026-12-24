@@ -4,6 +4,7 @@ using FinanceApp.BuildingBlocks.Domain;
 using FinanceApp.Categorisation.Contracts;
 using FinanceApp.Documents.Contracts;
 using FinanceApp.Ledger.Application.Ports;
+using FinanceApp.Ledger.Contracts;
 using FinanceApp.Ledger.Contracts.Events;
 using FinanceApp.Ledger.Domain.Statements;
 using FinanceApp.Ledger.Domain.Transactions;
@@ -20,6 +21,8 @@ internal sealed class ImportStatementCommandHandler(
     IIntegrationEventOutbox outbox,
     IUnitOfWork unitOfWork,
     ICategorisationApi categorisation,
+    ICategorisationQueries categories,
+    IAllocationWriter allocations,
     ICurrentUser user,
     IClock clock,
     IIdGenerator ids,
@@ -61,7 +64,18 @@ internal sealed class ImportStatementCommandHandler(
         }
 
         StatementFileMeta? storedFile = null;
-        if (!string.IsNullOrWhiteSpace(command.ContentBase64) || !string.IsNullOrWhiteSpace(command.FileName))
+        if (command.ExistingFile is { } existingFile)
+        {
+            storedFile = new StatementFileMeta(
+                existingFile.FileId,
+                existingFile.FileName,
+                existingFile.ContentType,
+                existingFile.SizeBytes,
+                existingFile.Sha256,
+                clock.UtcNow,
+                existingFile.Provider);
+        }
+        else if (!string.IsNullOrWhiteSpace(command.ContentBase64) || !string.IsNullOrWhiteSpace(command.FileName))
         {
             var prepared = await StoreFileAsync(command, account.Id.Value, cancellationToken);
             if (prepared.IsFailure)
@@ -92,10 +106,11 @@ internal sealed class ImportStatementCommandHandler(
                 added.Select(item => new RecordedTransaction(item.Id.Value, item.AccountId.Value, item.Description, item.Amount.Amount)).ToArray()), cancellationToken);
         }
 
+        Guid? statementId = null;
         if (Closing(command, drafted) is { } closing)
         {
             await snapshots.UpsertAsync(account.Id.Value, closing.Date, closing.Balance, SnapshotSource.Statement, cancellationToken);
-            await statements.UpsertAsync(
+            statementId = await statements.UpsertAsync(
                 ids.NewGuid(),
                 account.Id.Value,
                 command.StatementNumber,
@@ -118,7 +133,50 @@ internal sealed class ImportStatementCommandHandler(
                 cancellationToken);
         }
 
-        return new ImportStatementResult(added.Count, drafted.Count - added.Count);
+        var allocated = await AllocateAsync(command, added, cancellationToken);
+        return new ImportStatementResult(added.Count, drafted.Count - added.Count, statementId, allocated);
+    }
+
+    private async Task<int> AllocateAsync(ImportStatementCommand command, IReadOnlyList<LedgerTransaction> added, CancellationToken cancellationToken)
+    {
+        if (added.Count == 0)
+        {
+            return 0;
+        }
+
+        var catalogue = await categories.ListAsync(cancellationToken);
+        var allocated = 0;
+        foreach (var transaction in added)
+        {
+            var row = command.Transactions.FirstOrDefault(item =>
+                item.Date == transaction.Moment.Date
+                && item.Amount == transaction.Amount.Amount
+                && string.Equals(item.Description, transaction.Description, StringComparison.Ordinal));
+            if (row is null)
+            {
+                continue;
+            }
+
+            if (!string.IsNullOrWhiteSpace(row.WorkNote))
+            {
+                var loaded = await transactions.GetAsync(transaction.Id.Value, cancellationToken);
+                if (loaded is not null)
+                {
+                    loaded.DescribeWork(loaded.StaffPayment, row.WorkNote);
+                    await transactions.SaveAsync(loaded, cancellationToken);
+                }
+            }
+
+            var categoryId = row.AccountingAccountId
+                ?? catalogue.FirstOrDefault(item => string.Equals(item.Name, row.CategoryName, StringComparison.OrdinalIgnoreCase))?.CategoryId;
+            if (categoryId is Guid id)
+            {
+                await allocations.AssignAsync(transaction.Id.Value, id, cancellationToken);
+                allocated++;
+            }
+        }
+
+        return allocated;
     }
 
     private async Task<Result<StatementFileMeta>> StoreFileAsync(

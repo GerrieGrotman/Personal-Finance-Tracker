@@ -56,6 +56,7 @@ public class ImportStatementTests
         var snapshots = new FakeSnapshots();
         var handler = new ImportStatementCommandHandler(
             _accounts, _transactions, new FakeCards(card), snapshots, _statements, _files, _outbox, new FakeUnitOfWork(), _classifier,
+            new FakeCategories(), new FakeAllocations(),
             new MutableUser(_account.OwnerId),
             new FixedClock(new DateTimeOffset(2026, 12, 5, 8, 0, 0, TimeSpan.Zero)),
             new SequenceIds(),
@@ -147,6 +148,7 @@ public class ImportStatementTests
 
     private ImportStatementCommandHandler Handler(UserId? user = null) => new(
         _accounts, _transactions, new FakeCards(), new FakeSnapshots(), _statements, _files, _outbox, new FakeUnitOfWork(), _classifier,
+        new FakeCategories(), new FakeAllocations(),
         new MutableUser(user ?? _account.OwnerId),
         new FixedClock(new DateTimeOffset(2026, 12, 5, 8, 0, 0, TimeSpan.Zero)),
         new SequenceIds(),
@@ -187,14 +189,14 @@ public class ImportStatementTests
     {
         public List<StatementFileMeta> Files { get; } = [];
 
-        public Task UpsertAsync(Guid id, Guid accountId, int? statementNumber, DateOnly closingDate, decimal? openingBalance, decimal closingBalance, StatementFileMeta? file, CancellationToken cancellationToken)
+        public Task<Guid> UpsertAsync(Guid id, Guid accountId, int? statementNumber, DateOnly closingDate, decimal? openingBalance, decimal closingBalance, StatementFileMeta? file, CancellationToken cancellationToken)
         {
             if (file is not null)
             {
                 Files.Add(file);
             }
 
-            return Task.CompletedTask;
+            return Task.FromResult(id);
         }
 
         public Task<StatementFileMeta?> FindByHashAsync(string fileHash, CancellationToken cancellationToken) =>
@@ -217,6 +219,22 @@ public class ImportStatementTests
 
         public Task<StatementFileContent?> OpenAsync(string fileId, CancellationToken cancellationToken) =>
             Task.FromResult<StatementFileContent?>(null);
+    }
+
+    private sealed class FakeCategories : ICategorisationQueries
+    {
+        public Task<IReadOnlyList<CategoryCatalogueItem>> ListAsync(CancellationToken cancellationToken) =>
+            Task.FromResult<IReadOnlyList<CategoryCatalogueItem>>([]);
+    }
+
+    private sealed class FakeAllocations : FinanceApp.Ledger.Contracts.IAllocationWriter
+    {
+        public Task AssignAsync(Guid transactionId, Guid accountId, CancellationToken cancellationToken) => Task.CompletedTask;
+
+        public Task<string?> ReplaceAsync(Guid transactionId, IReadOnlyList<FinanceApp.Ledger.Contracts.AllocationLine> lines, CancellationToken cancellationToken) =>
+            Task.FromResult<string?>(null);
+
+        public Task<decimal?> AmountAsync(Guid transactionId, CancellationToken cancellationToken) => Task.FromResult<decimal?>(null);
     }
 
     private sealed class FakeSnapshots : IBalanceSnapshotRepository

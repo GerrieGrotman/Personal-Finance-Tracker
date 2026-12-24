@@ -157,10 +157,100 @@ public sealed class McpGateway(
             };
         }
 
+        if (tool.Name == "import_statement")
+        {
+            properties["existingFile"] = new
+            {
+                type = "object",
+                description = "Existing Drive file metadata. Use this instead of fileBase64 to avoid uploading a duplicate.",
+                properties = new
+                {
+                    provider = new { type = "string", description = "Drive" },
+                    fileId = new { type = "string" },
+                    fileName = new { type = "string" },
+                    contentType = new { type = "string" },
+                    sizeBytes = new { type = "integer" },
+                    sha256 = new { type = "string" }
+                },
+                required = new[] { "provider", "fileId", "fileName", "contentType", "sizeBytes", "sha256" }
+            };
+            properties["transactions"] = new
+            {
+                type = "array",
+                description = "Statement rows. amount is signed ZAR: negative for outflows and charges, positive for inflows and credits.",
+                items = new
+                {
+                    type = "object",
+                    properties = new
+                    {
+                        date = new { type = "string", description = "yyyy-MM-dd" },
+                        description = new { type = "string" },
+                        amount = new { type = "number", description = "Signed ZAR amount. Negative is an outflow or charge. Positive is an inflow or credit." },
+                        balance = new { type = "number", description = "Optional printed balance after the transaction." },
+                        cardLast4 = new { type = "string" },
+                        accountingAccountId = new { type = "string" },
+                        categoryName = new { type = "string" },
+                        capitalGains = new { type = "boolean" },
+                        workNote = new { type = "string" },
+                        transferLinkId = new { type = "string" }
+                    },
+                    required = new[] { "date", "description", "amount" }
+                }
+            };
+        }
+
+        if (tool.Name == "import_rules")
+        {
+            properties["rules"] = new
+            {
+                type = "array",
+                items = new
+                {
+                    type = "object",
+                    properties = new
+                    {
+                        pattern = new { type = "string" },
+                        accountingAccountId = new { type = "string" },
+                        categoryName = new { type = "string" },
+                        matchType = new { type = "string", description = "supplier or item. Default supplier." },
+                        priority = new { type = "integer" }
+                    },
+                    required = new[] { "pattern" }
+                }
+            };
+        }
+
+        if (tool.Name is "import_slip_reference" or "import_slips")
+        {
+            properties["slips"] = new
+            {
+                type = "array",
+                items = new
+                {
+                    type = "object",
+                    properties = new
+                    {
+                        date = new { type = "string" },
+                        supplier = new { type = "string" },
+                        amount = new { type = "number" },
+                        bucket = new { type = "string", description = "capital-gain, tax, or other" },
+                        cardLast4 = new { type = "string" },
+                        fileName = new { type = "string" },
+                        link = new { type = "string", description = "External URL, for example a OneDrive link." },
+                        externalPath = new { type = "string" },
+                        notes = new { type = "string" },
+                        transactionId = new { type = "string" }
+                    },
+                    required = new[] { "date", "supplier", "amount" }
+                }
+            };
+        }
+
         return new
         {
             name = tool.Name,
             description = tool.Description,
+            annotations = tool.ReadOnly ? new { readOnlyHint = true } : null,
             inputSchema = new
             {
                 type = "object",
