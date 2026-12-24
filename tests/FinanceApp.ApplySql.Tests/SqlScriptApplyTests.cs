@@ -27,8 +27,23 @@ public class SqlScriptApplyTests
         Assert.True(SqlScriptApply.IsSafe(connection));
         Assert.True(SqlScriptApply.TryAuthentication("interactive", out var interactive));
         Assert.Equal("Active Directory Interactive", interactive);
+        Assert.True(SqlScriptApply.TryParse(["--auth", "default"], out _, out var defaults, out _));
+        Assert.Equal("Active Directory Default", defaults);
         Assert.False(SqlScriptApply.TryParse(["--auth", "password"], out _, out _, out var refused));
         Assert.Contains("devicecode", refused, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void Default_auth_sets_a_sixty_second_connect_timeout_and_retries_pause_errors()
+    {
+        var connection = SqlScriptApply.Prepare(
+            "Server=tcp:example.database.windows.net;Database=ledger;Encrypt=True;Connect Timeout=15",
+            "Active Directory Default");
+        Assert.Contains("Authentication=Active Directory Default", connection, StringComparison.Ordinal);
+        Assert.Contains("Connect Timeout=60", connection, StringComparison.Ordinal);
+        Assert.DoesNotContain("Connect Timeout=15", connection, StringComparison.Ordinal);
+        Assert.True(SqlScriptApply.IsTransient(new TimeoutException("The wait timed out.")));
+        Assert.False(SqlScriptApply.IsTransient(new InvalidOperationException("A password is refused.")));
     }
 
     [Fact]

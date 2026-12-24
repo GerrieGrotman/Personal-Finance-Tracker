@@ -6,7 +6,7 @@ if (!SqlScriptApply.TryParse(args, out var directoryArg, out var authentication,
     return 1;
 }
 
-var connectionString = SqlScriptApply.WithAuthentication(Environment.GetEnvironmentVariable("SQL_CONNECTION"), authentication);
+var connectionString = SqlScriptApply.Prepare(Environment.GetEnvironmentVariable("SQL_CONNECTION"), authentication);
 if (connectionString is null || !SqlScriptApply.IsSafe(connectionString))
 {
     Console.Error.WriteLine("Set SQL_CONNECTION to an Azure AD connection string. A password is refused.");
@@ -16,8 +16,7 @@ if (connectionString is null || !SqlScriptApply.IsSafe(connectionString))
 
 var directory = directoryArg ?? Path.Combine(FindRoot(), "infra", "sql");
 var scripts = SqlScriptApply.List(directory);
-await using var connection = new SqlConnection(connectionString);
-await connection.OpenAsync();
+await using var connection = await SqlScriptApply.OpenAsync(connectionString);
 await SqlScriptApply.EnsureVersionsAsync(connection);
 foreach (var script in scripts)
 {
@@ -30,9 +29,7 @@ foreach (var script in scripts)
     Console.WriteLine($"Apply {script.Name}");
     foreach (var batch in SqlScriptApply.Batches(script.Text))
     {
-        await using var command = connection.CreateCommand();
-        command.CommandText = batch;
-        await command.ExecuteNonQueryAsync();
+        await SqlScriptApply.ExecuteAsync(connection, batch);
     }
 
     await SqlScriptApply.MarkAppliedAsync(connection, script.Name);
@@ -109,6 +106,9 @@ public static class SqlScriptApply
         }
     }
 
+    public const int ConnectTimeoutSeconds = 60;
+    public const int RetryCount = 12;
+
     public static string? WithAuthentication(string? connectionString, string authentication)
     {
         if (string.IsNullOrWhiteSpace(connectionString))
@@ -119,6 +119,100 @@ public static class SqlScriptApply
         var parts = connectionString.Split(';', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
             .Where(part => !part.StartsWith("Authentication=", StringComparison.OrdinalIgnoreCase));
         return string.Join(';', parts.Append("Authentication=" + authentication));
+    }
+
+    public static string? Prepare(string? connectionString, string authentication)
+    {
+        var authenticated = WithAuthentication(connectionString, authentication);
+        if (string.IsNullOrWhiteSpace(authenticated))
+        {
+            return authenticated;
+        }
+
+        var parts = authenticated.Split(';', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
+            .Where(part =>
+                !part.StartsWith("Connect Timeout=", StringComparison.OrdinalIgnoreCase)
+                && !part.StartsWith("Connection Timeout=", StringComparison.OrdinalIgnoreCase));
+        return string.Join(';', parts.Append("Connect Timeout=" + ConnectTimeoutSeconds));
+    }
+
+    public static bool IsTransient(Exception error)
+    {
+        if (error is TimeoutException)
+        {
+            return true;
+        }
+
+        if (error is not SqlException sql)
+        {
+            return error.InnerException is not null && IsTransient(error.InnerException);
+        }
+
+        if (sql.Number is 40613 or -2 or 4060 or 40197 or 40501 or 40615 or 49918 or 49919 or 49920 or 10928 or 10929)
+        {
+            return true;
+        }
+
+        return sql.Message.Contains("timeout", StringComparison.OrdinalIgnoreCase)
+            || sql.Message.Contains("paused", StringComparison.OrdinalIgnoreCase)
+            || sql.Message.Contains("not currently available", StringComparison.OrdinalIgnoreCase);
+    }
+
+    public static async Task<SqlConnection> OpenAsync(string connectionString)
+    {
+        Exception? last = null;
+        for (var attempt = 1; attempt <= RetryCount; attempt++)
+        {
+            var connection = new SqlConnection(connectionString);
+            try
+            {
+                await connection.OpenAsync();
+                return connection;
+            }
+            catch (Exception ex) when (IsTransient(ex) && attempt < RetryCount)
+            {
+                last = ex;
+                await connection.DisposeAsync();
+                Console.WriteLine($"SQL is waking up. Retry {attempt} of {RetryCount}.");
+                await Task.Delay(TimeSpan.FromSeconds(Math.Min(5 * attempt, 15)));
+            }
+            catch
+            {
+                await connection.DisposeAsync();
+                throw;
+            }
+        }
+
+        throw last ?? new TimeoutException("SQL did not accept a connection.");
+    }
+
+    public static async Task ExecuteAsync(SqlConnection connection, string batch)
+    {
+        Exception? last = null;
+        for (var attempt = 1; attempt <= RetryCount; attempt++)
+        {
+            try
+            {
+                if (connection.State != System.Data.ConnectionState.Open)
+                {
+                    await connection.OpenAsync();
+                }
+
+                await using var command = connection.CreateCommand();
+                command.CommandTimeout = ConnectTimeoutSeconds;
+                command.CommandText = batch;
+                await command.ExecuteNonQueryAsync();
+                return;
+            }
+            catch (Exception ex) when (IsTransient(ex) && attempt < RetryCount)
+            {
+                last = ex;
+                Console.WriteLine($"SQL command retry {attempt} of {RetryCount}.");
+                await Task.Delay(TimeSpan.FromSeconds(Math.Min(5 * attempt, 15)));
+            }
+        }
+
+        throw last ?? new TimeoutException("SQL did not run the command.");
     }
 
     public static bool IsSafe(string? connectionString) =>
@@ -138,34 +232,76 @@ public static class SqlScriptApply
             .Select(path => new SqlScript(Path.GetFileName(path), File.ReadAllText(path)))
             .ToArray();
 
-    public static async Task EnsureVersionsAsync(SqlConnection connection)
-    {
-        await using var command = connection.CreateCommand();
-        command.CommandText = """
+    public static Task EnsureVersionsAsync(SqlConnection connection) =>
+        ExecuteAsync(connection, """
             IF OBJECT_ID(N'dbo.SchemaVersions', N'U') IS NULL
             CREATE TABLE dbo.SchemaVersions (
                 ScriptName NVARCHAR(200) NOT NULL CONSTRAINT PK_SchemaVersions PRIMARY KEY,
                 AppliedUtc DATETIMEOFFSET NOT NULL
             );
-            """;
-        await command.ExecuteNonQueryAsync();
-    }
+            """);
 
     public static async Task<bool> AlreadyAppliedAsync(SqlConnection connection, string name)
     {
-        await using var command = connection.CreateCommand();
-        command.CommandText = "SELECT COUNT(1) FROM dbo.SchemaVersions WHERE ScriptName = @name";
-        command.Parameters.AddWithValue("@name", name);
-        var count = (int)(await command.ExecuteScalarAsync() ?? 0);
-        return count > 0;
+        Exception? last = null;
+        for (var attempt = 1; attempt <= RetryCount; attempt++)
+        {
+            try
+            {
+                if (connection.State != System.Data.ConnectionState.Open)
+                {
+                    await connection.OpenAsync();
+                }
+
+                await using var command = connection.CreateCommand();
+                command.CommandTimeout = ConnectTimeoutSeconds;
+                command.CommandText = "SELECT COUNT(1) FROM dbo.SchemaVersions WHERE ScriptName = @name";
+                command.Parameters.AddWithValue("@name", name);
+                var count = (int)(await command.ExecuteScalarAsync() ?? 0);
+                return count > 0;
+            }
+            catch (Exception ex) when (IsTransient(ex) && attempt < RetryCount)
+            {
+                last = ex;
+                Console.WriteLine($"SQL command retry {attempt} of {RetryCount}.");
+                await Task.Delay(TimeSpan.FromSeconds(Math.Min(5 * attempt, 15)));
+            }
+        }
+
+        throw last ?? new TimeoutException("SQL did not read schema versions.");
     }
 
     public static async Task MarkAppliedAsync(SqlConnection connection, string name)
     {
-        await using var command = connection.CreateCommand();
-        command.CommandText = "INSERT INTO dbo.SchemaVersions (ScriptName, AppliedUtc) VALUES (@name, SYSUTCDATETIME())";
-        command.Parameters.AddWithValue("@name", name);
-        await command.ExecuteNonQueryAsync();
+        Exception? last = null;
+        for (var attempt = 1; attempt <= RetryCount; attempt++)
+        {
+            try
+            {
+                if (connection.State != System.Data.ConnectionState.Open)
+                {
+                    await connection.OpenAsync();
+                }
+
+                await using var command = connection.CreateCommand();
+                command.CommandTimeout = ConnectTimeoutSeconds;
+                command.CommandText = """
+                    IF NOT EXISTS (SELECT 1 FROM dbo.SchemaVersions WHERE ScriptName = @name)
+                    INSERT INTO dbo.SchemaVersions (ScriptName, AppliedUtc) VALUES (@name, SYSUTCDATETIME());
+                    """;
+                command.Parameters.AddWithValue("@name", name);
+                await command.ExecuteNonQueryAsync();
+                return;
+            }
+            catch (Exception ex) when (IsTransient(ex) && attempt < RetryCount)
+            {
+                last = ex;
+                Console.WriteLine($"SQL command retry {attempt} of {RetryCount}.");
+                await Task.Delay(TimeSpan.FromSeconds(Math.Min(5 * attempt, 15)));
+            }
+        }
+
+        throw last ?? new TimeoutException("SQL did not record the applied script.");
     }
 }
 
