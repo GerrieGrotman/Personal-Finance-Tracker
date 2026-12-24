@@ -19,10 +19,10 @@ internal sealed class CaptureSlipEndpoint(ISender sender) : IEndpoint
         var lines = (body.Lines ?? []).Select(line => new CaptureSlipLine(line.Text, line.Amount)).ToArray();
         var pages = (body.Pages ?? []).Select(page => new CaptureSlipPage(page.PageNumber, page.Role)).ToArray();
         var result = await sender.Send(
-            new CaptureSlipCommand(body.FileId, body.Supplier ?? "", body.CapturedOn, body.Kind ?? "slip", body.Cash, body.Total, body.Vat, body.Discount, body.Partial, lines, body.CardLast4, pages, body.PaymentAmount, body.PaymentLast4),
+            new CaptureSlipCommand(body.FileId, body.Supplier ?? "", body.CapturedOn, body.Kind ?? "slip", body.Cash, body.Total, body.Vat, body.Discount, body.Partial, lines, body.CardLast4, pages, body.PaymentAmount, body.PaymentLast4, body.FileHash),
             cancellationToken);
         return result.IsSuccess
-            ? EndpointResult.Created(new { slipId = result.Value.SlipId, lines = result.Value.Lines })
+            ? EndpointResult.Created(new { slipId = result.Value.SlipId, lines = result.Value.Lines, duplicate = result.Value.Duplicate })
             : EndpointResult.BadRequest(new { code = result.Error.Code, message = result.Error.Message });
     }
 
@@ -30,5 +30,5 @@ internal sealed class CaptureSlipEndpoint(ISender sender) : IEndpoint
 
     private sealed record PageBody(int PageNumber, string Role);
 
-    private sealed record Body(string FileId, string? Supplier, DateOnly? CapturedOn, string? Kind, bool Cash, decimal Total, decimal Vat, decimal Discount, bool Partial, IReadOnlyList<LineBody>? Lines, string? CardLast4, IReadOnlyList<PageBody>? Pages, decimal? PaymentAmount, string? PaymentLast4);
+    private sealed record Body(string FileId, string? Supplier, DateOnly? CapturedOn, string? Kind, bool Cash, decimal Total, decimal Vat, decimal Discount, bool Partial, IReadOnlyList<LineBody>? Lines, string? CardLast4, IReadOnlyList<PageBody>? Pages, decimal? PaymentAmount, string? PaymentLast4, string? FileHash);
 }

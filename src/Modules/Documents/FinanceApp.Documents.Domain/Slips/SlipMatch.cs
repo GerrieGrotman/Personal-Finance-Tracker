@@ -17,7 +17,7 @@ internal sealed record SlipMatchCandidate(
 
 internal static class SlipMatch
 {
-    public const int DateWindowDays = 3;
+    public const int DateWindowDays = 14;
 
     public static IReadOnlyList<SlipMatchCandidate> Suggest(
         decimal total,

@@ -21,10 +21,13 @@ Owns documents, pages and matching. File bytes go to the owner's Google Drive th
 7. Original files stay in Drive. The API stores the file id.
 8. An unmatched slip gets bank suggestions from amount, date, merchant and card last four. More than one candidate is ambiguous. Suggestions never confirm a match. The owner confirms one.
 9. A slip original is one PDF in Drive. JPEG, PNG and HEIC photos become one image per page, in page order. The desktop worker converts PNG and HEIC. An existing PDF stays a PDF. A card-machine slip is an extra payment page of the same PDF. Payment pages confirm the amount paid and the card last four. They are not line items.
+10. A card-machine slip, an itemised invoice and a bank statement can arrive in any order. The same purchase is recognised by merchant, date, total and card last four. A later invoice attaches lines and pages to that purchase. A later unique statement row links the bank transaction. A duplicate scan, including a different photo of the same slip, does not create another purchase, another payment page, or a second spending row.
 
 ## Events in
 
-None yet.
+| Event | From | Consumed by slice | Idempotency key |
+|---|---|---|---|
+| `TransactionsRecorded` | Ledger | `OnTransactionsRecorded` | A slip already linked to that transaction is left unchanged. Ambiguous matches are not linked. |
 
 ## Events out
 
@@ -40,3 +43,5 @@ None yet.
 | MatchSlip | command | ManageAccounts |
 | SuggestSlipMatches | query | View |
 | StoreSlipPdf | command | Upload |
+| AttachSlipPages | command | Upload |
+| OnTransactionsRecorded | event | — |

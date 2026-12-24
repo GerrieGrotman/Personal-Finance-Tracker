@@ -24,5 +24,11 @@ internal interface ISlipStore
 
     Task<SlipMatchSource?> ReadMatchSourceAsync(Guid slipId, CancellationToken cancellationToken);
 
+    Task<Slip?> FindByFileHashAsync(Guid ownerId, string fileHash, CancellationToken cancellationToken);
+
+    Task<IReadOnlyList<Slip>> FindCandidatesAsync(Guid ownerId, decimal total, DateOnly capturedOn, CancellationToken cancellationToken);
+
+    Task<IReadOnlyList<Slip>> ListUnmatchedAsync(CancellationToken cancellationToken);
+
     Task CommitAsync(CancellationToken cancellationToken);
 }

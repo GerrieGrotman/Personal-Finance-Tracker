@@ -10,8 +10,6 @@ namespace FinanceApp.Documents.Application.Slices.MatchSlip;
 internal sealed class MatchSlipCommandHandler(ISlipStore slips, IAllocationWriter allocations, ICategorisationQueries chart, ICurrentUser user)
     : ICommandHandler<MatchSlipCommand, MatchSlipResult>
 {
-    private static readonly Guid Unallocated = Guid.Parse("00000000-0000-0000-0000-0000000000a1");
-
     public async Task<Result<MatchSlipResult>> Handle(MatchSlipCommand command, CancellationToken cancellationToken)
     {
         var slip = await slips.GetAsync(command.SlipId, cancellationToken);
@@ -20,34 +18,15 @@ internal sealed class MatchSlipCommandHandler(ISlipStore slips, IAllocationWrite
             return SlipErrors.FileRequired;
         }
 
-        var amount = await allocations.AmountAsync(command.TransactionId, cancellationToken);
-        if (amount is null)
+        if (slip.MatchedTransactionId == command.TransactionId)
         {
-            return new Error("Documents.Slip.NoTransaction", "That bank transaction was not found.");
+            return new MatchSlipResult(slip.Id.Value, command.TransactionId);
         }
 
-        var sign = amount < 0 ? -1m : 1m;
-        var lines = new List<AllocationLine>();
-        foreach (var line in slip.Lines)
-        {
-            lines.Add(new AllocationLine(line.ChartId ?? Unallocated, sign * Math.Abs(line.Amount), line.Id));
-        }
-
-        if (slip.Vat != 0)
-        {
-            var tax = (await chart.ListAsync(cancellationToken)).FirstOrDefault(item => item.Tax)?.CategoryId ?? Unallocated;
-            lines.Add(new AllocationLine(tax, sign * Math.Abs(slip.Vat), null));
-        }
-
-        if (slip.Discount != 0)
-        {
-            lines.Add(new AllocationLine(Unallocated, -sign * Math.Abs(slip.Discount), null));
-        }
-
-        var error = await allocations.ReplaceAsync(command.TransactionId, lines, cancellationToken);
+        var error = await SlipAllocation.ReplaceAsync(slip, command.TransactionId, allocations, chart, cancellationToken);
         if (error is not null)
         {
-            return new Error("Documents.Slip.Split", error);
+            return new Error(error.Contains("not found", StringComparison.OrdinalIgnoreCase) ? "Documents.Slip.NoTransaction" : "Documents.Slip.Split", error);
         }
 
         slip.Match(command.TransactionId);

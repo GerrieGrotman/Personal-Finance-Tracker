@@ -22,6 +22,7 @@ internal sealed record CaptureSlipCommand(
     string? CardLast4 = null,
     IReadOnlyList<CaptureSlipPage>? Pages = null,
     decimal? PaymentAmount = null,
-    string? PaymentLast4 = null) : ICommand<CaptureSlipResult>;
+    string? PaymentLast4 = null,
+    string? FileHash = null) : ICommand<CaptureSlipResult>;
 
-internal sealed record CaptureSlipResult(Guid SlipId, int Lines);
+internal sealed record CaptureSlipResult(Guid SlipId, int Lines, bool Duplicate);

@@ -15,16 +15,18 @@ internal static class SlipErrors
 
 internal sealed class SlipPage
 {
-    public SlipPage(Guid id, int pageNumber, string role)
+    public SlipPage(Guid id, int pageNumber, string role, string? fileHash = null)
     {
         Id = id;
         PageNumber = pageNumber;
         Role = role;
+        FileHash = fileHash;
     }
 
     public Guid Id { get; }
     public int PageNumber { get; }
     public string Role { get; }
+    public string? FileHash { get; }
     public bool Payment => string.Equals(Role, "payment", StringComparison.OrdinalIgnoreCase);
 }
 
@@ -52,7 +54,7 @@ internal sealed class Slip : AggregateRoot<SlipId>
     private readonly List<SlipLine> _lines;
     private readonly List<SlipPage> _pages;
 
-    private Slip(SlipId id, Guid ownerId, string fileId, string supplier, DateOnly capturedOn, string kind, bool cash, decimal total, decimal vat, decimal discount, string? cardLast4, List<SlipLine> lines, List<SlipPage> pages)
+    private Slip(SlipId id, Guid ownerId, string fileId, string supplier, DateOnly capturedOn, string kind, bool cash, decimal total, decimal vat, decimal discount, string? cardLast4, List<SlipLine> lines, List<SlipPage> pages, string? fileHash)
         : base(id)
     {
         OwnerId = ownerId;
@@ -67,6 +69,8 @@ internal sealed class Slip : AggregateRoot<SlipId>
         CardLast4 = cardLast4;
         _lines = lines;
         _pages = pages;
+        FileHash = fileHash;
+        ContentKey = PurchaseIdentity.Key(supplier, capturedOn, total, cardLast4);
     }
 
     public Guid OwnerId { get; }
@@ -76,10 +80,14 @@ internal sealed class Slip : AggregateRoot<SlipId>
     public string Kind { get; }
     public bool Cash { get; }
     public decimal Total { get; }
-    public decimal Vat { get; }
-    public decimal Discount { get; }
-    public string? CardLast4 { get; }
+    public decimal Vat { get; private set; }
+    public decimal Discount { get; private set; }
+    public string? CardLast4 { get; private set; }
+    public string? FileHash { get; private set; }
+    public string ContentKey { get; private set; }
     public Guid? MatchedTransactionId { get; private set; }
+    public bool HasPaymentPage => _pages.Any(page => page.Payment);
+    public bool HasItemisedLines => _lines.Count > 1 || (_lines.Count == 1 && !string.Equals(_lines[0].Text, Supplier, StringComparison.OrdinalIgnoreCase) && _lines[0].Text != "Slip total");
     public bool Linked => MatchedTransactionId is not null;
     public IReadOnlyList<SlipLine> Lines => _lines;
     public IReadOnlyList<SlipPage> Pages => _pages;
@@ -101,7 +109,8 @@ internal sealed class Slip : AggregateRoot<SlipId>
         string? cardLast4 = null,
         IReadOnlyList<(Guid PageId, int PageNumber, string Role)>? pages = null,
         decimal? paymentAmount = null,
-        string? paymentLast4 = null)
+        string? paymentLast4 = null,
+        string? fileHash = null)
     {
         if (string.IsNullOrWhiteSpace(fileId))
         {
@@ -155,8 +164,102 @@ internal sealed class Slip : AggregateRoot<SlipId>
         }
 
         var normalisedKind = string.Equals(kind, "invoice", StringComparison.OrdinalIgnoreCase) ? "invoice" : "slip";
-        return new Slip(id, ownerId, fileId.Trim(), supplier.Trim(), capturedOn, normalisedKind, cash, total, vat, discount, confirmedLast4, built, builtPages.Value);
+        return new Slip(id, ownerId, fileId.Trim(), supplier.Trim(), capturedOn, normalisedKind, cash, total, vat, discount, confirmedLast4, built, builtPages.Value, fileHash);
     }
+
+    public Result<Slip> AttachInvoice(
+        IReadOnlyList<(Guid LineId, string Text, decimal Amount)> lines,
+        IReadOnlyList<(Guid PageId, int PageNumber, string Role, string? FileHash)> pages,
+        decimal vat,
+        decimal discount,
+        bool partial,
+        Guid remainderId,
+        string? fileId)
+    {
+        if (lines.Count == 0)
+        {
+            return SlipErrors.LineInvalid;
+        }
+
+        var built = new List<SlipLine>();
+        foreach (var line in lines)
+        {
+            if (string.IsNullOrWhiteSpace(line.Text) || line.Amount == 0)
+            {
+                return SlipErrors.LineInvalid;
+            }
+
+            built.Add(new SlipLine(line.LineId, line.Text.Trim(), line.Amount, false));
+        }
+
+        var sum = built.Sum(line => line.Amount) + vat - discount;
+        if (sum != Total)
+        {
+            if (!partial)
+            {
+                return SlipErrors.TotalMismatch;
+            }
+
+            built.Add(new SlipLine(remainderId, "Remainder", Total - vat + discount - built.Sum(line => line.Amount), true));
+        }
+
+        _lines.Clear();
+        _lines.AddRange(built);
+        Vat = vat;
+        Discount = discount;
+        AppendPages(pages.Where(page => !string.Equals(page.Role, "payment", StringComparison.OrdinalIgnoreCase)).ToArray());
+        if (!string.IsNullOrWhiteSpace(fileId))
+        {
+            FileId = fileId.Trim();
+        }
+
+        return this;
+    }
+
+    public Result<Slip> AttachPayment(string? cardLast4, decimal? paymentAmount, IReadOnlyList<(Guid PageId, int PageNumber, string Role, string? FileHash)> pages, string? fileId)
+    {
+        if (paymentAmount is decimal paid && paid != Total)
+        {
+            return SlipErrors.PaymentMismatch;
+        }
+
+        var incoming = PurchaseIdentity.Last4(cardLast4);
+        if (CardLast4 is string existing && incoming is string paidCard && existing != paidCard)
+        {
+            return SlipErrors.PaymentMismatch;
+        }
+
+        if (incoming is not null)
+        {
+            CardLast4 = incoming;
+            ContentKey = PurchaseIdentity.Key(Supplier, CapturedOn, Total, CardLast4);
+        }
+
+        if (!HasPaymentPage)
+        {
+            AppendPages(pages.Where(page => string.Equals(page.Role, "payment", StringComparison.OrdinalIgnoreCase)).ToArray());
+        }
+
+        if (!string.IsNullOrWhiteSpace(fileId))
+        {
+            FileId = fileId.Trim();
+        }
+
+        return this;
+    }
+
+    public void AddPages(IReadOnlyList<(Guid PageId, int PageNumber, string Role, string? FileHash)> pages, string? fileId)
+    {
+        AppendPages(pages);
+        if (!string.IsNullOrWhiteSpace(fileId))
+        {
+            FileId = fileId.Trim();
+        }
+    }
+
+    public bool AlreadyHasPage(string? fileHash, string role) =>
+        !string.IsNullOrWhiteSpace(fileHash) && _pages.Any(page => page.FileHash == fileHash)
+        || (string.Equals(role, "payment", StringComparison.OrdinalIgnoreCase) && HasPaymentPage);
 
     public Result<Slip> StorePdf(string fileId, IReadOnlyList<(Guid PageId, int PageNumber, string Role)> pages)
     {
@@ -195,11 +298,31 @@ internal sealed class Slip : AggregateRoot<SlipId>
         Guid? matched,
         IEnumerable<SlipLine> lines,
         string? cardLast4 = null,
-        IEnumerable<SlipPage>? pages = null)
+        IEnumerable<SlipPage>? pages = null,
+        string? fileHash = null)
     {
-        var slip = new Slip(id, ownerId, fileId, supplier, capturedOn, kind, cash, total, vat, discount, cardLast4, lines.ToList(), pages?.ToList() ?? []);
+        var slip = new Slip(id, ownerId, fileId, supplier, capturedOn, kind, cash, total, vat, discount, cardLast4, lines.ToList(), pages?.ToList() ?? [], fileHash);
         slip.MatchedTransactionId = matched;
         return slip;
+    }
+
+    private void AppendPages(IReadOnlyList<(Guid PageId, int PageNumber, string Role, string? FileHash)> pages)
+    {
+        foreach (var page in pages)
+        {
+            if (AlreadyHasPage(page.FileHash, page.Role))
+            {
+                continue;
+            }
+
+            var role = page.Role.Trim().ToLowerInvariant();
+            if (role is not ("purchase" or "payment"))
+            {
+                continue;
+            }
+
+            _pages.Add(new SlipPage(page.PageId, _pages.Count + 1, role, page.FileHash));
+        }
     }
 
     private static Result<List<SlipPage>> BuildPages(IReadOnlyList<(Guid PageId, int PageNumber, string Role)>? pages)

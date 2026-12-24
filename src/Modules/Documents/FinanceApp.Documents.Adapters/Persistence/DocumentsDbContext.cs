@@ -16,6 +16,8 @@ internal sealed class SlipRow
     public decimal Discount { get; set; }
     public Guid? MatchedTransactionId { get; set; }
     public string? CardLast4 { get; set; }
+    public string? FileHash { get; set; }
+    public string? ContentKey { get; set; }
     public List<SlipLineRow> Lines { get; set; } = [];
     public List<SlipPageRow> Pages { get; set; } = [];
 }
@@ -26,6 +28,7 @@ internal sealed class SlipPageRow
     public Guid SlipId { get; set; }
     public int PageNumber { get; set; }
     public string Role { get; set; } = "purchase";
+    public string? FileHash { get; set; }
 }
 
 internal sealed class SlipLineRow
@@ -56,6 +59,8 @@ internal sealed class DocumentsDbContext(DbContextOptions<DocumentsDbContext> op
             entity.Property(row => row.Supplier).HasMaxLength(80);
             entity.Property(row => row.Kind).HasMaxLength(20);
             entity.Property(row => row.CardLast4).HasMaxLength(4);
+            entity.Property(row => row.FileHash).HasMaxLength(64);
+            entity.Property(row => row.ContentKey).HasMaxLength(200);
             entity.Property(row => row.Total).HasPrecision(18, 2);
             entity.Property(row => row.Vat).HasPrecision(18, 2);
             entity.Property(row => row.Discount).HasPrecision(18, 2);
@@ -67,6 +72,7 @@ internal sealed class DocumentsDbContext(DbContextOptions<DocumentsDbContext> op
             entity.ToTable("SlipPages", schema);
             entity.HasKey(row => row.Id);
             entity.Property(row => row.Role).HasMaxLength(20);
+            entity.Property(row => row.FileHash).HasMaxLength(64);
         });
         modelBuilder.Entity<SlipLineRow>(entity =>
         {

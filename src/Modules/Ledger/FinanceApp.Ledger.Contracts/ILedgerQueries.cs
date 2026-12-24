@@ -34,6 +34,9 @@ public interface ILedgerQueries
         CancellationToken cancellationToken) =>
         ReportTransactionsAsync(userId, accountAccess, from, to, minimumAccess, cancellationToken);
 
+    Task<ReportTransactionRow?> FindTransactionAsync(Guid transactionId, CancellationToken cancellationToken) =>
+        Task.FromResult<ReportTransactionRow?>(null);
+
     Task<IReadOnlyList<AccountBalanceRow>> AccountBalancesAsync(
         Guid userId,
         IReadOnlyDictionary<Guid, int> accountAccess,

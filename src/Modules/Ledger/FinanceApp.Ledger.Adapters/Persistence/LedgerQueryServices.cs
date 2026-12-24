@@ -80,6 +80,32 @@ internal sealed class EfLedgerQueries(LedgerDbContext db) : ILedgerQueries
         }).ToArray();
     }
 
+    public async Task<ReportTransactionRow?> FindTransactionAsync(Guid transactionId, CancellationToken cancellationToken)
+    {
+        var row = await db.Transactions.AsNoTracking().FirstOrDefaultAsync(item => item.Id == transactionId, cancellationToken);
+        if (row is null)
+        {
+            return null;
+        }
+
+        var account = await db.Accounts.AsNoTracking().FirstOrDefaultAsync(item => item.Id == row.AccountId, cancellationToken);
+        return new ReportTransactionRow(
+            row.Id,
+            row.AccountId,
+            row.OwnerId,
+            account?.DisplayName ?? "",
+            account?.OpeningDate ?? row.Date,
+            row.Date,
+            row.Description,
+            row.Amount,
+            row.CategoryId,
+            row.Channel,
+            row.CardId,
+            row.CardLast4,
+            null,
+            row.Kind);
+    }
+
     public async Task<IReadOnlyList<ReportTransactionRow>> ReportSpendingRowsAsync(
         Guid userId,
         IReadOnlyDictionary<Guid, int> accountAccess,
