@@ -27,8 +27,8 @@ internal static class McpTools
         Tool("get_monthly_summary", "Monthly spending by accounting account and card, plus interest per account.",
             [("from", "string", "Optional start date yyyy-MM-dd. Defaults to 1 March of the current year."), ("to", "string", "Optional end date yyyy-MM-dd. Defaults to the end of that tax year.")], [], true),
         Tool("list_accounting_accounts", "Chart of accounts with tax and capital-gains tags.", [], [], true),
-        Tool("get_cgt_proof", "CGT property improvements summary with date, supplier, amount, category and work note. Set includeWorkbookBase64 to also return the xlsx.",
-            [("taxYear", "integer", "Tax year start, for example 2026 for 2026/27."), ("includeWorkbookBase64", "boolean", "When true, also return the xlsx as base64. Default false.")], ["taxYear"], true),
+        Tool("get_cgt_proof", "CGT property improvements summary with date, supplier, positive cost, category, work note and slip links. taxYear is the February ending year: 2026 is 2025-03-01 to 2026-02-28. Set includeWorkbookBase64 to also return the xlsx.",
+            [("taxYear", "integer", "South African tax year ending in February of this year. 2026 is 2025-03-01 to 2026-02-28. 2027 is 2026-03-01 to 2027-02-28."), ("includeWorkbookBase64", "boolean", "When true, also return the xlsx as base64. Default false.")], ["taxYear"], true),
         Tool("add_account", "Add a bank account owned by the household owner. type is cheque, credit card, savings, home loan, vehicle finance, investment or RA, or cash.",
             [
                 ("displayName", "string", "Display name."),

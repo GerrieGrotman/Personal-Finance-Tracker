@@ -65,9 +65,9 @@ internal sealed class DocumentsDbContext(DbContextOptions<DocumentsDbContext> op
             entity.Property(row => row.CardLast4).HasMaxLength(4);
             entity.Property(row => row.FileHash).HasMaxLength(64);
             entity.Property(row => row.ContentKey).HasMaxLength(200);
-            entity.Property(row => row.ExternalLink).HasMaxLength(500);
-            entity.Property(row => row.ExternalPath).HasMaxLength(400);
-            entity.Property(row => row.Notes).HasMaxLength(400);
+            entity.Property(row => row.ExternalLink).HasMaxLength(2000);
+            entity.Property(row => row.ExternalPath).HasMaxLength(2000);
+            entity.Property(row => row.Notes).HasMaxLength(2000);
             entity.Property(row => row.Bucket).HasMaxLength(40);
             entity.Property(row => row.Total).HasPrecision(18, 2);
             entity.Property(row => row.Vat).HasPrecision(18, 2);

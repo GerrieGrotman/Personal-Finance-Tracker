@@ -1,11 +1,12 @@
 using FinanceApp.BuildingBlocks.Application;
 using FinanceApp.BuildingBlocks.Domain;
+using FinanceApp.Categorisation.Contracts;
 using FinanceApp.Ledger.Contracts;
 using FinanceApp.Reporting.Application.Slices.GetInterestByAccountMonth;
 
 namespace FinanceApp.Reporting.Adapters.Slices.GetInterestByAccountMonth;
 
-internal sealed class GetInterestByAccountMonthQueryHandler(ILedgerQueries ledger)
+internal sealed class GetInterestByAccountMonthQueryHandler(ILedgerQueries ledger, ICategorisationQueries categories)
     : IScopedQueryHandler<GetInterestByAccountMonthQuery, InterestReport>
 {
     private static readonly string[] InterestKinds = ["InterestCharged", "InterestRebate", "InterestReceived"];
@@ -13,6 +14,10 @@ internal sealed class GetInterestByAccountMonthQueryHandler(ILedgerQueries ledge
     public async Task<InterestReport> Handle(GetInterestByAccountMonthQuery query, AccessScope scope, CancellationToken cancellationToken)
     {
         var grants = scope.AccountGrants.ToDictionary(pair => pair.Key, pair => (int)pair.Value);
+        var interestAccounts = (await categories.ListAsync(cancellationToken))
+            .Where(item => string.Equals(item.Name, "Interest", StringComparison.OrdinalIgnoreCase))
+            .Select(item => item.CategoryId)
+            .ToHashSet();
         var accounts = (await ledger.AccountBalancesAsync(scope.UserId.Value, grants, cancellationToken)).ToList();
         accounts = scope.ApplyTo(accounts.AsQueryable(), row => row.AccountId, row => row.OwnerId, AccountAccessLevel.Totals).ToList();
         if (query.OwnerId is Guid ownerId)
@@ -21,7 +26,7 @@ internal sealed class GetInterestByAccountMonthQueryHandler(ILedgerQueries ledge
         }
 
         var windowStart = TaxYear.Of(query.From).Start.AddYears(-1);
-        var rows = await ledger.ReportTransactionsAsync(scope.UserId.Value, grants, windowStart, query.To, (int)AccountAccessLevel.Totals, cancellationToken);
+        var rows = await ledger.ReportSpendingRowsAsync(scope.UserId.Value, grants, windowStart, query.To, (int)AccountAccessLevel.Totals, cancellationToken);
         var visible = scope.ApplyCategories(
             scope.ApplyTo(rows.AsQueryable(), row => row.AccountId, row => row.OwnerId, AccountAccessLevel.Totals),
             row => row.CategoryId).ToList();
@@ -32,7 +37,7 @@ internal sealed class GetInterestByAccountMonthQueryHandler(ILedgerQueries ledge
         var months = ReportMonths.Between(query.From, query.To);
         var table = months.Select(month =>
         {
-            var cells = accounts.Select(account => Cell(account, month, visible)).ToArray();
+            var cells = accounts.Select(account => Cell(account, month, visible, interestAccounts)).ToArray();
             var numbers = cells.Where(cell => cell.Amount is not null).Select(cell => cell.Amount!.Value).ToArray();
             var total = numbers.Length == 0 ? cells.All(cell => cell.Text == "n/a") ? "n/a" : "not filed" : numbers.Sum().ToString("0.00");
             return new InterestMonth(month, cells, total);
@@ -44,13 +49,13 @@ internal sealed class GetInterestByAccountMonthQueryHandler(ILedgerQueries ledge
         var average = monthsWithFigures == 0 ? 0 : decimal.Round(net / monthsWithFigures, 2, MidpointRounding.AwayFromZero);
         var byAccount = accounts.Select((account, index) => (account.DisplayName, Net: table.Sum(month => month.Cells[index].Amount ?? 0))).ToArray();
         var headline = Headline(net, byAccount);
-        var insights = Insights(query, visible, accounts, table);
-        var details = await Details(query, scope, grants, cancellationToken);
+        var insights = Insights(query, visible, accounts, table, interestAccounts);
+        var details = await Details(query, scope, grants, interestAccounts, cancellationToken);
         string? workbook = query.Export ? WorkbookFile.Base64("Interest", sheet => Write(sheet, accounts, table, query.Expanded)) : null;
         return new InterestReport(net, average, headline, accounts.Select(account => account.DisplayName).ToArray(), accounts.Select(account => account.AccountId).ToArray(), table, insights, details, workbook);
     }
 
-    private static InterestCell Cell(AccountBalanceRow account, string month, IReadOnlyList<ReportTransactionRow> rows)
+    private static InterestCell Cell(AccountBalanceRow account, string month, IReadOnlyList<ReportTransactionRow> rows, HashSet<Guid> interestAccounts)
     {
         if (account.Opened is DateOnly opened && string.CompareOrdinal(ReportMonths.Of(opened), month) > 0)
         {
@@ -58,18 +63,36 @@ internal sealed class GetInterestByAccountMonthQueryHandler(ILedgerQueries ledge
         }
 
         var mine = rows.Where(row => row.AccountId == account.AccountId && ReportMonths.Of(row.Date) == month).ToList();
-        var interest = mine.Where(row => InterestKinds.Contains(row.Kind)).ToList();
+        var interest = mine.Where(row => IsInterest(row, interestAccounts)).ToList();
         var filed = account.Snapshots.Any(snapshot => ReportMonths.Of(snapshot.Date) == month);
         if (!filed && interest.Count == 0)
         {
             return new InterestCell("not filed", null, null, null, null, null);
         }
 
-        decimal Sum(string kind) => mine.Where(row => row.Kind == kind).Sum(row => row.Amount);
-        var charged = Sum("InterestCharged");
-        var rebate = Sum("InterestRebate");
-        var received = Sum("InterestReceived");
-        return new InterestCell((charged + rebate + received).ToString("0.00"), charged + rebate + received, charged, rebate, received, Sum("Fee"));
+        var charged = interest.Where(row => ChargeKind(row) == "InterestCharged").Sum(row => row.Amount);
+        var rebate = interest.Where(row => ChargeKind(row) == "InterestRebate").Sum(row => row.Amount);
+        var received = interest.Where(row => ChargeKind(row) == "InterestReceived").Sum(row => row.Amount);
+        var fees = mine.Where(row => row.Kind == "Fee").Sum(row => row.Amount);
+        return new InterestCell((charged + rebate + received).ToString("0.00"), charged + rebate + received, charged, rebate, received, fees);
+    }
+
+    private static bool IsInterest(ReportTransactionRow row, HashSet<Guid> interestAccounts) =>
+        InterestKinds.Contains(row.Kind) || (row.CategoryId is Guid id && interestAccounts.Contains(id));
+
+    private static string ChargeKind(ReportTransactionRow row)
+    {
+        if (InterestKinds.Contains(row.Kind))
+        {
+            return row.Kind;
+        }
+
+        if (row.Amount < 0)
+        {
+            return "InterestCharged";
+        }
+
+        return row.Description.Contains("rebate", StringComparison.OrdinalIgnoreCase) ? "InterestRebate" : "InterestReceived";
     }
 
     private static string Headline(decimal net, IReadOnlyList<(string Name, decimal Net)> accounts)
@@ -84,12 +107,12 @@ internal sealed class GetInterestByAccountMonthQueryHandler(ILedgerQueries ledge
         return $"Net interest {net:0.00}. {top.Name} is {share}%.";
     }
 
-    private static List<string> Insights(GetInterestByAccountMonthQuery query, IReadOnlyList<ReportTransactionRow> rows, IReadOnlyList<AccountBalanceRow> accounts, IReadOnlyList<InterestMonth> table)
+    private static List<string> Insights(GetInterestByAccountMonthQuery query, IReadOnlyList<ReportTransactionRow> rows, IReadOnlyList<AccountBalanceRow> accounts, IReadOnlyList<InterestMonth> table, HashSet<Guid> interestAccounts)
     {
         var insights = new List<string>();
         var thisYear = TaxYear.Of(query.To);
         var last = new TaxYear(thisYear.EndingYear - 1);
-        decimal Year(TaxYear year) => rows.Where(row => InterestKinds.Contains(row.Kind) && year.Contains(row.Date)).Sum(row => row.Amount);
+        decimal Year(TaxYear year) => rows.Where(row => IsInterest(row, interestAccounts) && year.Contains(row.Date)).Sum(row => row.Amount);
         insights.Add($"Tax year {thisYear.EndingYear} is {Year(thisYear):0.00} against {Year(last):0.00} in {last.EndingYear}.");
         for (var index = 0; index < accounts.Count; index++)
         {
@@ -115,20 +138,19 @@ internal sealed class GetInterestByAccountMonthQueryHandler(ILedgerQueries ledge
         return insights;
     }
 
-    private async Task<IReadOnlyList<InterestDetail>> Details(GetInterestByAccountMonthQuery query, AccessScope scope, Dictionary<Guid, int> grants, CancellationToken cancellationToken)
+    private async Task<IReadOnlyList<InterestDetail>> Details(GetInterestByAccountMonthQuery query, AccessScope scope, Dictionary<Guid, int> grants, HashSet<Guid> interestAccounts, CancellationToken cancellationToken)
     {
         if (query.AccountId is not Guid accountId || string.IsNullOrWhiteSpace(query.Month))
         {
             return [];
         }
 
-        var rows = await ledger.ReportTransactionsAsync(scope.UserId.Value, grants, query.From, query.To, (int)AccountAccessLevel.Transactions, cancellationToken);
+        var rows = await ledger.ReportSpendingRowsAsync(scope.UserId.Value, grants, query.From, query.To, (int)AccountAccessLevel.Transactions, cancellationToken);
         var visible = scope.ApplyCategories(
             scope.ApplyTo(rows.AsQueryable(), row => row.AccountId, row => row.OwnerId, AccountAccessLevel.Transactions),
             row => row.CategoryId);
-        var kinds = query.IncludeFees ? InterestKinds.Append("Fee").ToArray() : InterestKinds;
-        return visible.Where(row => row.AccountId == accountId && ReportMonths.Of(row.Date) == query.Month && kinds.Contains(row.Kind))
-            .Select(row => new InterestDetail(row.Date, row.Description, row.Amount, row.Kind))
+        return visible.Where(row => row.AccountId == accountId && ReportMonths.Of(row.Date) == query.Month && (IsInterest(row, interestAccounts) || (query.IncludeFees && row.Kind == "Fee")))
+            .Select(row => new InterestDetail(row.Date, row.Description, row.Amount, ChargeKind(row)))
             .ToArray();
     }
 

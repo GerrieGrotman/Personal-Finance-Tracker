@@ -143,7 +143,7 @@ internal sealed class Slip : AggregateRoot<SlipId>
         {
             foreach (var line in lines)
             {
-                if (string.IsNullOrWhiteSpace(line.Text) || line.Amount == 0)
+                if (string.IsNullOrWhiteSpace(line.Text))
                 {
                     return SlipErrors.LineInvalid;
                 }

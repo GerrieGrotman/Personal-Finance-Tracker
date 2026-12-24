@@ -4,7 +4,7 @@ namespace FinanceApp.Documents.Application.Slices.ImportSlipReference;
 
 [RequiresRight(Right.Upload)]
 internal sealed record ImportSlipItem(
-    DateOnly Date,
+    DateOnly? Date,
     string Supplier,
     decimal Amount,
     string? Bucket,

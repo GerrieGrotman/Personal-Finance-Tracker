@@ -226,6 +226,7 @@ public sealed class McpGateway(
                         accountingAccountId = new { type = "string" },
                         categoryName = new { type = "string" },
                         matchType = new { type = "string", description = "supplier or item. Default supplier." },
+                        matchMode = new { type = "string", description = "contains, prefix, exact, or regex. Default contains." },
                         priority = new { type = "integer" }
                     },
                     required = new[] { "pattern" }
@@ -243,9 +244,9 @@ public sealed class McpGateway(
                     type = "object",
                     properties = new
                     {
-                        date = new { type = "string" },
+                        date = new { type = "string", description = "Optional yyyy-MM-dd. Omit for an undated document." },
                         supplier = new { type = "string" },
-                        amount = new { type = "number" },
+                        amount = new { type = "number", description = "Optional. Defaults to 0 for certificates with no total." },
                         bucket = new { type = "string", description = "capital-gain, tax, or other" },
                         cardLast4 = new { type = "string" },
                         fileName = new { type = "string" },
@@ -254,7 +255,7 @@ public sealed class McpGateway(
                         notes = new { type = "string" },
                         transactionId = new { type = "string" }
                     },
-                    required = new[] { "date", "supplier", "amount" }
+                    required = new[] { "supplier" }
                 }
             };
         }

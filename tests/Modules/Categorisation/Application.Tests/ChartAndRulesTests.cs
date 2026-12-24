@@ -30,6 +30,17 @@ public class ChartAndRulesTests
     }
 
     [Fact]
+    public void Prefix_and_exact_rules_do_not_match_a_longer_substring()
+    {
+        var prefix = MappingRule.Propose(new RuleId(Guid.NewGuid()), "Corner", new CategoryId(Guid.NewGuid()), 10, RuleSource.Rule, matchMode: RuleMatchMode.Prefix).Value;
+        var exact = MappingRule.Propose(new RuleId(Guid.NewGuid()), "Corner Grocer", new CategoryId(Guid.NewGuid()), 10, RuleSource.Rule, matchMode: RuleMatchMode.Exact).Value;
+        Assert.True(prefix.Matches("Corner Grocer"));
+        Assert.False(prefix.Matches("The Corner Grocer"));
+        Assert.True(exact.Matches("Corner Grocer"));
+        Assert.False(exact.Matches("Corner Grocer milk"));
+    }
+
+    [Fact]
     public void An_item_rule_is_tried_before_a_supplier_rule()
     {
         var groceries = Guid.NewGuid();

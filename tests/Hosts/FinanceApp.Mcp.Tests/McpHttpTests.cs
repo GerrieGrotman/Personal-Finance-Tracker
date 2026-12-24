@@ -114,7 +114,8 @@ public sealed class McpHttpTests : IClassFixture<McpAppFactory>, IClassFixture<M
         using var importDoc = JsonDocument.Parse(importBody);
         Assert.False(importDoc.RootElement.GetProperty("result").GetProperty("isError").GetBoolean(), importBody);
         Assert.Contains("importedCount", importDoc.RootElement.GetProperty("result").GetProperty("content")[0].GetProperty("text").GetString(), StringComparison.Ordinal);
-        Assert.Contains("allocatedCount", importDoc.RootElement.GetProperty("result").GetProperty("content")[0].GetProperty("text").GetString(), StringComparison.Ordinal);
+        using var imported = JsonDocument.Parse(importDoc.RootElement.GetProperty("result").GetProperty("content")[0].GetProperty("text").GetString()!);
+        Assert.Equal(1, imported.RootElement.GetProperty("allocatedCount").GetInt32());
 
         var again = await Post(client, "{\"jsonrpc\":\"2.0\",\"id\":4,\"method\":\"tools/call\",\"params\":{\"name\":\"import_statement\",\"arguments\":{\"accountId\":\"" + accountId + "\",\"statementNumber\":1,\"periodTo\":\"2026-10-31\",\"closingBalance\":1920,\"transactions\":[{\"date\":\"2026-10-15\",\"description\":\"Corner Grocer\",\"amount\":-80,\"balance\":1920}]}}}");
         using var againDoc = JsonDocument.Parse(await again.Content.ReadAsStringAsync());
@@ -148,6 +149,42 @@ public sealed class McpHttpTests : IClassFixture<McpAppFactory>, IClassFixture<M
         Assert.Contains("itemCount", cgtText, StringComparison.Ordinal);
         using var cgtBody = JsonDocument.Parse(cgtText!);
         Assert.Equal(JsonValueKind.Null, cgtBody.RootElement.GetProperty("workbookBase64").ValueKind);
+    }
+
+    [Fact]
+    public async Task Interest_rules_and_zero_amount_slips_import_and_report()
+    {
+        using var client = _configured.CreateClient();
+        client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", McpAppFactory.Token);
+        var add = await Post(client, """{"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"add_account","arguments":{"displayName":"Owner cheque","institution":"Example Bank","type":"cheque","accountNumber":"****1001"}}}""");
+        using var addDoc = JsonDocument.Parse(await add.Content.ReadAsStringAsync());
+        var accountId = JsonDocument.Parse(addDoc.RootElement.GetProperty("result").GetProperty("content")[0].GetProperty("text").GetString()!).RootElement.GetProperty("accountId").GetGuid();
+
+        var interest = await Post(client, """{"jsonrpc":"2.0","id":2,"method":"tools/call","params":{"name":"create_accounting_account","arguments":{"name":"Interest"}}}""");
+        using var interestDoc = JsonDocument.Parse(await interest.Content.ReadAsStringAsync());
+        var interestId = JsonDocument.Parse(interestDoc.RootElement.GetProperty("result").GetProperty("content")[0].GetProperty("text").GetString()!).RootElement.GetProperty("categoryId").GetGuid();
+
+        var groceries = await Post(client, """{"jsonrpc":"2.0","id":3,"method":"tools/call","params":{"name":"create_accounting_account","arguments":{"name":"Household goods"}}}""");
+        using var groceriesDoc = JsonDocument.Parse(await groceries.Content.ReadAsStringAsync());
+        var groceriesId = JsonDocument.Parse(groceriesDoc.RootElement.GetProperty("result").GetProperty("content")[0].GetProperty("text").GetString()!).RootElement.GetProperty("categoryId").GetGuid();
+
+        var rules = await Post(client, "{\"jsonrpc\":\"2.0\",\"id\":4,\"method\":\"tools/call\",\"params\":{\"name\":\"import_rules\",\"arguments\":{\"rules\":[{\"pattern\":\"Corner Mart\",\"accountingAccountId\":\"" + groceriesId + "\",\"matchMode\":\"prefix\"},{\"pattern\":\"Interest charge\",\"accountingAccountId\":\"" + interestId + "\",\"matchMode\":\"exact\"}]}}}");
+        using var rulesDoc = JsonDocument.Parse(await rules.Content.ReadAsStringAsync());
+        Assert.False(rulesDoc.RootElement.GetProperty("result").GetProperty("isError").GetBoolean());
+
+        var import = await Post(client, "{\"jsonrpc\":\"2.0\",\"id\":5,\"method\":\"tools/call\",\"params\":{\"name\":\"import_statement\",\"arguments\":{\"accountId\":\"" + accountId + "\",\"statementNumber\":2,\"periodTo\":\"2026-04-30\",\"closingBalance\":960,\"transactions\":[{\"date\":\"2026-04-02\",\"description\":\"Interest charge\",\"amount\":-40,\"balance\":960},{\"date\":\"2026-04-03\",\"description\":\"Corner Mart milk\",\"amount\":-20,\"balance\":940}]}}}");
+        using var importDoc = JsonDocument.Parse(await import.Content.ReadAsStringAsync());
+        using var imported = JsonDocument.Parse(importDoc.RootElement.GetProperty("result").GetProperty("content")[0].GetProperty("text").GetString()!);
+        Assert.Equal(2, imported.RootElement.GetProperty("allocatedCount").GetInt32());
+
+        var monthly = await Post(client, """{"jsonrpc":"2.0","id":6,"method":"tools/call","params":{"name":"get_monthly_summary","arguments":{"from":"2026-04-01","to":"2026-04-30"}}}""");
+        using var monthlyDoc = JsonDocument.Parse(await monthly.Content.ReadAsStringAsync());
+        using var monthlyBody = JsonDocument.Parse(monthlyDoc.RootElement.GetProperty("result").GetProperty("content")[0].GetProperty("text").GetString()!);
+        Assert.Equal(-40m, monthlyBody.RootElement.GetProperty("interest").GetProperty("net").GetDecimal());
+
+        var slips = await Post(client, """{"jsonrpc":"2.0","id":7,"method":"tools/call","params":{"name":"import_slip_reference","arguments":{"slips":[{"supplier":"Tax certificate","amount":0,"bucket":"tax","fileName":"cert.pdf","link":"https://example.test/certs/1","notes":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"}]}}}""");
+        using var slipsDoc = JsonDocument.Parse(await slips.Content.ReadAsStringAsync());
+        Assert.False(slipsDoc.RootElement.GetProperty("result").GetProperty("isError").GetBoolean(), await slips.Content.ReadAsStringAsync());
     }
 
     [Fact]

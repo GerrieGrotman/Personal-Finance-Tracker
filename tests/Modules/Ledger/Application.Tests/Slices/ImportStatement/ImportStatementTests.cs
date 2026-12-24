@@ -56,7 +56,7 @@ public class ImportStatementTests
         var snapshots = new FakeSnapshots();
         var handler = new ImportStatementCommandHandler(
             _accounts, _transactions, new FakeCards(card), snapshots, _statements, _files, _outbox, new FakeUnitOfWork(), _classifier,
-            new FakeCategories(), new FakeAllocations(),
+            new FakeCategories(), new FakeAllocations(_transactions),
             new MutableUser(_account.OwnerId),
             new FixedClock(new DateTimeOffset(2026, 12, 5, 8, 0, 0, TimeSpan.Zero)),
             new SequenceIds(),
@@ -148,7 +148,7 @@ public class ImportStatementTests
 
     private ImportStatementCommandHandler Handler(UserId? user = null) => new(
         _accounts, _transactions, new FakeCards(), new FakeSnapshots(), _statements, _files, _outbox, new FakeUnitOfWork(), _classifier,
-        new FakeCategories(), new FakeAllocations(),
+        new FakeCategories(), new FakeAllocations(_transactions),
         new MutableUser(user ?? _account.OwnerId),
         new FixedClock(new DateTimeOffset(2026, 12, 5, 8, 0, 0, TimeSpan.Zero)),
         new SequenceIds(),
@@ -227,9 +227,13 @@ public class ImportStatementTests
             Task.FromResult<IReadOnlyList<CategoryCatalogueItem>>([]);
     }
 
-    private sealed class FakeAllocations : FinanceApp.Ledger.Contracts.IAllocationWriter
+    private sealed class FakeAllocations(FakeTransactions transactions) : FinanceApp.Ledger.Contracts.IAllocationWriter
     {
-        public Task AssignAsync(Guid transactionId, Guid accountId, CancellationToken cancellationToken) => Task.CompletedTask;
+        public Task AssignAsync(Guid transactionId, Guid accountId, CancellationToken cancellationToken)
+        {
+            transactions.Added.Single(item => item.Id.Value == transactionId).AssignCategory(accountId);
+            return Task.CompletedTask;
+        }
 
         public Task<string?> ReplaceAsync(Guid transactionId, IReadOnlyList<FinanceApp.Ledger.Contracts.AllocationLine> lines, CancellationToken cancellationToken) =>
             Task.FromResult<string?>(null);

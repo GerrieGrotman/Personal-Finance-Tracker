@@ -122,6 +122,20 @@ internal sealed class SqlSlipStore(DocumentsDbContext db) : ISlipStore, IDocumen
         return slips.SelectMany(slip => slip.Lines.Select(line => new CashSlipLine(slip.Id, line.Id, slip.OwnerId, slip.CapturedOn, line.LineText, line.Amount, line.AccountId))).ToArray();
     }
 
+    public async Task<IReadOnlyList<SlipReferenceRow>> ReferencesAsync(Guid ownerId, CancellationToken cancellationToken)
+    {
+        var slips = await db.Slips.AsNoTracking().Where(slip => slip.OwnerId == ownerId).ToListAsync(cancellationToken);
+        return slips.Select(slip => new SlipReferenceRow(
+            slip.Id,
+            slip.OwnerId,
+            slip.CapturedOn,
+            slip.FileId,
+            slip.ExternalLink,
+            slip.ExternalPath,
+            slip.Bucket,
+            slip.MatchedTransactionId)).ToArray();
+    }
+
     public async Task<IReadOnlyList<RemainderSlipLine>> RemaindersAsync(Guid ownerId, CancellationToken cancellationToken)
     {
         var slips = await db.Slips.AsNoTracking().Include(slip => slip.Lines).Where(slip => slip.OwnerId == ownerId).ToListAsync(cancellationToken);

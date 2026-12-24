@@ -35,6 +35,45 @@ public class ImportSlipReferenceTests
         Assert.False(result.IsValid);
     }
 
+    [Fact]
+    public async Task A_zero_amount_undated_tax_certificate_imports()
+    {
+        var store = new MemorySlips();
+        var handler = new ImportSlipReferenceCommandHandler(store, new FixedUser(), new SequenceIds());
+        var result = await handler.Handle(new ImportSlipReferenceCommand([
+            new ImportSlipItem(null, "Tax certificate", 0m, "tax", null, "cert.pdf", "https://example.test/certs/1", null, null, null)
+        ]), CancellationToken.None);
+
+        Assert.True(result.IsSuccess);
+        Assert.Equal(1, result.Value.ImportedCount);
+        Assert.Equal(0m, store.Rows[0].Total);
+        Assert.Equal(new DateOnly(2000, 1, 1), store.Rows[0].CapturedOn);
+    }
+
+    [Fact]
+    public async Task A_long_notes_field_is_accepted_when_it_fits_the_widened_column()
+    {
+        var store = new MemorySlips();
+        var handler = new ImportSlipReferenceCommandHandler(store, new FixedUser(), new SequenceIds());
+        var notes = new string('n', 600);
+        var result = await handler.Handle(new ImportSlipReferenceCommand([
+            new ImportSlipItem(new DateOnly(2026, 4, 2), "Corner Hardware", 12m, "other", null, "slip.pdf", "https://example.test/slips/long", null, notes, null)
+        ]), CancellationToken.None);
+
+        Assert.True(result.IsSuccess);
+        Assert.Equal(notes, store.Rows[0].Notes);
+    }
+
+    [Fact]
+    public async Task Notes_longer_than_the_column_are_rejected()
+    {
+        var validator = new ImportSlipReferenceValidator();
+        var result = await validator.ValidateAsync(new ImportSlipReferenceCommand([
+            new ImportSlipItem(new DateOnly(2026, 4, 2), "Corner Hardware", 12m, "other", null, "slip.pdf", null, null, new string('n', 2001), null)
+        ]));
+        Assert.False(result.IsValid);
+    }
+
     private sealed class FixedUser : ICurrentUser
     {
         public UserId Id { get; } = new(Guid.Parse("11111111-1111-1111-1111-111111111111"));

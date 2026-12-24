@@ -31,6 +31,7 @@ internal sealed class RuleRow
     public int Version { get; set; } = 1;
     public bool Superseded { get; set; }
     public int Level { get; set; } = 1;
+    public string MatchMode { get; set; } = "contains";
 }
 
 internal sealed class MixedSupplierRow
@@ -98,7 +99,7 @@ internal sealed class CategorisationDbContext(DbContextOptions<CategorisationDbC
         modelBuilder.Entity<MixedSupplierRow>(entity => { entity.ToTable("MixedSuppliers", schema); entity.HasKey(row => row.Token); entity.Property(row => row.Token).HasMaxLength(80); });
         modelBuilder.Entity<AllocationChoiceRow>(entity => { entity.ToTable("AllocationChoices", schema); entity.HasKey(row => row.Id); entity.Property(row => row.Token).HasMaxLength(80); });
         modelBuilder.Entity<AreaRow>(entity => { entity.ToTable("Areas", schema); entity.HasKey(row => row.Id); entity.Property(row => row.Name).HasMaxLength(80); });
-        modelBuilder.Entity<RuleRow>(entity => { entity.ToTable("Rules", schema); entity.HasKey(row => row.Id); entity.Property(row => row.Token).HasMaxLength(80); });
+        modelBuilder.Entity<RuleRow>(entity => { entity.ToTable("Rules", schema); entity.HasKey(row => row.Id); entity.Property(row => row.Token).HasMaxLength(80); entity.Property(row => row.MatchMode).HasMaxLength(20); });
         modelBuilder.Entity<ClassificationRow>(entity => { entity.ToTable("Classifications", schema); entity.HasKey(row => row.TransactionId); });
         modelBuilder.Entity<InboxRow>(entity => { entity.ToTable("Inbox", schema); entity.HasKey(row => new { row.EventId, row.Handler }); entity.Property(row => row.Handler).HasMaxLength(200); });
         modelBuilder.Entity<OutboxRow>(entity => { entity.ToTable("Outbox", schema); entity.HasKey(row => row.EventId); entity.Property(row => row.Type).HasMaxLength(200); entity.Property(row => row.Payload).IsRequired(); });

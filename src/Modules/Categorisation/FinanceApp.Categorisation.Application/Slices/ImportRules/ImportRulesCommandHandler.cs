@@ -28,7 +28,7 @@ internal sealed class ImportRulesCommandHandler(ICatalogue catalogue, IIdGenerat
                 continue;
             }
 
-            var rule = MappingRule.Propose(new RuleId(ids.NewGuid()), item.Pattern, new CategoryId(categoryId.Value), item.Priority ?? 50, RuleSource.Rule, level);
+            var rule = MappingRule.Propose(new RuleId(ids.NewGuid()), item.Pattern, new CategoryId(categoryId.Value), item.Priority ?? 50, RuleSource.Rule, level, RuleMatchModes.Parse(item.MatchMode));
             if (rule.IsFailure)
             {
                 return rule.Error;

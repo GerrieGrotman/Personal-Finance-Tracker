@@ -19,7 +19,7 @@ internal sealed class ImportSlipReferenceEndpoint(ISender sender) : IEndpoint
         var slips = body.Slips.Select(slip => new ImportSlipItem(
             slip.Date,
             slip.Supplier ?? "",
-            slip.Amount,
+            slip.Amount ?? 0,
             slip.Bucket,
             slip.CardLast4,
             slip.FileName,
@@ -33,7 +33,7 @@ internal sealed class ImportSlipReferenceEndpoint(ISender sender) : IEndpoint
             : EndpointResult.BadRequest(new { code = result.Error.Code, message = result.Error.Message });
     }
 
-    private sealed record SlipBody(DateOnly Date, string? Supplier, decimal Amount, string? Bucket, string? CardLast4, string? FileName, string? Link, string? ExternalPath, string? Notes, Guid? TransactionId);
+    private sealed record SlipBody(DateOnly? Date, string? Supplier, decimal? Amount, string? Bucket, string? CardLast4, string? FileName, string? Link, string? ExternalPath, string? Notes, Guid? TransactionId);
 
     private sealed record Body(IReadOnlyList<SlipBody>? Slips);
 }

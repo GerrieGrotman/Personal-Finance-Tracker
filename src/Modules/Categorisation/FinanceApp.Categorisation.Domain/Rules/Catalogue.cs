@@ -12,6 +12,7 @@ internal static class CatalogueErrors
     public static readonly Error NotPending = new("Categorisation.Rule.NotPending", "Only a learned or suggested rule can be approved.");
     public static readonly Error BucketUnknown = new("Categorisation.BucketUnknown", "Bucket is farm, tax, employee-ra, capital-gain, or blank.");
     public static readonly Error GroupUnknown = new("Categorisation.GroupUnknown", "That accounting group is not on the chart.");
+    public static readonly Error MatchModeUnknown = new("Categorisation.Rule.MatchModeUnknown", "matchMode is contains, prefix, exact, or regex.");
 }
 
 internal static class ChartOfAccounts
@@ -157,7 +158,7 @@ internal sealed class Area : AggregateRoot<AreaId>
 
 internal sealed class MappingRule : AggregateRoot<RuleId>
 {
-    private MappingRule(RuleId id, string token, CategoryId categoryId, int priority, RuleSource source, int version, RuleLevel level) : base(id)
+    private MappingRule(RuleId id, string token, CategoryId categoryId, int priority, RuleSource source, int version, RuleLevel level, RuleMatchMode matchMode) : base(id)
     {
         Token = token;
         CategoryId = categoryId;
@@ -165,6 +166,7 @@ internal sealed class MappingRule : AggregateRoot<RuleId>
         Source = source;
         Version = version;
         Level = level;
+        MatchMode = matchMode;
     }
 
     public string Token { get; }
@@ -179,22 +181,64 @@ internal sealed class MappingRule : AggregateRoot<RuleId>
 
     public RuleLevel Level { get; }
 
+    public RuleMatchMode MatchMode { get; }
+
     public bool Superseded { get; private set; }
 
     public bool AutoApplies => !Superseded && Source is RuleSource.Rule or RuleSource.Me;
 
-    public static Result<MappingRule> Propose(RuleId id, string token, CategoryId categoryId, int priority, RuleSource source, RuleLevel level = RuleLevel.Supplier)
+    public static Result<MappingRule> Propose(RuleId id, string token, CategoryId categoryId, int priority, RuleSource source, RuleLevel level = RuleLevel.Supplier, RuleMatchMode matchMode = RuleMatchMode.Contains)
     {
         if (string.IsNullOrWhiteSpace(token))
         {
             return CatalogueErrors.TokenRequired;
         }
 
-        return new MappingRule(id, token.Trim(), categoryId, priority, source, 1, level);
+        if (matchMode == RuleMatchMode.Regex)
+        {
+            try
+            {
+                _ = new System.Text.RegularExpressions.Regex(token.Trim(), System.Text.RegularExpressions.RegexOptions.IgnoreCase | System.Text.RegularExpressions.RegexOptions.CultureInvariant, TimeSpan.FromMilliseconds(100));
+            }
+            catch (ArgumentException)
+            {
+                return CatalogueErrors.MatchModeUnknown;
+            }
+        }
+
+        return new MappingRule(id, token.Trim(), categoryId, priority, source, 1, level, matchMode);
     }
 
-    public bool Matches(string description) =>
-        description.Contains(Token, StringComparison.OrdinalIgnoreCase);
+    public bool Matches(string description)
+    {
+        return MatchMode switch
+        {
+            RuleMatchMode.Prefix => description.StartsWith(Token, StringComparison.OrdinalIgnoreCase),
+            RuleMatchMode.Exact => string.Equals(description.Trim(), Token, StringComparison.OrdinalIgnoreCase),
+            RuleMatchMode.Regex => MatchesRegex(description),
+            _ => description.Contains(Token, StringComparison.OrdinalIgnoreCase)
+        };
+    }
+
+    private bool MatchesRegex(string description)
+    {
+        try
+        {
+            return System.Text.RegularExpressions.Regex.IsMatch(
+                description,
+                Token,
+                System.Text.RegularExpressions.RegexOptions.IgnoreCase | System.Text.RegularExpressions.RegexOptions.CultureInvariant,
+                TimeSpan.FromMilliseconds(100));
+        }
+        catch (System.Text.RegularExpressions.RegexMatchTimeoutException)
+        {
+            return false;
+        }
+        catch (ArgumentException)
+        {
+            return false;
+        }
+    }
 
     public Result<MappingRule> ApproveAsNewVersion(RuleId newId)
     {
@@ -204,7 +248,7 @@ internal sealed class MappingRule : AggregateRoot<RuleId>
         }
 
         Superseded = true;
-        return new MappingRule(newId, Token, CategoryId, Priority, RuleSource.Rule, Version + 1, Level);
+        return new MappingRule(newId, Token, CategoryId, Priority, RuleSource.Rule, Version + 1, Level, MatchMode);
     }
 
     public Result<bool> Reject()
@@ -218,9 +262,9 @@ internal sealed class MappingRule : AggregateRoot<RuleId>
         return true;
     }
 
-    internal static MappingRule Restore(RuleId id, string token, CategoryId categoryId, int priority, RuleSource source, int version, bool superseded, RuleLevel level = RuleLevel.Supplier)
+    internal static MappingRule Restore(RuleId id, string token, CategoryId categoryId, int priority, RuleSource source, int version, bool superseded, RuleLevel level = RuleLevel.Supplier, RuleMatchMode matchMode = RuleMatchMode.Contains)
     {
-        var rule = new MappingRule(id, token, categoryId, priority, source, version, level);
+        var rule = new MappingRule(id, token, categoryId, priority, source, version, level, matchMode);
         rule.Superseded = superseded;
         return rule;
     }
@@ -230,6 +274,33 @@ internal enum RuleLevel
 {
     Supplier = 1,
     Item = 2
+}
+
+internal enum RuleMatchMode
+{
+    Contains = 1,
+    Prefix = 2,
+    Exact = 3,
+    Regex = 4
+}
+
+internal static class RuleMatchModes
+{
+    public static RuleMatchMode Parse(string? text) => text?.Trim().ToLowerInvariant() switch
+    {
+        "prefix" => RuleMatchMode.Prefix,
+        "exact" => RuleMatchMode.Exact,
+        "regex" => RuleMatchMode.Regex,
+        _ => RuleMatchMode.Contains
+    };
+
+    public static string Name(RuleMatchMode mode) => mode switch
+    {
+        RuleMatchMode.Prefix => "prefix",
+        RuleMatchMode.Exact => "exact",
+        RuleMatchMode.Regex => "regex",
+        _ => "contains"
+    };
 }
 
 internal sealed record MatchDecision(MappingRule? Rule, string Reason);

@@ -87,6 +87,7 @@ internal sealed class SqlCatalogue(CategorisationDbContext db) : ICatalogue
         row.Priority = rule.Priority;
         row.Version = rule.Version;
         row.Superseded = rule.Superseded;
+        row.MatchMode = RuleMatchModes.Name(rule.MatchMode);
     }
 
     public async Task<IReadOnlyList<MappingRule>> AutoRulesAsync(CancellationToken cancellationToken)
@@ -124,7 +125,7 @@ internal sealed class SqlCatalogue(CategorisationDbContext db) : ICatalogue
     public Task CommitAsync(CancellationToken cancellationToken) => db.SaveChangesAsync(cancellationToken);
 
     private static MappingRule Restore(RuleRow row) =>
-        MappingRule.Restore(new RuleId(row.Id), row.Token, new CategoryId(row.CategoryId), row.Priority, (RuleSource)row.Source, row.Version, row.Superseded, (RuleLevel)row.Level);
+        MappingRule.Restore(new RuleId(row.Id), row.Token, new CategoryId(row.CategoryId), row.Priority, (RuleSource)row.Source, row.Version, row.Superseded, (RuleLevel)row.Level, RuleMatchModes.Parse(row.MatchMode));
 
     private static RuleRow Map(MappingRule rule) => new()
     {
@@ -135,6 +136,7 @@ internal sealed class SqlCatalogue(CategorisationDbContext db) : ICatalogue
         Source = (int)rule.Source,
         Version = rule.Version,
         Superseded = rule.Superseded,
-        Level = (int)rule.Level
+        Level = (int)rule.Level,
+        MatchMode = RuleMatchModes.Name(rule.MatchMode)
     };
 }

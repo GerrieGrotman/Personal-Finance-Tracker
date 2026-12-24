@@ -8,4 +8,4 @@ internal sealed record ListPendingRulesQuery : IQuery<IReadOnlyList<PendingRuleI
     public static readonly ListPendingRulesQuery Instance = new();
 }
 
-internal sealed record PendingRuleItem(Guid RuleId, string Token, Guid CategoryId, int Priority);
+internal sealed record PendingRuleItem(Guid RuleId, string Token, Guid CategoryId, int Priority, string MatchMode);

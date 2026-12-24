@@ -15,7 +15,7 @@ public class ImportRulesTests
         var category = Guid.Parse("aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa");
         var catalogue = new FakeCatalogue(category);
         var handler = new ImportRulesCommandHandler(catalogue, new SequenceIds());
-        var command = new ImportRulesCommand([new ImportRuleItem("Corner Grocer", category, null, "supplier", 40)]);
+        var command = new ImportRulesCommand([new ImportRuleItem("Corner Grocer", category, null, "supplier", 40, "contains")]);
 
         var first = await handler.Handle(command, CancellationToken.None);
         var second = await handler.Handle(command, CancellationToken.None);
@@ -31,7 +31,7 @@ public class ImportRulesTests
     public async Task A_rule_without_a_pattern_is_rejected()
     {
         var validator = new ImportRulesValidator();
-        var result = await validator.ValidateAsync(new ImportRulesCommand([new ImportRuleItem("", Guid.NewGuid(), null, null, null)]));
+        var result = await validator.ValidateAsync(new ImportRulesCommand([new ImportRuleItem("", Guid.NewGuid(), null, null, null, null)]));
         Assert.False(result.IsValid);
     }
 

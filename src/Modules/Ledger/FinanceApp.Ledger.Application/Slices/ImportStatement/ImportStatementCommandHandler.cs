@@ -133,7 +133,8 @@ internal sealed class ImportStatementCommandHandler(
                 cancellationToken);
         }
 
-        var allocated = await AllocateAsync(command, added, cancellationToken);
+        await AllocateAsync(command, added, cancellationToken);
+        var allocated = await CountAllocatedAsync(added, cancellationToken);
         return new ImportStatementResult(added.Count, drafted.Count - added.Count, statementId, allocated);
     }
 
@@ -172,6 +173,20 @@ internal sealed class ImportStatementCommandHandler(
             if (categoryId is Guid id)
             {
                 await allocations.AssignAsync(transaction.Id.Value, id, cancellationToken);
+            }
+        }
+
+        return allocated;
+    }
+
+    private async Task<int> CountAllocatedAsync(IReadOnlyList<LedgerTransaction> added, CancellationToken cancellationToken)
+    {
+        var allocated = 0;
+        foreach (var transaction in added)
+        {
+            var loaded = await transactions.GetAsync(transaction.Id.Value, cancellationToken);
+            if (loaded?.CategoryId is Guid category && category != Guid.Parse("00000000-0000-0000-0000-0000000000a1"))
+            {
                 allocated++;
             }
         }

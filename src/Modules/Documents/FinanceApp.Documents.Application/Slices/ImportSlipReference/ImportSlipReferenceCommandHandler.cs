@@ -8,6 +8,8 @@ namespace FinanceApp.Documents.Application.Slices.ImportSlipReference;
 internal sealed class ImportSlipReferenceCommandHandler(ISlipStore slips, ICurrentUser user, IIdGenerator ids)
     : ICommandHandler<ImportSlipReferenceCommand, ImportSlipReferenceResult>
 {
+    internal static readonly DateOnly Undated = new(2000, 1, 1);
+
     public async Task<Result<ImportSlipReferenceResult>> Handle(ImportSlipReferenceCommand command, CancellationToken cancellationToken)
     {
         var imported = 0;
@@ -31,13 +33,14 @@ internal sealed class ImportSlipReferenceCommandHandler(ISlipStore slips, ICurre
                 continue;
             }
 
+            var captured = item.Date ?? Undated;
             var fileId = Clip(First(item.FileName, item.Link, item.ExternalPath, "reference"), 200);
             var slip = Slip.Capture(
                 new SlipId(ids.NewGuid()),
                 user.Id.Value,
                 fileId,
                 item.Supplier,
-                item.Date,
+                captured,
                 "slip",
                 cash: false,
                 item.Amount,
@@ -82,7 +85,8 @@ internal sealed class ImportSlipReferenceCommandHandler(ISlipStore slips, ICurre
             return "path:" + item.ExternalPath.Trim();
         }
 
-        return Clip(string.Join('|', item.Date.ToString("yyyy-MM-dd"), item.Supplier.Trim(), item.Amount.ToString("0.00"), item.FileName?.Trim() ?? ""), 200);
+        var date = (item.Date ?? Undated).ToString("yyyy-MM-dd");
+        return Clip(string.Join('|', date, item.Supplier.Trim(), item.Amount.ToString("0.00"), item.FileName?.Trim() ?? ""), 200);
     }
 
     private static string First(params string?[] values) =>
