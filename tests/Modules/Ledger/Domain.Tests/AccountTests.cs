@@ -25,7 +25,7 @@ public class AccountTests
         Assert.True(opened.IsSuccess);
         Assert.Equal("Owner cheque", opened.Value.DisplayName);
         Assert.Equal(Owner, opened.Value.OwnerId);
-        Assert.Equal(2000.00m, opened.Value.OpeningBalance.Amount);
+        Assert.Equal(2000.00m, opened.Value.OpeningBalance!.Value.Amount);
         Assert.Single(opened.Value.DomainEvents);
     }
 
@@ -56,6 +56,25 @@ public class AccountTests
 
         Assert.True(opened.IsFailure);
         Assert.Equal(AccountErrors.NumberNotMasked, opened.Error);
+    }
+
+    [Fact]
+    public void Opening_an_account_allows_a_blank_opening_balance_and_date()
+    {
+        var opened = Account.Open(
+            new AccountId(Guid.Parse("aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa")),
+            "Owner cheque",
+            "Example Bank",
+            AccountType.Cheque,
+            "****1001",
+            null,
+            null,
+            Owner,
+            Now);
+
+        Assert.True(opened.IsSuccess);
+        Assert.Null(opened.Value.OpeningBalance);
+        Assert.Null(opened.Value.OpeningDate);
     }
 
     [Fact]

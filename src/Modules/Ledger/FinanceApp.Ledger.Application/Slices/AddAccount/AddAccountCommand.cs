@@ -8,7 +8,7 @@ internal sealed record AddAccountCommand(
     string Institution,
     string Type,
     string MaskedNumber,
-    decimal OpeningBalance,
-    DateOnly OpeningDate) : ICommand<AddAccountResult>;
+    decimal? OpeningBalance,
+    DateOnly? OpeningDate) : ICommand<AddAccountResult>;
 
 internal sealed record AddAccountResult(Guid AccountId);

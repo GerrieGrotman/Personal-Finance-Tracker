@@ -10,8 +10,8 @@ internal sealed class Account : AggregateRoot<AccountId>
         string institution,
         AccountType type,
         string maskedNumber,
-        Money openingBalance,
-        DateOnly openingDate,
+        Money? openingBalance,
+        DateOnly? openingDate,
         UserId ownerId)
         : base(id)
     {
@@ -38,9 +38,9 @@ internal sealed class Account : AggregateRoot<AccountId>
     /// <summary>The full number, digits only, held in memory only until the repository encrypts it. Null when only a mask was given.</summary>
     public string? FullNumber { get; private set; }
 
-    public Money OpeningBalance { get; }
+    public Money? OpeningBalance { get; }
 
-    public DateOnly OpeningDate { get; }
+    public DateOnly? OpeningDate { get; }
 
     public UserId OwnerId { get; }
 
@@ -50,8 +50,8 @@ internal sealed class Account : AggregateRoot<AccountId>
         string institution,
         AccountType type,
         string maskedNumber,
-        Money openingBalance,
-        DateOnly openingDate,
+        Money? openingBalance,
+        DateOnly? openingDate,
         UserId ownerId,
         DateTimeOffset now)
     {
@@ -74,11 +74,6 @@ internal sealed class Account : AggregateRoot<AccountId>
         if (ownerId == UserId.Empty)
         {
             return AccountErrors.OwnerRequired;
-        }
-
-        if (openingDate == default)
-        {
-            return AccountErrors.OpeningDateRequired;
         }
 
         if (!AccountNumberMask.IsAcceptable(maskedNumber))
@@ -110,8 +105,8 @@ internal sealed class Account : AggregateRoot<AccountId>
         string institution,
         AccountType type,
         string maskedNumber,
-        Money openingBalance,
-        DateOnly openingDate,
+        Money? openingBalance,
+        DateOnly? openingDate,
         UserId ownerId) =>
         new(id, displayName, institution, type, maskedNumber, openingBalance, openingDate, ownerId);
 }

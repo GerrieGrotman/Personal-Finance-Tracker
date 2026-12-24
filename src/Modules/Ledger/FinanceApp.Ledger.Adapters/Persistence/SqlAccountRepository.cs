@@ -18,7 +18,7 @@ internal sealed class SqlAccountRepository(LedgerDbContext db, INumberProtector 
             MaskedNumber = account.MaskedNumber,
             Last4 = account.Last4,
             EncryptedNumber = account.FullNumber is null ? null : protector.Protect(account.FullNumber),
-            OpeningBalance = account.OpeningBalance.Amount,
+            OpeningBalance = account.OpeningBalance?.Amount,
             OpeningDate = account.OpeningDate,
             OwnerId = account.OwnerId.Value
         });
@@ -39,7 +39,7 @@ internal sealed class SqlAccountRepository(LedgerDbContext db, INumberProtector 
             row.Institution,
             ParseType(row.Type),
             row.MaskedNumber,
-            Money.Of(row.OpeningBalance),
+            row.OpeningBalance is decimal opening ? Money.Of(opening) : null,
             row.OpeningDate,
             new UserId(row.OwnerId));
     }

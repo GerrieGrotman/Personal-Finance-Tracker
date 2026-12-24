@@ -92,6 +92,33 @@ internal sealed class SqlTransactionRepository(LedgerDbContext db) : ITransactio
     }
 }
 
+internal sealed class SqlStatementRepository(LedgerDbContext db) : IStatementRepository
+{
+    public async Task UpsertAsync(Guid id, Guid accountId, int? statementNumber, DateOnly closingDate, decimal? openingBalance, decimal closingBalance, CancellationToken cancellationToken)
+    {
+        var row = statementNumber is int number
+            ? await db.Statements.FirstOrDefaultAsync(item => item.AccountId == accountId && item.StatementNumber == number, cancellationToken)
+            : await db.Statements.FirstOrDefaultAsync(item => item.AccountId == accountId && item.ClosingDate == closingDate && item.StatementNumber == null, cancellationToken);
+        if (row is null)
+        {
+            db.Statements.Add(new StatementRow
+            {
+                Id = id,
+                AccountId = accountId,
+                StatementNumber = statementNumber,
+                ClosingDate = closingDate,
+                OpeningBalance = openingBalance,
+                ClosingBalance = closingBalance
+            });
+            return;
+        }
+
+        row.ClosingDate = closingDate;
+        row.OpeningBalance = openingBalance ?? row.OpeningBalance;
+        row.ClosingBalance = closingBalance;
+    }
+}
+
 internal sealed class SqlBalanceSnapshotRepository(LedgerDbContext db) : IBalanceSnapshotRepository
 {
     public async Task UpsertAsync(Guid accountId, DateOnly date, decimal balance, SnapshotSource source, CancellationToken cancellationToken)

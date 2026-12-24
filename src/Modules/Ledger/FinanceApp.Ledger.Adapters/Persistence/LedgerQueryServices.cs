@@ -178,7 +178,10 @@ internal sealed class EfLedgerQueries(LedgerDbContext db) : ILedgerQueries
                 AccountAccessLevel.Totals)
             .ToListAsync(cancellationToken);
         var ids = accounts.Select(account => account.Id).ToArray();
-        var snapshots = await db.BalanceSnapshots.AsNoTracking().Where(row => ids.Contains(row.AccountId)).ToListAsync(cancellationToken);
+        var idSet = ids.ToHashSet();
+        var snapshots = (await db.BalanceSnapshots.AsNoTracking().ToListAsync(cancellationToken))
+            .Where(row => idSet.Contains(row.AccountId))
+            .ToList();
         return accounts.Select(account => new AccountBalanceRow(
             account.Id,
             account.OwnerId,

@@ -71,8 +71,8 @@ public sealed record AccountBalanceRow(
     Guid AccountId,
     Guid OwnerId,
     string DisplayName,
-    DateOnly Opened,
-    decimal OpeningBalance,
+    DateOnly? Opened,
+    decimal? OpeningBalance,
     IReadOnlyList<SnapshotPoint> Snapshots);
 
 public interface IAccountAccessQueries

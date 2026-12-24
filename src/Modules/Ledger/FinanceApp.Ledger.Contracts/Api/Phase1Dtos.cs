@@ -21,7 +21,9 @@ public sealed record ImportStatementRequest(
     Guid AccountId,
     IReadOnlyList<ImportTransactionRequest> Transactions,
     DateOnly? ClosingDate = null,
-    decimal? ClosingBalance = null);
+    decimal? ClosingBalance = null,
+    int? StatementNumber = null,
+    decimal? OpeningBalance = null);
 
 public sealed record ImportStatementResponse(int Added, int AlreadyThere);
 

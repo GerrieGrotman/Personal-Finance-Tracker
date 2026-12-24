@@ -30,7 +30,7 @@ internal sealed class AddAccountCommandHandler(
             command.Institution,
             type.Value,
             command.MaskedNumber,
-            Money.Of(command.OpeningBalance),
+            command.OpeningBalance is decimal opening ? Money.Of(opening) : null,
             command.OpeningDate,
             user.Id,
             now);

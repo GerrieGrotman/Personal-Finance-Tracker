@@ -18,9 +18,9 @@ internal sealed class AccountRow
 
     public string? EncryptedNumber { get; set; }
 
-    public decimal OpeningBalance { get; set; }
+    public decimal? OpeningBalance { get; set; }
 
-    public DateOnly OpeningDate { get; set; }
+    public DateOnly? OpeningDate { get; set; }
 
     public Guid OwnerId { get; set; }
 }
@@ -77,6 +77,21 @@ internal sealed class TransactionRow
     public bool StaffPayment { get; set; }
 
     public string? WorkNote { get; set; }
+}
+
+internal sealed class StatementRow
+{
+    public Guid Id { get; set; }
+
+    public Guid AccountId { get; set; }
+
+    public int? StatementNumber { get; set; }
+
+    public DateOnly ClosingDate { get; set; }
+
+    public decimal? OpeningBalance { get; set; }
+
+    public decimal ClosingBalance { get; set; }
 }
 
 internal sealed class BalanceSnapshotRow
@@ -148,6 +163,8 @@ internal sealed class LedgerDbContext(DbContextOptions<LedgerDbContext> options)
 
     public DbSet<BalanceSnapshotRow> BalanceSnapshots => Set<BalanceSnapshotRow>();
 
+    public DbSet<StatementRow> Statements => Set<StatementRow>();
+
     public DbSet<AllocationRow> Allocations => Set<AllocationRow>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
@@ -189,6 +206,15 @@ internal sealed class LedgerDbContext(DbContextOptions<LedgerDbContext> options)
             entity.Property(row => row.CardLast4).HasMaxLength(4);
             entity.Property(row => row.WorkNote).HasMaxLength(200);
             entity.HasIndex(row => new { row.AccountId, row.Fingerprint }).IsUnique();
+        });
+
+        modelBuilder.Entity<StatementRow>(entity =>
+        {
+            entity.ToTable("Statements", schema);
+            entity.HasKey(row => row.Id);
+            entity.Property(row => row.OpeningBalance).HasPrecision(18, 2);
+            entity.Property(row => row.ClosingBalance).HasPrecision(18, 2);
+            entity.HasIndex(row => new { row.AccountId, row.ClosingDate });
         });
 
         modelBuilder.Entity<BalanceSnapshotRow>(entity =>
