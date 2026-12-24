@@ -53,6 +53,7 @@
 - Original statement files are stored through `IStatementFileStore` (Drive, local disk, or memory) and downloaded from `GET /statements/{statementId}/file`. Duplicate uploads reuse the SHA-256 copy. `014_statement_documents.sql` adds nullable file metadata on `ledger.Statements`.
 - `POST /api/mcp` is a Streamable HTTP MCP adapter. It requires `Mcp:ApiToken`, runs as the household owner, and exposes ledger read and write tools over the existing CQRS endpoints.
 - MCP `list_triage` and `get_monthly_summary` return JSON errors instead of an HTTP 500 when a query fails. Empty ledgers skip the allocations scan. Home improvements are capital-gains accounts. `get_cgt_proof` returns structured items. Import tools `import_statement`, `import_rules` and `import_slip_reference` load history. `015_slip_references.sql` stores external slip links.
+- MCP `tools/list` keeps write tools. `annotations` is always an object with `readOnlyHint` true or false. Documents uses `ConnectionStrings:Ledger` when `ConnectionStrings:Documents` is empty. MCP tool failures return `isError` with a redacted exception type and message.
 - Unhandled exceptions return a JSON 500 with CORS headers, naming the exception type and a short masked message.
 - SQL connections retry while the free database resumes from pause.
 - Sign-in hides the Google button once signed in, offers sign out, keeps the session across reloads, and shows the Google email.

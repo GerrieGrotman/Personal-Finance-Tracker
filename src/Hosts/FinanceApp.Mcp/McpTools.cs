@@ -70,7 +70,7 @@ internal static class McpTools
                 ("fileBase64", "string", "Optional original file bytes as base64."),
                 ("fileName", "string", "Optional file name when fileBase64 is set."),
                 ("contentType", "string", "Optional content type when fileBase64 is set."),
-                ("existingFile", "object", "Optional existing Drive file: provider, fileId, fileName, contentType, sizeBytes, sha256."),
+                ("existingFile", "object", "Optional existing Drive file: provider, fileId, fileName, contentType, sizeBytes, and optional sha256."),
                 ("transactions", "array", "Statement rows. amount is signed: negative outflow, positive inflow.")
             ], ["accountId", "transactions"], false),
         Tool("import_rules", "Bulk-import categorisation rules. Duplicates of the same pattern and accounting account are skipped.",
@@ -116,12 +116,38 @@ internal static class McpTools
         }
         catch (ArgumentException ex)
         {
-            return (false, new { code = "Mcp.InvalidParams", message = ex.Message });
+            return (false, new { code = "Mcp.InvalidParams", message = Safe(ex.Message) });
         }
-        catch (Exception ex) when (ex is InvalidOperationException or UnauthorizedAccessException)
+        catch (Exception ex) when (ex is not OperationCanceledException)
         {
-            return (false, new { code = "Mcp.ToolFailed", message = ex.Message });
+            return (false, Failure(ex));
         }
+    }
+
+    internal static object Failure(Exception exception)
+    {
+        var root = exception;
+        while (root.InnerException is not null && root is System.Reflection.TargetInvocationException or AggregateException)
+        {
+            root = root.InnerException;
+        }
+
+        return new { code = "Mcp.ToolFailed", exception = root.GetType().Name, message = Safe(root.Message) };
+    }
+
+    internal static string Safe(string? message)
+    {
+        if (string.IsNullOrWhiteSpace(message))
+        {
+            return "";
+        }
+
+        var text = message.ReplaceLineEndings(" ").Trim();
+        text = System.Text.RegularExpressions.Regex.Replace(
+            text,
+            @"(?i)\b(password|pwd|accountkey|sharedaccesssignature|sig|secret|token|connectionstring)\s*=\s*[^;\s]+",
+            "$1=***");
+        return text.Length <= 200 ? text : text[..200] + "…";
     }
 
     private static async Task<(bool Ok, object Payload)> ImportStatement(

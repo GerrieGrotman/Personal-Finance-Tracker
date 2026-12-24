@@ -15,7 +15,7 @@ Unsupported methods return 405. A JSON-RPC notification without an `id`, includi
 
 ## Tools
 
-Reads: `list_accounts`, `list_cards`, `list_statements`, `list_transactions`, `list_triage`, `get_net_balance`, `get_monthly_summary`, `list_accounting_accounts`, `get_cgt_proof`. Read tools set `annotations.readOnlyHint`.
+Reads: `list_accounts`, `list_cards`, `list_statements`, `list_transactions`, `list_triage`, `get_net_balance`, `get_monthly_summary`, `list_accounting_accounts`, `get_cgt_proof`. Every tool sets `annotations.readOnlyHint` to true or false. `annotations` is never null.
 
 `get_cgt_proof` returns `taxYear`, `total`, `itemCount` and `items` (`date`, `supplier`, `amount`, `category`, `workNote`). Set `includeWorkbookBase64` to true to also receive the xlsx.
 
@@ -23,7 +23,7 @@ Writes: `add_account`, `add_card`, `allocate_transaction`, `create_accounting_ac
 
 `add_account.type` is cheque, credit card, savings, home loan, vehicle finance, investment or RA, or cash. `create_accounting_account.group` is Household, Farm running costs, Farm equipment, Farm property improvements, Home improvements, Income, Tax, Employee retirement, Transfers and savings, or Unallocated. `bucket` is farm, tax, employee-ra, capital-gain, or blank.
 
-`import_statement` takes `accountId`, `transactions`, and optional `statementNumber`, `periodFrom`, `periodTo`, `openingBalance`, `closingBalance`, `source`, `fileBase64` or `existingFile`. Each transaction `amount` is signed ZAR: negative for an outflow or charge, positive for an inflow or credit. Optional row fields are `balance`, `cardLast4`, `accountingAccountId`, `categoryName`, `capitalGains`, `workNote` and `transferLinkId`. The result is `statementId`, `importedCount`, `skippedDuplicateCount`, `allocatedCount`, `currentBalance` and `gaps`.
+`import_statement` takes `accountId`, `transactions`, and optional `statementNumber`, `periodFrom`, `periodTo`, `openingBalance`, `closingBalance`, `source`, `fileBase64` or `existingFile`. `existingFile.sha256` is optional. Each transaction `amount` is signed ZAR: negative for an outflow or charge, positive for an inflow or credit. Optional row fields are `balance`, `cardLast4`, `accountingAccountId`, `categoryName`, `capitalGains`, `workNote` and `transferLinkId`. The result is `statementId`, `importedCount`, `skippedDuplicateCount`, `allocatedCount`, `currentBalance` and `gaps`.
 
 `import_rules` takes `rules` of `{ pattern, accountingAccountId or categoryName, matchType?, priority? }` and returns `{ importedCount, skippedCount }`.
 

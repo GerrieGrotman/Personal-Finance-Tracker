@@ -122,13 +122,26 @@ public sealed class McpGateway(
             ? args
             : default;
         logger.LogInformation("MCP tool {Tool}", name);
-        var (ok, payload) = await McpTools.CallAsync(name, arguments, endpoints, ownerId, cancellationToken);
-        var text = JsonSerializer.Serialize(payload, Json);
-        return Result(id, new
+        try
         {
-            content = new[] { new { type = "text", text } },
-            isError = !ok
-        });
+            var (ok, payload) = await McpTools.CallAsync(name, arguments, endpoints, ownerId, cancellationToken);
+            var text = JsonSerializer.Serialize(payload, Json);
+            return Result(id, new
+            {
+                content = new[] { new { type = "text", text } },
+                isError = !ok
+            });
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            logger.LogError(ex, "MCP tool {Tool} failed", name);
+            var text = JsonSerializer.Serialize(McpTools.Failure(ex), Json);
+            return Result(id, new
+            {
+                content = new[] { new { type = "text", text } },
+                isError = true
+            });
+        }
     }
 
     private static object Describe(McpTool tool)
@@ -172,7 +185,7 @@ public sealed class McpGateway(
                     sizeBytes = new { type = "integer" },
                     sha256 = new { type = "string" }
                 },
-                required = new[] { "provider", "fileId", "fileName", "contentType", "sizeBytes", "sha256" }
+                required = new[] { "provider", "fileId", "fileName", "contentType", "sizeBytes" }
             };
             properties["transactions"] = new
             {
@@ -250,7 +263,7 @@ public sealed class McpGateway(
         {
             name = tool.Name,
             description = tool.Description,
-            annotations = tool.ReadOnly ? new { readOnlyHint = true } : null,
+            annotations = new { readOnlyHint = tool.ReadOnly },
             inputSchema = new
             {
                 type = "object",

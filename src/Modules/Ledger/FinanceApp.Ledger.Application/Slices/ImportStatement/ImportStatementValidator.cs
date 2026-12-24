@@ -18,6 +18,6 @@ internal sealed class ImportStatementValidator : AbstractValidator<ImportStateme
         RuleFor(x => x.ContentBase64).NotEmpty().When(x => !string.IsNullOrWhiteSpace(x.FileName) && x.ExistingFile is null);
         RuleFor(x => x.FileName).NotEmpty().When(x => !string.IsNullOrWhiteSpace(x.ContentBase64));
         RuleFor(x => x.ExistingFile!.FileId).NotEmpty().When(x => x.ExistingFile is not null);
-        RuleFor(x => x.ExistingFile!.Sha256).NotEmpty().When(x => x.ExistingFile is not null);
+        RuleFor(x => x.ExistingFile!.Sha256).MaximumLength(64).When(x => x.ExistingFile is not null && !string.IsNullOrWhiteSpace(x.ExistingFile.Sha256));
     }
 }

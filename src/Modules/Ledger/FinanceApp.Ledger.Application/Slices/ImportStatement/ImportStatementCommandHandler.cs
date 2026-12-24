@@ -71,7 +71,7 @@ internal sealed class ImportStatementCommandHandler(
                 existingFile.FileName,
                 existingFile.ContentType,
                 existingFile.SizeBytes,
-                existingFile.Sha256,
+                existingFile.Sha256 ?? "",
                 clock.UtcNow,
                 existingFile.Provider);
         }

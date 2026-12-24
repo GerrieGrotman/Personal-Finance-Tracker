@@ -50,7 +50,16 @@ public static class DocumentsModule
 
         services.AddSingleton<IStatementFileStore, StatementFileStore>();
 
-        var connectionString = configuration.GetConnectionString("Documents") ?? "Data Source=finance-documents.db";
+        var connectionString = configuration.GetConnectionString("Documents");
+        if (string.IsNullOrWhiteSpace(connectionString))
+        {
+            connectionString = configuration.GetConnectionString("Ledger");
+        }
+
+        if (string.IsNullOrWhiteSpace(connectionString))
+        {
+            connectionString = "Data Source=finance-documents.db";
+        }
         if (connectionString.Contains("Password=", StringComparison.OrdinalIgnoreCase))
         {
             throw new InvalidOperationException("Refusing a Documents connection string that contains a password.");

@@ -1,6 +1,6 @@
 # Documents
 
-Owns documents, pages, file references and matching. Email intake is a driving adapter inside this module in phase 4, not a sixth module.
+Owns documents, pages, file references and matching. Email intake is a driving adapter inside this module in phase 4, not a sixth module. If `ConnectionStrings:Documents` is empty, Documents uses `ConnectionStrings:Ledger` before the local SQLite file.
 
 Phase 0 created the project shell. ADR-0015 (2026-12-05) places the bytes in the owner's Google Drive, behind `IDocumentFileStore`. The document record stores the provider and the file id, not the bytes. The Drive adapter is `DriveDocumentFileStore`. It refuses to run until Drive is configured (`Documents:FileStore=Drive`, `Drive:FolderId`, `Drive:AccessToken`), and the repo holds no OAuth token. A local disk adapter and a memory adapter exist for local runs and tests. `IStatementFileStore` is the public contract Ledger uses to keep original statement files. There is still no upload slice; that arrives with documents in phase 2. The Gmail watcher stays in phase 4.
 

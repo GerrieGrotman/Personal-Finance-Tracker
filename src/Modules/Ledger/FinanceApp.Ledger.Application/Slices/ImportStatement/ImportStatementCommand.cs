@@ -21,7 +21,7 @@ internal sealed record ExistingStatementFile(
     string FileName,
     string ContentType,
     long SizeBytes,
-    string Sha256);
+    string? Sha256 = null);
 
 internal sealed record ImportRow(
     DateOnly Date,

@@ -2,7 +2,7 @@
 
 ## Purpose
 
-Owns documents, pages and matching. File bytes go to the owner's Google Drive through `IDocumentFileStore` (ADR-0015). The document record stores the file id. Email intake stays in phase 4. The desktop worker posts OCR results; OCR does not run in the API.
+Owns documents, pages and matching. File bytes go to the owner's Google Drive through `IDocumentFileStore` (ADR-0015). The document record stores the file id. Email intake stays in phase 4. The desktop worker posts OCR results; OCR does not run in the API. If `ConnectionStrings:Documents` is empty, Documents uses `ConnectionStrings:Ledger` before the local SQLite file.
 
 ## Public contracts
 

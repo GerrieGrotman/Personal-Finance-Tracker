@@ -29,7 +29,7 @@ public sealed record ExistingStatementFileRequest(
     string FileName,
     string ContentType,
     long SizeBytes,
-    string Sha256);
+    string? Sha256 = null);
 
 public sealed record ImportStatementRequest(
     Guid AccountId,

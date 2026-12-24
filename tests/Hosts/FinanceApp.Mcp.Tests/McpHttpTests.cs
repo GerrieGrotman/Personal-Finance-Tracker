@@ -35,10 +35,29 @@ public sealed class McpHttpTests : IClassFixture<McpAppFactory>, IClassFixture<M
 
         var list = await Post(client, """{"jsonrpc":"2.0","id":3,"method":"tools/list"}""");
         using var listDoc = JsonDocument.Parse(await list.Content.ReadAsStringAsync());
-        Assert.True(listDoc.RootElement.GetProperty("result").GetProperty("tools").GetArrayLength() >= 16);
         var listed = listDoc.RootElement.GetProperty("result").GetProperty("tools").EnumerateArray().ToArray();
+        Assert.Equal(16, listed.Length);
+        string[] expected =
+        [
+            "list_accounts", "list_cards", "list_statements", "list_transactions", "list_triage",
+            "get_net_balance", "get_monthly_summary", "list_accounting_accounts", "get_cgt_proof",
+            "add_account", "add_card", "allocate_transaction", "create_accounting_account",
+            "import_statement", "import_rules", "import_slip_reference"
+        ];
+        Assert.Equal(expected, listed.Select(tool => tool.GetProperty("name").GetString()).ToArray());
+        foreach (var tool in listed)
+        {
+            Assert.Equal(JsonValueKind.Object, tool.GetProperty("annotations").ValueKind);
+            Assert.True(tool.GetProperty("annotations").TryGetProperty("readOnlyHint", out var hint) && hint.ValueKind is JsonValueKind.True or JsonValueKind.False);
+            AssertSchema(tool.GetProperty("inputSchema"));
+        }
+
         Assert.True(listed.Single(tool => tool.GetProperty("name").GetString() == "list_triage").GetProperty("annotations").GetProperty("readOnlyHint").GetBoolean());
+        Assert.False(listed.Single(tool => tool.GetProperty("name").GetString() == "add_account").GetProperty("annotations").GetProperty("readOnlyHint").GetBoolean());
         Assert.Contains("cheque", listed.Single(tool => tool.GetProperty("name").GetString() == "add_account").GetProperty("description").GetString(), StringComparison.Ordinal);
+        var existing = listed.Single(tool => tool.GetProperty("name").GetString() == "import_statement")
+            .GetProperty("inputSchema").GetProperty("properties").GetProperty("existingFile");
+        Assert.DoesNotContain("sha256", existing.GetProperty("required").EnumerateArray().Select(item => item.GetString()));
 
         var add = await Post(client, """{"jsonrpc":"2.0","id":4,"method":"tools/call","params":{"name":"add_account","arguments":{"displayName":"Owner cheque","institution":"Example Bank","type":"cheque","accountNumber":"****1001"}}}""");
         using var addDoc = JsonDocument.Parse(await add.Content.ReadAsStringAsync());
@@ -154,6 +173,31 @@ public sealed class McpHttpTests : IClassFixture<McpAppFactory>, IClassFixture<M
 
     private static Task<HttpResponseMessage> Post(HttpClient client, string json) =>
         client.PostAsync("/api/mcp", new StringContent(json, Encoding.UTF8, "application/json"));
+
+    private static void AssertSchema(JsonElement schema)
+    {
+        if (schema.TryGetProperty("type", out var type) && type.ValueKind == JsonValueKind.String && type.GetString() == "array")
+        {
+            Assert.True(schema.TryGetProperty("items", out var items), "Every array schema needs items.");
+            AssertSchema(items);
+        }
+
+        if (schema.TryGetProperty("properties", out var properties) && properties.ValueKind == JsonValueKind.Object)
+        {
+            foreach (var property in properties.EnumerateObject())
+            {
+                AssertSchema(property.Value);
+            }
+
+            if (schema.TryGetProperty("required", out var required) && required.ValueKind == JsonValueKind.Array)
+            {
+                foreach (var name in required.EnumerateArray())
+                {
+                    Assert.True(properties.TryGetProperty(name.GetString() ?? "", out _), "required key " + name.GetString() + " is missing from properties.");
+                }
+            }
+        }
+    }
 }
 
 public class McpAppFactory : WebApplicationFactory<Program>
