@@ -42,6 +42,70 @@ jobs:
           client-id: ${{ vars.AZURE_CLIENT_ID }}
           tenant-id: ${{ vars.AZURE_TENANT_ID }}
           subscription-id: ${{ vars.AZURE_SUBSCRIPTION_ID }}
+      - name: Discover SQL and open a temporary firewall rule
+        id: sql
+        run: |
+          set -euo pipefail
+          mapfile -t servers < <(az sql server list -g "${{ vars.AZURE_RESOURCE_GROUP }}" --query "[].name" -o tsv)
+          if [ "${#servers[@]}" -ne 1 ]; then
+            echo "Expected one SQL server in the resource group."
+            exit 1
+          fi
+          server="${servers[0]}"
+          echo "SQL_SERVER=$server" >> "$GITHUB_ENV"
+          mapfile -t databases < <(az sql db list --resource-group "${{ vars.AZURE_RESOURCE_GROUP }}" --server "$server" --query "[?name!='master'].name" -o tsv)
+          if [ "${#databases[@]}" -ne 1 ]; then
+            echo "Expected one SQL database besides master."
+            exit 1
+          fi
+          database="${databases[0]}"
+          host="$(az sql server show --resource-group "${{ vars.AZURE_RESOURCE_GROUP }}" --name "$server" --query fullyQualifiedDomainName -o tsv)"
+          ip="$(curl -fsS https://api.ipify.org)"
+          az sql server firewall-rule create \
+            --resource-group "${{ vars.AZURE_RESOURCE_GROUP }}" \
+            --server "$server" \
+            --name "gha-migrate-${{ github.run_id }}" \
+            --start-ip-address "$ip" \
+            --end-ip-address "$ip" \
+            --only-show-errors \
+            -o none
+          sleep 20
+          echo "database=$database" >> "$GITHUB_OUTPUT"
+          echo "host=$host" >> "$GITHUB_OUTPUT"
+      - name: Apply SQL migrations
+        env:
+          SQL_CONNECTION: Server=tcp:${{ steps.sql.outputs.host }},1433;Database=${{ steps.sql.outputs.database }};Encrypt=True;
+        run: dotnet run --project tools/ApplySql -- --auth default infra/sql
+      - name: Remove the temporary SQL firewall rule
+        if: always()
+        run: |
+          set -euo pipefail
+          if [ -z "${SQL_SERVER:-}" ]; then
+            echo "No SQL server was discovered, so there is no firewall rule to remove."
+            exit 0
+          fi
+          rule="gha-migrate-${{ github.run_id }}"
+          for attempt in 1 2 3 4 5; do
+            if az sql server firewall-rule delete \
+              --resource-group "${{ vars.AZURE_RESOURCE_GROUP }}" \
+              --server "$SQL_SERVER" \
+              --name "$rule" \
+              --only-show-errors \
+              -o none; then
+              exit 0
+            fi
+            if ! az sql server firewall-rule show \
+              --resource-group "${{ vars.AZURE_RESOURCE_GROUP }}" \
+              --server "$SQL_SERVER" \
+              --name "$rule" \
+              --only-show-errors \
+              -o none; then
+              exit 0
+            fi
+            sleep 5
+          done
+          echo "The temporary SQL firewall rule is still present."
+          exit 1
       - name: Publish the API
         run: dotnet publish src/Hosts/FinanceApp.Host.Api -c Release -o ${{ runner.temp }}/api --nologo
       - name: Run the API from a private blob

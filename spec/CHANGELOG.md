@@ -46,6 +46,7 @@
 - Slip PDFs: a slip original is one PDF in Drive. Photos become one page each. A card-machine slip is an extra payment page of the same PDF. Payment pages confirm the amount paid and the card last four, and they are not line items. `010_slip_pdf_pages.sql` stores the page roles. The Slips screen links the PDF.
 - Slip photos: the desktop worker accepts JPEG, PNG and HEIC and converts PNG and HEIC into pages of the slip PDF. Azure does not convert the photos. CI installs the HEVC decoder plugin so the HEIC test can run on Linux.
 - Any-order slips: a card-machine slip, an invoice and a bank statement can arrive separately. The same purchase is reused. A later invoice attaches lines and pages. A unique statement row links the bank transaction. Duplicates do not double-count spending. `011_slip_any_order.sql` stores file hashes and the content key.
+- Deploy applies `infra/sql` automatically. The workflow finds the SQL server and database in the resource group, opens a temporary firewall rule, runs `tools/ApplySql --auth default`, and deletes the rule afterwards. ApplySql retries a paused database and keeps `dbo.SchemaVersions` idempotent.
 - Unhandled exceptions return a JSON 500 with CORS headers, naming the exception type and a short masked message.
 - SQL connections retry while the free database resumes from pause.
 - Sign-in hides the Google button once signed in, offers sign out, keeps the session across reloads, and shows the Google email.

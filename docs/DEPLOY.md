@@ -142,7 +142,7 @@ GitHub's OIDC subject has two forms. Azure rejects the short one with `AADSTS700
 
 The exact subject is printed in the failed `azure/login` log, inside the `AADSTS700213` message. Copy that subject into the credential. You can also build it from the GitHub API: open `https://api.github.com/repos/<owner>/<repo>` and read `id` (the repository) and `owner.id` (the owner). The workflow only deploys from `main`, so the subject ends with `:ref:refs/heads/main`.
 
-Give that app permission to deploy into the resource group only:
+Give that app permission to deploy into the resource group only. Contributor on the group is enough for the workflow to list the SQL server and to create and delete the temporary firewall rule used while it applies the schema:
 
 ```bash
 az role assignment create \
@@ -165,7 +165,9 @@ In GitHub, open the repository **Settings → Secrets and variables → Actions 
 
 Until those variables are all set, `.github/workflows/deploy.yml` runs the build and tests and skips the Azure deploy, so `main` stays green. `.github/workflows/ci.yml` is unchanged.
 
-Push a commit to `main`, or on GitHub open **Actions → deploy → Run workflow**. The job writes the function URL and the Google client id into the web app's `appsettings.json` at build time (that file in git stays empty), deploys the static site, and publishes the API as a zip in the private `deployments` blob container. It then sets `WEBSITE_RUN_FROM_PACKAGE` to that blob URL. The function's managed identity reads the zip. A `config-zip` deploy is not used: on Linux Consumption it fails when the storage connection is a managed identity rather than an account key.
+Push a commit to `main`, or on GitHub open **Actions → deploy → Run workflow**. The job writes the function URL and the Google client id into the web app's `appsettings.json` at build time (that file in git stays empty), applies `infra/sql` with a temporary SQL firewall rule, deploys the static site, and publishes the API as a zip in the private `deployments` blob container. It then sets `WEBSITE_RUN_FROM_PACKAGE` to that blob URL. The function's managed identity reads the zip. A `config-zip` deploy is not used: on Linux Consumption it fails when the storage connection is a managed identity rather than an account key.
+
+The GitHub sign-in used by that workflow must be allowed to list the SQL server in the resource group, create and delete a firewall rule, and apply schema. On the database, grant that principal `db_ddladmin`, `db_datareader` and `db_datawriter`. The server and database names are discovered at deploy time and are not stored in git.
 
 Linux Consumption retires on 30 September 2028. Until then it is the free plan this template uses. After that date the function app has to move, most likely to Flex Consumption, which is a different plan and may cost more than this free grant.
 
@@ -209,7 +211,7 @@ dotnet run --project tools/ApplySql -- --auth devicecode
 
 `--auth devicecode` prints a code and a web address. Sign in with the same account that administers SQL. Use it when `Active Directory Default` would pick a different account already cached on the machine. `--auth interactive` opens a browser instead. `--auth default` is the managed-identity and Azure CLI sign-in, which is what the function app uses. A connection string that already contains `Authentication=` is rewritten to the mode you named.
 
-The runner applies `infra/sql/001_ledger.sql` through `005_reporting.sql` in order and records them in `dbo.SchemaVersions`. Run it again and it skips scripts it already applied. A connection string that contains `Password=` is refused.
+The runner applies `infra/sql` in order and records them in `dbo.SchemaVersions`. Run it again and it skips scripts it already applied. A connection string that contains `Password=` is refused. A paused serverless database is retried, with a 60 second connect timeout. GitHub Actions `deploy.yml` applies the same scripts on each deploy: it finds the SQL server and database in the resource group, opens a temporary firewall rule for the runner, signs in with `--auth default`, and deletes the firewall rule afterwards.
 
 That creates `ledger`, `categorisation`, `identity`, empty `documents` and `reporting` schemas, and both outboxes. Documents has no tables; file bytes go to Drive.
 
