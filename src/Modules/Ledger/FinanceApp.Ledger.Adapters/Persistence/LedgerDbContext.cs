@@ -73,6 +73,10 @@ internal sealed class TransactionRow
     public string? CardLast4 { get; set; }
 
     public string Kind { get; set; } = "Other";
+
+    public bool StaffPayment { get; set; }
+
+    public string? WorkNote { get; set; }
 }
 
 internal sealed class BalanceSnapshotRow
@@ -126,6 +130,8 @@ internal sealed class AllocationRow
     public decimal Amount { get; set; }
     public Guid? SlipLineId { get; set; }
     public string Source { get; set; } = "";
+    public decimal? Percentage { get; set; }
+    public string? Note { get; set; }
 }
 
 internal sealed class LedgerDbContext(DbContextOptions<LedgerDbContext> options) : DbContext(options)
@@ -181,6 +187,7 @@ internal sealed class LedgerDbContext(DbContextOptions<LedgerDbContext> options)
             entity.Property(row => row.Channel).HasMaxLength(20).IsRequired();
             entity.Property(row => row.Kind).HasMaxLength(32).IsRequired();
             entity.Property(row => row.CardLast4).HasMaxLength(4);
+            entity.Property(row => row.WorkNote).HasMaxLength(200);
             entity.HasIndex(row => new { row.AccountId, row.Fingerprint }).IsUnique();
         });
 
@@ -197,6 +204,8 @@ internal sealed class LedgerDbContext(DbContextOptions<LedgerDbContext> options)
             entity.ToTable("Allocations", schema);
             entity.HasKey(row => row.Id);
             entity.Property(row => row.Amount).HasPrecision(18, 2);
+            entity.Property(row => row.Percentage).HasPrecision(5, 2);
+            entity.Property(row => row.Note).HasMaxLength(200);
             entity.Property(row => row.Source).HasMaxLength(20).IsRequired();
             entity.HasIndex(row => row.TransactionId);
         });

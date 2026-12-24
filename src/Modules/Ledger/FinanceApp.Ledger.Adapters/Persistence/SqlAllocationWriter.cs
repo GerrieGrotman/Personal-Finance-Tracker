@@ -57,7 +57,9 @@ internal sealed class SqlAllocationWriter(LedgerDbContext db) : IAllocationWrite
                 AccountId = line.AccountId,
                 Amount = line.Amount,
                 SlipLineId = line.SlipLineId,
-                Source = line.SlipLineId is null ? "split" : "slip"
+                Source = line.SlipLineId is null ? "split" : "slip",
+                Percentage = line.Percentage,
+                Note = line.Note
             });
         }
 

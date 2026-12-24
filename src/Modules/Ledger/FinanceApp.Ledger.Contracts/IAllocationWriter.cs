@@ -1,6 +1,6 @@
 namespace FinanceApp.Ledger.Contracts;
 
-public sealed record AllocationLine(Guid AccountId, decimal Amount, Guid? SlipLineId);
+public sealed record AllocationLine(Guid AccountId, decimal Amount, Guid? SlipLineId, decimal? Percentage = null, string? Note = null);
 
 public interface IAllocationWriter
 {

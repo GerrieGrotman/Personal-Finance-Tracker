@@ -68,6 +68,22 @@ internal sealed class LedgerTransaction : AggregateRoot<TransactionId>
 
     public TransactionKind Kind { get; private set; }
 
+    public bool StaffPayment { get; private set; }
+
+    public string? WorkNote { get; private set; }
+
+    public Result<bool> DescribeWork(bool staffPayment, string? workNote)
+    {
+        if (workNote is { Length: > 200 })
+        {
+            return AllocationSplit.NoteTooLong;
+        }
+
+        StaffPayment = staffPayment;
+        WorkNote = string.IsNullOrWhiteSpace(workNote) ? null : workNote.Trim();
+        return true;
+    }
+
     public void AssignCategory(Guid categoryId)
     {
         if (categoryId == Guid.Empty || CategoryId is not null)
@@ -76,6 +92,14 @@ internal sealed class LedgerTransaction : AggregateRoot<TransactionId>
         }
 
         CategoryId = categoryId;
+    }
+
+    public void Place(Guid categoryId)
+    {
+        if (categoryId != Guid.Empty)
+        {
+            CategoryId = categoryId;
+        }
     }
 
     public void Attribute(CardChannel channel, Guid? cardId, string? cardLast4, TransactionKind kind)
@@ -129,7 +153,9 @@ internal sealed class LedgerTransaction : AggregateRoot<TransactionId>
         CardChannel channel = CardChannel.Unknown,
         Guid? cardId = null,
         string? cardLast4 = null,
-        TransactionKind kind = TransactionKind.Other)
+        TransactionKind kind = TransactionKind.Other,
+        bool staffPayment = false,
+        string? workNote = null)
     {
         var transaction = new LedgerTransaction(
             id,
@@ -142,6 +168,8 @@ internal sealed class LedgerTransaction : AggregateRoot<TransactionId>
             fingerprint);
         transaction.CategoryId = categoryId;
         transaction.Attribute(channel, cardId, cardLast4, kind);
+        transaction.StaffPayment = staffPayment;
+        transaction.WorkNote = workNote;
         return transaction;
     }
 }

@@ -25,7 +25,9 @@ internal sealed class SqlTransactionRepository(LedgerDbContext db) : ITransactio
             Channel = transaction.Channel.ToString(),
             CardId = transaction.CardId,
             CardLast4 = transaction.CardLast4,
-            Kind = transaction.Kind.ToString()
+            Kind = transaction.Kind.ToString(),
+            StaffPayment = transaction.StaffPayment,
+            WorkNote = transaction.WorkNote
         });
         db.Allocations.Add(new AllocationRow
         {
@@ -62,13 +64,17 @@ internal sealed class SqlTransactionRepository(LedgerDbContext db) : ITransactio
             Enum.TryParse<CardChannel>(row.Channel, out var channel) ? channel : CardChannel.Unknown,
             row.CardId,
             row.CardLast4,
-            Enum.TryParse<TransactionKind>(row.Kind, out var kind) ? kind : TransactionKind.Other);
+            Enum.TryParse<TransactionKind>(row.Kind, out var kind) ? kind : TransactionKind.Other,
+            row.StaffPayment,
+            row.WorkNote);
     }
 
     public async Task SaveAsync(LedgerTransaction transaction, CancellationToken cancellationToken)
     {
         var row = await db.Transactions.FirstAsync(item => item.Id == transaction.Id.Value, cancellationToken);
         row.CategoryId = transaction.CategoryId;
+        row.StaffPayment = transaction.StaffPayment;
+        row.WorkNote = transaction.WorkNote;
         var lines = await db.Allocations.Where(item => item.TransactionId == transaction.Id.Value).ToListAsync(cancellationToken);
         if (lines.Count == 1 && transaction.CategoryId is Guid categoryId)
         {
