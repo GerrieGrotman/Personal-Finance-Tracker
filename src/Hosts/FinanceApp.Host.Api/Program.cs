@@ -4,6 +4,7 @@ using FinanceApp.Documents.Adapters;
 using FinanceApp.Identity.Adapters;
 using FinanceApp.Identity.Adapters.Google;
 using FinanceApp.Ledger.Adapters;
+using FinanceApp.Mcp;
 using FinanceApp.Reporting.Adapters;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
@@ -19,6 +20,7 @@ var host = new HostBuilder()
         services.AddLedgerModule(context.Configuration);
         services.AddReportingModule(context.Configuration);
         services.AddDocumentsModule(context.Configuration);
+        services.AddFinanceMcp();
     })
     .Build();
 

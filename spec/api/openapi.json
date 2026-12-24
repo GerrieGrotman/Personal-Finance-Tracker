@@ -106,6 +106,18 @@
         }
       }
     },
+    "/mcp": {
+      "post": {
+        "operationId": "mcp",
+        "summary": "MCP Streamable HTTP JSON-RPC endpoint",
+        "responses": {
+          "200": { "description": "JSON-RPC result or error." },
+          "202": { "description": "Notification accepted." },
+          "401": { "description": "Missing or invalid bearer token." },
+          "503": { "description": "Mcp:ApiToken is not configured." }
+        }
+      }
+    },
     "/transactions/split": {
       "post": {
         "operationId": "splitTransaction",

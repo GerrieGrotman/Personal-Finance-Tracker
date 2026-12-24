@@ -62,6 +62,9 @@ internal sealed class SqlAllowList(IdentityDbContext db) : IAllowList
     public Task<AllowListEntry?> FindByIdAsync(Guid userId, CancellationToken cancellationToken) =>
         FindRowAsync(entry => entry.Id == userId, cancellationToken);
 
+    public Task<AllowListEntry?> FindOwnerAsync(CancellationToken cancellationToken) =>
+        FindRowAsync(entry => entry.Role == "Owner", cancellationToken);
+
     private async Task<AllowListEntry?> FindRowAsync(System.Linq.Expressions.Expression<Func<EntryRow, bool>> predicate, CancellationToken cancellationToken)
     {
         var row = await db.Entries.Include(entry => entry.Grants).FirstOrDefaultAsync(predicate, cancellationToken);

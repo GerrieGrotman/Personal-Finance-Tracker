@@ -6,6 +6,7 @@ using FinanceApp.Documents.Adapters;
 using FinanceApp.Identity.Adapters;
 using FinanceApp.Identity.Adapters.Google;
 using FinanceApp.Ledger.Adapters;
+using FinanceApp.Mcp;
 using FinanceApp.Reporting.Adapters;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -15,6 +16,7 @@ builder.Services.AddIdentityModule(builder.Configuration);
 builder.Services.AddLedgerModule(builder.Configuration);
 builder.Services.AddReportingModule(builder.Configuration);
 builder.Services.AddDocumentsModule(builder.Configuration);
+builder.Services.AddFinanceMcp();
 
 var app = builder.Build();
 ApiAuthPolicy.EnsureSafe(app.Environment.EnvironmentName, app.Configuration);
@@ -31,8 +33,33 @@ if (string.Equals(app.Configuration["Identity:SeedSampleUsers"], "true", StringC
     IdentityModule.SeedSampleUsers(app.Services);
 }
 
+app.MapMethods("/api/mcp", ["GET", "POST", "DELETE", "OPTIONS", "PUT", "PATCH"], McpAsync);
 app.MapMethods("/api/{**rest}", ["GET", "POST", "DELETE", "OPTIONS"], DispatchAsync);
 app.Run();
+
+async Task McpAsync(HttpContext http, McpGateway mcp)
+{
+    AddCors(http);
+    if (HttpMethods.IsOptions(http.Request.Method))
+    {
+        http.Response.StatusCode = StatusCodes.Status204NoContent;
+        return;
+    }
+
+    var body = http.Request.ContentLength is 0 or null ? "" : await new StreamReader(http.Request.Body).ReadToEndAsync(http.RequestAborted);
+    var result = await mcp.HandleAsync(http.Request.Method, http.Request.Headers.Authorization.ToString(), body, http.RequestAborted);
+    http.Response.StatusCode = result.Status;
+    if (result.Status == StatusCodes.Status405MethodNotAllowed)
+    {
+        http.Response.Headers.Allow = "POST";
+    }
+
+    if (!string.IsNullOrEmpty(result.Body))
+    {
+        http.Response.ContentType = result.ContentType;
+        await http.Response.WriteAsync(result.Body, http.RequestAborted);
+    }
+}
 
 async Task DispatchAsync(
     HttpContext http,
@@ -139,3 +166,6 @@ void AddCors(HttpContext http)
     http.Response.Headers.Append("Access-Control-Allow-Headers", "Content-Type,Authorization,X-User-Id,X-App-Owner,X-Correlation-Id");
     http.Response.Headers.Append("Access-Control-Allow-Methods", "GET,POST,DELETE,OPTIONS");
 }
+
+public partial class Program;
+

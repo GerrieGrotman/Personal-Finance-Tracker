@@ -86,6 +86,7 @@ Sign-in is Google, checked in the API, with an allow-list of invited subjects. N
 
 - Original documents (slip and invoice PDFs, statements) are stored in the owner's Google Drive (ADR-0015). A slip is one PDF. JPEG, PNG and HEIC photos are combined into that PDF, one image per page. The desktop worker converts PNG and HEIC. A card-machine slip is a payment page of the same PDF. The Documents module keeps a provider-neutral `IDocumentFileStore`. The Drive adapter uses an app folder and stores the file id on the document. OAuth scope is `drive.file`. Blob or OneDrive would be a different adapter.
 - The Gmail invoice watcher stays in phase 4.
+- `POST /api/mcp` lets Grok Bot read and update the ledger as the household owner. Auth is `Mcp:ApiToken`. See `docs/MCP.md`.
 
 ## Open points
 

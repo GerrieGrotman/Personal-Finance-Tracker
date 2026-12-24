@@ -10,6 +10,8 @@ internal interface IAllowList
 
     Task<AllowListEntry?> FindByIdAsync(Guid userId, CancellationToken cancellationToken);
 
+    Task<AllowListEntry?> FindOwnerAsync(CancellationToken cancellationToken);
+
     Task SaveAsync(AllowListEntry entry, CancellationToken cancellationToken);
 
     Task CommitAsync(CancellationToken cancellationToken);

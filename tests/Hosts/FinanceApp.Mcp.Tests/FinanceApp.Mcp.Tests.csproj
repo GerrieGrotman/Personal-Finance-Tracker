@@ -1,0 +1,22 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <IsPackable>false</IsPackable>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="Microsoft.NET.Test.Sdk" />
+    <PackageReference Include="xunit" />
+    <PackageReference Include="xunit.runner.visualstudio">
+      <PrivateAssets>all</PrivateAssets>
+      <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
+    </PackageReference>
+    <PackageReference Include="Microsoft.AspNetCore.Mvc.Testing" />
+    <PackageReference Include="Microsoft.Extensions.Configuration" />
+    <PackageReference Include="Microsoft.Extensions.Logging.Abstractions" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\..\..\src\Hosts\FinanceApp.Mcp\FinanceApp.Mcp.csproj" />
+    <ProjectReference Include="..\..\..\src\Hosts\FinanceApp.Host.Local\FinanceApp.Host.Local.csproj" />
+    <ProjectReference Include="..\..\..\src\BuildingBlocks\FinanceApp.BuildingBlocks.Infrastructure\FinanceApp.BuildingBlocks.Infrastructure.csproj" />
+    <ProjectReference Include="..\..\..\src\Modules\Identity\FinanceApp.Identity.Contracts\FinanceApp.Identity.Contracts.csproj" />
+  </ItemGroup>
+</Project>

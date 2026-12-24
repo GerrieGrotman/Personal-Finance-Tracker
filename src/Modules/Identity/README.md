@@ -6,7 +6,11 @@ Owns Google sign-in, the allow-list, rights and category grants. It builds `Acce
 
 ## Public contracts
 
-None in phase 0. Later: `IAccessScopeProvider` is consumed by every scoped query. The phase 0 stub lives in BuildingBlocks.Infrastructure.
+| Contract | Kind | Used by |
+|---|---|---|
+| `IHouseholdOwner` | query port | MCP adapter, to run tools as the household owner |
+
+`IAccessScopeProvider` is consumed by every scoped query.
 
 ## Invariants
 

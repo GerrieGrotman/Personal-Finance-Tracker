@@ -8,6 +8,7 @@ using FinanceApp.Identity.Adapters.Slices.DrainOutbox;
 using FinanceApp.Identity.Adapters.Slices.GrantCategory;
 using FinanceApp.Identity.Adapters.Slices.SignIn;
 using FinanceApp.Identity.Application.Ports;
+using FinanceApp.Identity.Contracts;
 using FinanceApp.Identity.Application.Slices.AddAllowListEntry;
 using FinanceApp.Identity.Application.Slices.DrainOutbox;
 using FinanceApp.Identity.Application.Slices.GrantCategory;
@@ -52,6 +53,7 @@ public static class IdentityModule
         });
 
         services.AddScoped<IAllowList, SqlAllowList>();
+        services.AddScoped<IHouseholdOwner, HouseholdOwnerLookup>();
         services.AddScoped<IFirstOwnerBootstrap, FirstOwnerBootstrap>();
         services.AddSingleton<IIdTokenValidator, GoogleIdTokenValidator>();
         services.AddScoped<IRequestAuthenticator, RequestAuthenticator>();

@@ -6,5 +6,6 @@
     <ProjectReference Include="..\..\Modules\Reporting\FinanceApp.Reporting.Adapters\FinanceApp.Reporting.Adapters.csproj" />
     <ProjectReference Include="..\..\Modules\Documents\FinanceApp.Documents.Adapters\FinanceApp.Documents.Adapters.csproj" />
     <ProjectReference Include="..\..\BuildingBlocks\FinanceApp.BuildingBlocks.Infrastructure\FinanceApp.BuildingBlocks.Infrastructure.csproj" />
+    <ProjectReference Include="..\FinanceApp.Mcp\FinanceApp.Mcp.csproj" />
   </ItemGroup>
 </Project>

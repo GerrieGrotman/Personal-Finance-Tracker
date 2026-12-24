@@ -78,6 +78,7 @@ public class ApiAuthPolicyTests
         public Task AddAsync(AllowListEntry entry, CancellationToken cancellationToken) => Task.CompletedTask;
         public Task<AllowListEntry?> FindBySubjectAsync(string subject, CancellationToken cancellationToken) => Task.FromResult<AllowListEntry?>(null);
         public Task<AllowListEntry?> FindByIdAsync(Guid userId, CancellationToken cancellationToken) => Task.FromResult<AllowListEntry?>(null);
+        public Task<AllowListEntry?> FindOwnerAsync(CancellationToken cancellationToken) => Task.FromResult<AllowListEntry?>(null);
         public Task SaveAsync(AllowListEntry entry, CancellationToken cancellationToken) => Task.CompletedTask;
         public Task CommitAsync(CancellationToken cancellationToken) => Task.CompletedTask;
     }
@@ -87,6 +88,7 @@ public class ApiAuthPolicyTests
         public Task AddAsync(AllowListEntry added, CancellationToken cancellationToken) => Task.CompletedTask;
         public Task<AllowListEntry?> FindBySubjectAsync(string subject, CancellationToken cancellationToken) => Task.FromResult<AllowListEntry?>(entry);
         public Task<AllowListEntry?> FindByIdAsync(Guid userId, CancellationToken cancellationToken) => Task.FromResult<AllowListEntry?>(entry);
+        public Task<AllowListEntry?> FindOwnerAsync(CancellationToken cancellationToken) => Task.FromResult<AllowListEntry?>(entry.Role == "Owner" ? entry : null);
         public Task SaveAsync(AllowListEntry saved, CancellationToken cancellationToken) => Task.CompletedTask;
         public Task CommitAsync(CancellationToken cancellationToken) => Task.CompletedTask;
     }

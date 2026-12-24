@@ -111,6 +111,8 @@ az functionapp config appsettings set \
   --settings Auth__Google__ClientId="<the client id>"
 ```
 
+To let Grok Bot call the ledger, set `Mcp__ApiToken` on the Function App. Optional: `Mcp__OwnerSubject`. Do not commit the token. The connector URL is `https://<functionAppName>.azurewebsites.net/api/mcp`. See `docs/MCP.md`.
+
 To keep original statement files in Drive, add these Function App settings. Do not commit the token.
 
 ```bash
