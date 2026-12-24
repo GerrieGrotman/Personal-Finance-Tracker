@@ -42,10 +42,16 @@
                 <option value="employee-ra">employee RA</option>
             </select>
         </label>
+        <label>Statement number <input @bind="statementNumber" type="number" min="1" placeholder="20" /></label>
+        <label>Statement opening balance <input @bind="statementOpening" type="number" step="0.01" /></label>
         <label>Closing date <input @bind="closingDate" type="date" required /></label>
         <label>Closing balance <input @bind="closingBalance" type="number" step="0.01" /></label>
         <button type="submit" class="primary" disabled="@busy">Import</button>
     </form>
+    @if (gaps.Count > 0)
+    {
+        <p class="message" role="status">@string.Join(" · ", gaps)</p>
+    }
     @if (!string.IsNullOrEmpty(message))
     {
         <p class="message" role="status">@message</p>
@@ -64,6 +70,9 @@
     private string kind = "";
     private DateTime closingDate = new(2026, 10, 31);
     private decimal closingBalance;
+    private int? statementNumber;
+    private decimal? statementOpening;
+    private List<string> gaps = [];
     private string? message;
     private bool busy;
 
@@ -82,6 +91,9 @@
         try
         {
             accounts = (await Api.ListAccountsAsync(null, CancellationToken.None)).ToList();
+            gaps = (await Api.ListStatementGapsAsync(null, CancellationToken.None))
+                .SelectMany(item => item.Notices.Select(notice => item.DisplayName + ": " + notice))
+                .ToList();
         }
         catch (Exception ex)
         {
@@ -113,9 +125,10 @@
                 string.IsNullOrWhiteSpace(channel) ? null : channel,
                 string.IsNullOrWhiteSpace(kind) ? null : kind);
             await Api.ImportStatementAsync(
-                new ImportStatementRequest(id, [row], DateOnly.FromDateTime(closingDate), closingBalance),
+                new ImportStatementRequest(id, [row], DateOnly.FromDateTime(closingDate), closingBalance, statementNumber, statementOpening),
                 CancellationToken.None);
             message = "Imported.";
+            await LoadAsync();
         }
         catch (FinanceApiException ex)
         {

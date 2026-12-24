@@ -28,8 +28,8 @@
                 {
                     <tr>
                         <td>@account.Name</td>
-                        <td class="num">@account.Balance.ToString("0.00")</td>
-                        <td>@account.AsOf.ToString("yyyy-MM-dd")</td>
+                        <td class="num">@(account.Balance?.ToString("0.00") ?? "No statements yet")</td>
+                        <td>@(account.AsOf?.ToString("yyyy-MM-dd") ?? "No statements yet")</td>
                     </tr>
                 }
             </tbody>
@@ -38,7 +38,7 @@
         <ul>
             @foreach (var point in report.Trend)
             {
-                <li>@point.Month @point.Balance.ToString("0.00")</li>
+                <li>@point.Month @(point.Balance?.ToString("0.00") ?? "No statement filed")</li>
             }
         </ul>
         @if (report.WorkbookBase64 is not null)

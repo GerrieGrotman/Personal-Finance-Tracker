@@ -49,6 +49,7 @@
 - Staff payment splits: a payment can be marked as staff work, with an overall note and a work note on each allocation. Splits can be entered as percentages. Cents add up to the transaction total, a remainder under 100% stays on Unallocated and in triage, and CGT proof includes the work note. `012_staff_payment_splits.sql` stores the new columns.
 - Deploy applies `infra/sql` automatically. The workflow finds the SQL server and database in the resource group, opens a temporary firewall rule, runs `tools/ApplySql --auth default`, and deletes the rule afterwards. ApplySql retries a paused database and keeps `dbo.SchemaVersions` idempotent.
 - Deploy runs those SQL steps only when a file under `infra/sql` changed, or when the workflow is started by hand, so a UI-only or API-only deploy does not wake the serverless database.
+- Opening balance and date are optional on Add account. Statements may be imported out of order. The current balance is the latest dated snapshot. Missing statement numbers are reported and clear when those statements are imported. `013_optional_opening_balance.sql` makes the opening columns nullable and stores statement headers.
 - Unhandled exceptions return a JSON 500 with CORS headers, naming the exception type and a short masked message.
 - SQL connections retry while the free database resumes from pause.
 - Sign-in hides the Google button once signed in, offers sign out, keeps the session across reloads, and shows the Google email.

@@ -4,7 +4,7 @@ Illustrative names only. `Owner cheque` and `****1001` are examples, not real ac
 
 ## Account (Ledger)
 
-Required display name, shown everywhere. Institution, type (cheque, credit card, savings, home loan, vehicle finance, investment or RA, cash), masked number as a secondary label, currency ZAR, opening balance and date, one or more owners. Joint ownership is allowed. The account selects its statement parser. Cards belong to an account.
+Required display name, shown everywhere. Institution, type (cheque, credit card, savings, home loan, vehicle finance, investment or RA, cash), masked number as a secondary label, currency ZAR, optional opening balance and date, one or more owners. Joint ownership is allowed. The account selects its statement parser. Cards belong to an account. A cheque account can be opened with no opening balance; imported statements then supply the balances.
 
 Phase 0 stores one owner. Joint owners and the parser selection are later slices on the same aggregate.
 
@@ -12,7 +12,7 @@ Numbers: Add account and Add card accept the full number (or an older masked for
 
 ## Statement and transaction (Ledger, phase 1)
 
-A statement belongs to an account and is unique by account and statement number. Import is idempotent by file hash plus that key.
+A statement belongs to an account and is unique by account and statement number. Import is idempotent by file hash plus that key. Statements may arrive out of order. Each import stores that statement's closing snapshot and keeps the printed transaction balances. The current balance is the latest dated snapshot. The earliest known opening balance comes from the earliest imported statement. Missing statement numbers, such as 11–19, are reported as a gap and do not block the import.
 
 A transaction has an account, a date, an optional time and time source, description, amount, balance, statement, category id, area, card, and status. The fingerprint is a hash of account, date, amount, description and balance. Time is omitted when the source has none. Bank statement rows that only have a date store a date and a blank time.
 
@@ -20,7 +20,7 @@ A transaction can be marked as a staff payment and can carry an overall work not
 
 ## Balance snapshot (Ledger, phase 1)
 
-Account, date, amount, source (`statement` or `manual`). The latest snapshot is the as-of balance. Manual entries are for accounts with no statements, such as cash or a loan that was added as an account.
+Account, date, amount, source (`statement` or `manual`). The latest snapshot is the as-of balance. If no snapshot exists, a manual opening balance is used. If neither exists, the balance is unknown. Manual entries are for accounts with no statements, such as cash or a loan that was added as an account. A monthly net-balance trend uses only a snapshot filed in that month and does not carry a balance across a missing month.
 
 ## Card (Ledger, phase 1)
 

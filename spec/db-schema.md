@@ -13,8 +13,8 @@ One Azure SQL database. One schema per module. No cross-schema foreign keys, vie
 | Institution | nvarchar(80) | Bank or other institution |
 | Type | nvarchar(40) | Cheque, Credit card, Savings, Home loan, Vehicle finance, Investment or RA, Cash |
 | MaskedNumber | nvarchar(32) | Secondary label. Not a full number |
-| OpeningBalance | decimal(18,2) | ZAR |
-| OpeningDate | date | Required |
+| OpeningBalance | decimal(18,2) | Optional. Filled from statements when blank |
+| OpeningDate | date | Optional |
 | OwnerId | uniqueidentifier | The owner. Joint owners are a later table |
 
 ## ledger.Outbox
@@ -34,4 +34,4 @@ The reference outbox (ADR-0004). Phase 0 enqueues `AccountChangedEvent` in the s
 | LastError | nvarchar(2000) | Null until a failure |
 | ProcessedUtc | datetimeoffset | Null until processed |
 
-`ledger` also has `Cards`, `Transactions`, `AccountShares`, and `BalanceSnapshots`. `categorisation` has `Categories`, `Areas`, `Rules`, `Classifications`, `Inbox`, and `Outbox`. `identity` has `AllowList` and `CategoryGrants`. `ledger.Allocations` splits a transaction across accounting accounts. `012_staff_payment_splits.sql` adds nullable `Percentage` and `Note` on allocations, and `StaffPayment` plus `WorkNote` on transactions. `documents.Slips` and `documents.SlipLines` hold slip totals and lines; file bytes stay in Drive. `documents.SlipPages` marks each PDF page as purchase or payment. `documents.Slips` stores a file hash and a content key so the same purchase can be recognised when documents arrive in any order. `reporting` has no tables. Column lists are the statements in `infra/sql`, including `007_chart_and_allocations.sql`.
+`ledger` also has `Cards`, `Transactions`, `AccountShares`, and `BalanceSnapshots`. `categorisation` has `Categories`, `Areas`, `Rules`, `Classifications`, `Inbox`, and `Outbox`. `identity` has `AllowList` and `CategoryGrants`. `ledger.Allocations` splits a transaction across accounting accounts. `012_staff_payment_splits.sql` adds nullable `Percentage` and `Note` on allocations, and `StaffPayment` plus `WorkNote` on transactions. `013_optional_opening_balance.sql` makes opening balance and date nullable and adds `ledger.Statements` for statement number, opening balance and closing balance. `documents.Slips` and `documents.SlipLines` hold slip totals and lines; file bytes stay in Drive. `documents.SlipPages` marks each PDF page as purchase or payment. `documents.Slips` stores a file hash and a content key so the same purchase can be recognised when documents arrive in any order. `reporting` has no tables. Column lists are the statements in `infra/sql`, including `007_chart_and_allocations.sql`.

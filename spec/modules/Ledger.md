@@ -18,6 +18,7 @@ Owns accounts, transactions, statement import, cards and manual allocation split
 3. An account has an owner. `Account.Open`, `Opening_an_account_requires_an_owner`.
 4. Listing accounts applies account scope. The app Owner does not see an unshared account they do not own. `ListAccountsQueryHandler`, `The_app_owner_does_not_see_an_unshared_account`.
 5. Allocation lines add up to the transaction amount. Percentages over 100% are rejected. A remainder under 100% is Unallocated.
+6. Opening balance and opening date are optional. The current balance is the latest dated snapshot, then a manual opening balance, otherwise unknown. Statement-printed transaction balances are never recomputed from an opening balance.
 
 ## Slices
 
@@ -28,7 +29,8 @@ Owns accounts, transactions, statement import, cards and manual allocation split
 | `AddCard` | command | ManageAccounts | Card belongs to an owned account. Last 4 digits and a label. |
 | `RemoveCard` | command | ManageAccounts | Marks the card inactive. |
 | `ListCards` | query | View | Active cards the caller may see. Masked number. |
-| `ImportStatement` | command | Upload | Inserts parsed rows. Idempotent by fingerprint. Unknown time stays blank. A card last-4 is resolved through the account's cards; otherwise the row is Cash, EFT or Unknown. Kind distinguishes interest charged, rebate, received, and fees. The statement closing balance is stored once per account and date. |
+| `ImportStatement` | command | Upload | Inserts parsed rows. Idempotent by fingerprint. Unknown time stays blank. A card last-4 is resolved through the account's cards; otherwise the row is Cash, EFT or Unknown. Kind distinguishes interest charged, rebate, received, and fees. The statement closing balance is stored once per account and date. Out-of-order statement numbers are accepted. |
+| `ListStatementGaps` | query | View | Missing statement numbers and continuity gaps. Scoped. |
 | `ListTransactions` | query | View | Filters by text and dates. Transaction-level access only. A totals-only share is hidden. |
 | `ShareAccount` | command | ManageAccounts | Owner shares as totals or transactions. |
 | `SplitTransaction` | command | ManageAccounts | Amount or percentage split, work notes, staff-payment flag. |

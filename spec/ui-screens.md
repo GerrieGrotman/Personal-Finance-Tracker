@@ -2,6 +2,14 @@
 
 Illustrative names only.
 
+## Accounts
+
+Add account does not require an opening balance or opening date. Those fields sit under an optional section with the note that imported statements fill them. The account list shows the current balance from the latest statement, or "No statements yet", and any missing statement range.
+
+## Import
+
+A statement number and statement opening balance can be entered. After import, missing statement ranges such as `11–19` are shown as a notice. Importing the missing statements clears the notice.
+
 ## Transactions
 
 The list opens a detail panel for one payment. The panel can mark a staff payment, store an overall work note, and split the amount by percentage across accounting accounts. Each line can carry a work note. A live remaining-percent figure shows what is still unallocated. Saving under 100% keeps the remainder on Unallocated.

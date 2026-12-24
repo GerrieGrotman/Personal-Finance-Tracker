@@ -70,6 +70,15 @@
         }
       }
     },
+    "/statement-gaps": {
+      "get": {
+        "operationId": "listStatementGaps",
+        "summary": "List missing statement ranges for visible accounts",
+        "responses": {
+          "200": { "description": "Gaps per account. Empty notices mean the imported statements are continuous." }
+        }
+      }
+    },
     "/transactions/split": {
       "post": {
         "operationId": "splitTransaction",
@@ -85,14 +94,14 @@
     "schemas": {
       "AddAccountRequest": {
         "type": "object",
-        "required": ["displayName", "institution", "type", "maskedNumber", "openingBalance", "openingDate"],
+        "required": ["displayName", "institution", "type", "maskedNumber"],
         "properties": {
           "displayName": { "type": "string", "maxLength": 80 },
           "institution": { "type": "string", "maxLength": 80 },
           "type": { "type": "string" },
           "maskedNumber": { "type": "string", "maxLength": 32 },
-          "openingBalance": { "type": "number", "format": "double" },
-          "openingDate": { "type": "string", "format": "date" }
+          "openingBalance": { "type": ["number", "null"], "format": "double" },
+          "openingDate": { "type": ["string", "null"], "format": "date" }
         }
       },
       "AddAccountResponse": {

@@ -10,7 +10,7 @@ Views:
 
 - Net balance per owner.
 - Household net balance for the combined household, still only what that viewer owns, shares, or jointly owns.
-- A monthly trend from dated statement closing balances, plus manual dated balances for accounts with no statements.
+- A monthly trend from dated statement closing balances filed in that month. A month with no statement is shown as unfiled and is not filled by carrying an older balance forward.
 - A breakdown per account, each with its as-of date.
 - Excel export of that breakdown.
 
