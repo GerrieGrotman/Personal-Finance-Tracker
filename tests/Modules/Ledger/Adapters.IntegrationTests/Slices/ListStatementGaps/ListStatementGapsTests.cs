@@ -36,6 +36,7 @@ public sealed class ListStatementGapsTests : IDisposable
         services.AddScoped<ITransactionRepository, SqlTransactionRepository>();
         services.AddScoped<IBalanceSnapshotRepository, SqlBalanceSnapshotRepository>();
         services.AddScoped<IStatementRepository, SqlStatementRepository>();
+        services.AddSingleton<FinanceApp.Documents.Contracts.IStatementFileStore, MemoryStatementFileStore>();
         services.AddScoped<IUnitOfWork, EfUnitOfWork>();
         services.AddScoped<IIntegrationEventOutbox, EfLedgerOutbox>();
         services.AddSingleton<ICategorisationApi>(new FakeClassifier());

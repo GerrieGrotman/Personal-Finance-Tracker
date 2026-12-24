@@ -13,5 +13,9 @@ internal sealed class ImportStatementValidator : AbstractValidator<ImportStateme
             row.RuleFor(x => x.Description).NotEmpty().MaximumLength(200);
             row.RuleFor(x => x.Date).Must(date => date != default);
         });
+        RuleFor(x => x.FileName).MaximumLength(200).When(x => x.FileName is not null);
+        RuleFor(x => x.ContentType).MaximumLength(100).When(x => x.ContentType is not null);
+        RuleFor(x => x.ContentBase64).NotEmpty().When(x => !string.IsNullOrWhiteSpace(x.FileName));
+        RuleFor(x => x.FileName).NotEmpty().When(x => !string.IsNullOrWhiteSpace(x.ContentBase64));
     }
 }

@@ -63,6 +63,8 @@ public sealed record MonthTotalDto(string Month, decimal? Balance);
 
 public sealed record StatementGapDto(Guid AccountId, string DisplayName, IReadOnlyList<string> Notices, decimal? EarliestOpeningBalance, decimal? CurrentBalance, DateOnly? CurrentAsOf);
 
+public sealed record StatementFileDownload(byte[] Content, string FileName, string ContentType);
+
 public sealed class FinanceApiClient(HttpClient http)
 {
     private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web);
@@ -92,6 +94,24 @@ public sealed class FinanceApiClient(HttpClient http)
 
     public Task<List<StatementGapDto>> ListStatementGapsAsync(Guid? accountId, CancellationToken cancellationToken) =>
         GetAsync<List<StatementGapDto>>(accountId is Guid id ? "statement-gaps?accountId=" + id : "statement-gaps", cancellationToken);
+
+    public Task<List<StatementListItemDto>> ListStatementsAsync(Guid? accountId, CancellationToken cancellationToken) =>
+        GetAsync<List<StatementListItemDto>>(accountId is Guid id ? "statements?accountId=" + id : "statements", cancellationToken);
+
+    public async Task<StatementFileDownload> DownloadStatementAsync(Guid statementId, CancellationToken cancellationToken)
+    {
+        using var response = await http.GetAsync("statements/" + statementId + "/file", cancellationToken);
+        if (!response.IsSuccessStatusCode)
+        {
+            var body = await response.Content.ReadAsStringAsync(cancellationToken);
+            throw new FinanceApiException((int)response.StatusCode, body);
+        }
+
+        var bytes = await response.Content.ReadAsByteArrayAsync(cancellationToken);
+        var fileName = response.Content.Headers.ContentDisposition?.FileName?.Trim('"') ?? "statement.bin";
+        var contentType = response.Content.Headers.ContentType?.MediaType ?? "application/octet-stream";
+        return new StatementFileDownload(bytes, fileName, contentType);
+    }
 
     public Task<List<CardListItemDto>> ListCardsAsync(CancellationToken cancellationToken) =>
         GetAsync<List<CardListItemDto>>("cards", cancellationToken);

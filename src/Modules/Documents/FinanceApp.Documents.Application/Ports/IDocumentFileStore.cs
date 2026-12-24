@@ -8,7 +8,20 @@ internal interface IDocumentFileStore
 {
     string Provider { get; }
 
-    Task<StoredFile> SaveAsync(Stream content, string fileName, string contentType, CancellationToken cancellationToken);
+    bool IsConfigured { get; }
+
+    string NotConfiguredMessage { get; }
+
+    Task<StoredFile> SaveAsync(
+        Stream content,
+        string fileName,
+        string contentType,
+        CancellationToken cancellationToken,
+        string? folder = null);
+
+    Task<StoredFileContent?> OpenAsync(string fileId, CancellationToken cancellationToken);
 }
 
-internal sealed record StoredFile(string Provider, string FileId, long Size);
+internal sealed record StoredFile(string Provider, string FileId, long Size, string ContentType);
+
+internal sealed record StoredFileContent(byte[] Bytes, string ContentType);

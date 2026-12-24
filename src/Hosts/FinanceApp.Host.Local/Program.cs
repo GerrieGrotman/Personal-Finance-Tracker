@@ -88,6 +88,16 @@ async Task DispatchAsync(
     var query = http.Request.Query.ToDictionary(pair => pair.Key, pair => pair.Value.ToString(), StringComparer.OrdinalIgnoreCase);
     var result = await endpoint.Handle(new EndpointRequest { Body = body, Query = query, Route = route }, http.RequestAborted);
     http.Response.StatusCode = result.Status;
+    if (result.FileBytes is not null)
+    {
+        http.Response.ContentType = string.IsNullOrWhiteSpace(result.ContentType) ? "application/octet-stream" : result.ContentType;
+        var fileName = Path.GetFileName(result.FileName ?? "statement.bin");
+        http.Response.Headers.ContentDisposition = "attachment; filename=\"" + fileName.Replace("\"", "", StringComparison.Ordinal) + "\"";
+        http.Response.Headers.Append("Access-Control-Expose-Headers", "Content-Disposition,Content-Type");
+        await http.Response.Body.WriteAsync(result.FileBytes, http.RequestAborted);
+        return;
+    }
+
     if (result.Body is not null)
     {
         await http.Response.WriteAsJsonAsync(result.Body, new JsonSerializerOptions(JsonSerializerDefaults.Web), http.RequestAborted);

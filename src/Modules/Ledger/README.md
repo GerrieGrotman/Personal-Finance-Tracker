@@ -22,6 +22,7 @@ Ledger owns accounts and, in later phases, transactions, statement import and ca
 4. `ListAccounts` applies account scope. The app Owner does not see an account they do not own and that was not shared with them.
 5. Allocation lines add up to the transaction amount. A percentage split over 100% is rejected. A split under 100% stores the remainder on Unallocated.
 6. Opening balance and opening date are optional. Current balance uses the latest dated snapshot. Out-of-order statements are accepted and gaps are reported.
+7. An imported statement may keep its original file. Bytes go through `IStatementFileStore` (Drive, local disk, or memory). The statement row stores the file id, name, content type, size, SHA-256 hash and stored time. The same hash reuses the stored copy. A statement imported without a file stays downloadable only as metadata.
 
 ## Events in
 
@@ -45,8 +46,10 @@ Ledger owns accounts and, in later phases, transactions, statement import and ca
 | AddCard | command | ManageAccounts |
 | RemoveCard | command | ManageAccounts |
 | ListCards | query | View |
-| ImportStatement | command | Upload. Card last-4 resolves through Cards. Closing balance is one snapshot per account and date. Out-of-order statement numbers are accepted. |
+| ImportStatement | command | Upload. Card last-4 resolves through Cards. Closing balance is one snapshot per account and date. Out-of-order statement numbers are accepted. An optional original file is stored and linked. |
 | ListStatementGaps | query | View. Missing statement numbers and continuity gaps. Scoped. |
+| ListStatements | query | View. Imported statement headers and whether a file is stored. Scoped to transaction access. |
+| DownloadStatement | query | View. Original statement bytes for a visible statement. Scoped. |
 | ListTransactions | query | View |
 | ShareAccount | command | ManageAccounts |
 | RecordBalance | command | ManageAccounts. A manual dated balance for an account with no statement. |

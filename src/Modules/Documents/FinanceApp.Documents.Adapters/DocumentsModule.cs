@@ -37,10 +37,16 @@ public static class DocumentsModule
         {
             services.AddSingleton<IDocumentFileStore, DriveDocumentFileStore>();
         }
+        else if (string.Equals(configuration["Documents:FileStore"], "Local", StringComparison.OrdinalIgnoreCase))
+        {
+            services.AddSingleton<IDocumentFileStore, LocalDocumentFileStore>();
+        }
         else
         {
             services.AddSingleton<IDocumentFileStore, MemoryDocumentFileStore>();
         }
+
+        services.AddSingleton<IStatementFileStore, StatementFileStore>();
 
         var connectionString = configuration.GetConnectionString("Documents") ?? "Data Source=finance-documents.db";
         if (connectionString.Contains("Password=", StringComparison.OrdinalIgnoreCase))

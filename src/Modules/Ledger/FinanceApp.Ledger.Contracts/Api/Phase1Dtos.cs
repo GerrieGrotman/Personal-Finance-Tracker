@@ -23,7 +23,23 @@ public sealed record ImportStatementRequest(
     DateOnly? ClosingDate = null,
     decimal? ClosingBalance = null,
     int? StatementNumber = null,
-    decimal? OpeningBalance = null);
+    decimal? OpeningBalance = null,
+    string? FileName = null,
+    string? ContentType = null,
+    string? ContentBase64 = null);
+
+public sealed record StatementListItemDto(
+    Guid StatementId,
+    Guid AccountId,
+    string AccountName,
+    int? StatementNumber,
+    DateOnly ClosingDate,
+    decimal? OpeningBalance,
+    decimal ClosingBalance,
+    bool HasFile,
+    string? FileName,
+    string? ContentType,
+    long? ByteSize);
 
 public sealed record ImportStatementResponse(int Added, int AlreadyThere);
 

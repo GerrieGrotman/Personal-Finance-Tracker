@@ -9,7 +9,10 @@ internal sealed record ImportStatementCommand(
     DateOnly? ClosingDate = null,
     decimal? ClosingBalance = null,
     int? StatementNumber = null,
-    decimal? OpeningBalance = null) : ICommand<ImportStatementResult>;
+    decimal? OpeningBalance = null,
+    string? FileName = null,
+    string? ContentType = null,
+    string? ContentBase64 = null) : ICommand<ImportStatementResult>;
 
 internal sealed record ImportRow(
     DateOnly Date,

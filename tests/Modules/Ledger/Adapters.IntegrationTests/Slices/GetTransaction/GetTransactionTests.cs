@@ -38,6 +38,7 @@ public sealed class GetTransactionTests : IDisposable
         services.AddScoped<ITransactionRepository, SqlTransactionRepository>();
         services.AddScoped<IBalanceSnapshotRepository, SqlBalanceSnapshotRepository>();
         services.AddScoped<IStatementRepository, SqlStatementRepository>();
+        services.AddSingleton<FinanceApp.Documents.Contracts.IStatementFileStore, MemoryStatementFileStore>();
         services.AddScoped<IUnitOfWork, EfUnitOfWork>();
         services.AddScoped<IIntegrationEventOutbox, EfLedgerOutbox>();
         services.AddScoped<IAllocationWriter, SqlAllocationWriter>();

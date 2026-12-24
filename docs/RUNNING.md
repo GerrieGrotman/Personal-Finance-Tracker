@@ -45,4 +45,4 @@ The click-by-click Azure steps are `docs/DEPLOY.md`. Short version, in order:
 6. Open the SQL firewall for your PC, grant the function's managed identity `db_datareader` and `db_datawriter`, and run `tools/ApplySql`.
 7. Turn on `Auth__BootstrapOwner` for the first Google sign-in, then delete that setting.
 
-Still to supply when documents move to Drive: `Drive:FolderId`, `Documents:FileStore` set to `Drive`, and OAuth scope `drive.file`. Do not send file bytes through Functions.
+Statement originals use the same Drive folder as other documents. On the Function App set `Documents__FileStore=Drive`, `Drive__FolderId` to the app folder, and `Drive__AccessToken` to a token with scope `drive.file`. Do not commit the token. Local runs use `Documents:FileStore=Local` and `Documents:LocalPath`. If Drive is selected and those settings are missing, import and download fail with a configuration message and the file is not dropped. The desktop worker attaches the original statement file to `POST /statements`. The Import and Accounts screens download a stored file.

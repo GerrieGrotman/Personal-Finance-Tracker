@@ -18,9 +18,28 @@ internal interface IBalanceSnapshotRepository
     Task UpsertAsync(Guid accountId, DateOnly date, decimal balance, SnapshotSource source, CancellationToken cancellationToken);
 }
 
+internal sealed record StatementFileMeta(
+    string FileId,
+    string FileName,
+    string ContentType,
+    long ByteSize,
+    string FileHash,
+    DateTimeOffset StoredUtc,
+    string Provider);
+
 internal interface IStatementRepository
 {
-    Task UpsertAsync(Guid id, Guid accountId, int? statementNumber, DateOnly closingDate, decimal? openingBalance, decimal closingBalance, CancellationToken cancellationToken);
+    Task UpsertAsync(
+        Guid id,
+        Guid accountId,
+        int? statementNumber,
+        DateOnly closingDate,
+        decimal? openingBalance,
+        decimal closingBalance,
+        StatementFileMeta? file,
+        CancellationToken cancellationToken);
+
+    Task<StatementFileMeta?> FindByHashAsync(string fileHash, CancellationToken cancellationToken);
 }
 
 internal interface IAccountShareRepository

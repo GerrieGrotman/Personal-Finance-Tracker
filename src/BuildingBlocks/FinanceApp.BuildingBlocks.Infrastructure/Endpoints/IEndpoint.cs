@@ -29,7 +29,18 @@ public sealed class EndpointResult
 
     public object? Body { get; init; }
 
+    public byte[]? FileBytes { get; init; }
+
+    public string? ContentType { get; init; }
+
+    public string? FileName { get; init; }
+
     public static EndpointResult Ok(object? body) => new() { Status = 200, Body = body };
+
+    public static EndpointResult File(byte[] bytes, string contentType, string fileName) =>
+        new() { Status = 200, FileBytes = bytes, ContentType = contentType, FileName = fileName };
+
+    public static EndpointResult NotFound(object? body) => new() { Status = 404, Body = body };
 
     public static EndpointResult Created(object? body) => new() { Status = 201, Body = body };
 

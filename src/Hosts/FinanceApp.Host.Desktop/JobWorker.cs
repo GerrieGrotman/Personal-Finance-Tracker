@@ -18,7 +18,7 @@ public sealed class JobWorker(JobQueue queue, IStatementParser parser, ISlipOcr 
                 else
                 {
                     var raw = await parser.ParseAsync(job.Payload, cancellationToken);
-                    await poster.PostAsync(job.IdempotencyKey, raw, cancellationToken);
+                    await poster.PostAsync(job.IdempotencyKey, StatementFileAttach.WithOriginal(job.Payload, raw), cancellationToken);
                 }
 
                 queue.Complete(job.Id);

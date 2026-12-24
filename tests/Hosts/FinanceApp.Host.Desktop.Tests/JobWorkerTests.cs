@@ -181,6 +181,25 @@ public sealed class JobWorkerTests : IDisposable
     }
 
     [Fact]
+    public void The_desktop_import_attaches_the_original_statement_file()
+    {
+        var path = Path.Combine(Path.GetTempPath(), "cheque-" + Guid.NewGuid().ToString("N") + ".pdf");
+        File.WriteAllBytes(path, "%PDF-demo"u8.ToArray());
+        try
+        {
+            var json = StatementFileAttach.WithOriginal(path, """{"accountId":"aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa","transactions":[]}""");
+            using var document = System.Text.Json.JsonDocument.Parse(json);
+            Assert.Equal(Path.GetFileName(path), document.RootElement.GetProperty("fileName").GetString());
+            Assert.Equal("application/pdf", document.RootElement.GetProperty("contentType").GetString());
+            Assert.Equal(Convert.ToBase64String("%PDF-demo"u8.ToArray()), document.RootElement.GetProperty("contentBase64").GetString());
+        }
+        finally
+        {
+            File.Delete(path);
+        }
+    }
+
+    [Fact]
     public async Task The_python_adapter_refuses_to_run_without_a_script_path()
     {
         var tool = new PythonTool("");

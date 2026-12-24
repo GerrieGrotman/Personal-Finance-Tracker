@@ -116,6 +116,51 @@
     }
 </section>
 
+<section class="panel">
+    <h2>Imported statements</h2>
+    @if (statements.Count == 0)
+    {
+        <p>No imported statements yet.</p>
+    }
+    else
+    {
+        <table>
+            <thead>
+                <tr>
+                    <th>Account</th>
+                    <th>Number</th>
+                    <th>Closing</th>
+                    <th>File</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var statement in statements)
+                {
+                    <tr>
+                        <td>@statement.AccountName</td>
+                        <td>@(statement.StatementNumber?.ToString() ?? "—")</td>
+                        <td>@statement.ClosingDate.ToString("yyyy-MM-dd")</td>
+                        <td>
+                            @if (statement.HasFile)
+                            {
+                                <button type="button" @onclick="() => DownloadAsync(statement)">Download</button>
+                            }
+                            else
+                            {
+                                <span class="note">No stored file</span>
+                            }
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    }
+    @if (downloadHref is not null)
+    {
+        <p><a href="@downloadHref" download="@downloadName">Save @downloadName</a></p>
+    }
+</section>
+
 @code {
     private string displayName = "";
     private string institution = "Example Bank";
@@ -129,6 +174,9 @@
     private string? message;
     private bool busy;
     private IReadOnlyList<AccountListItemDto>? accounts;
+    private List<StatementListItemDto> statements = [];
+    private string? downloadHref;
+    private string? downloadName;
 
     protected override async Task OnInitializedAsync()
     {
@@ -153,12 +201,16 @@
         try
         {
             var rows = await Api.ListAccountsAsync(null, CancellationToken.None);
+            var imported = await Api.ListStatementsAsync(null, CancellationToken.None);
             if (version != loadVersion)
             {
                 return;
             }
 
             accounts = rows;
+            statements = imported.ToList();
+            downloadHref = null;
+            downloadName = null;
         }
         catch (Exception ex)
         {
@@ -168,6 +220,7 @@
             }
 
             accounts = [];
+            statements = [];
             message = ex is FinanceApiException api ? api.Body : ex.Message;
         }
         finally
@@ -177,6 +230,27 @@
                 busy = false;
                 StateHasChanged();
             }
+        }
+    }
+
+    private async Task DownloadAsync(StatementListItemDto statement)
+    {
+        busy = true;
+        message = null;
+        try
+        {
+            var file = await Api.DownloadStatementAsync(statement.StatementId, CancellationToken.None);
+            downloadName = file.FileName;
+            downloadHref = "data:" + file.ContentType + ";base64," + Convert.ToBase64String(file.Content);
+            message = "Ready to save " + file.FileName + ".";
+        }
+        catch (FinanceApiException ex)
+        {
+            message = ex.Body;
+        }
+        finally
+        {
+            busy = false;
         }
     }
 

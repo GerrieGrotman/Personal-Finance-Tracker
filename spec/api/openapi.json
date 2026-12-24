@@ -79,6 +79,33 @@
         }
       }
     },
+    "/statements": {
+      "get": {
+        "operationId": "listStatements",
+        "summary": "List imported statements the caller may see",
+        "responses": {
+          "200": { "description": "Statement headers. HasFile is false when no original was stored." }
+        }
+      },
+      "post": {
+        "operationId": "importStatement",
+        "summary": "Import statement rows and optionally store the original file",
+        "responses": {
+          "200": { "description": "Rows added and already present. A duplicate file hash reuses the stored copy." },
+          "400": { "description": "Invalid rows, or Drive is not configured when a file is attached." }
+        }
+      }
+    },
+    "/statements/{statementId}/file": {
+      "get": {
+        "operationId": "downloadStatement",
+        "summary": "Download the original statement file",
+        "responses": {
+          "200": { "description": "File bytes with Content-Type and Content-Disposition." },
+          "404": { "description": "Statement not visible, or no stored file." }
+        }
+      }
+    },
     "/transactions/split": {
       "post": {
         "operationId": "splitTransaction",

@@ -111,6 +111,15 @@ az functionapp config appsettings set \
   --settings Auth__Google__ClientId="<the client id>"
 ```
 
+To keep original statement files in Drive, add these Function App settings. Do not commit the token.
+
+```bash
+az functionapp config appsettings set \
+  --resource-group hhledger-rg \
+  --name <functionAppName> \
+  --settings Documents__FileStore=Drive Drive__FolderId="<the Drive folder id>" Drive__AccessToken="<a drive.file token>"
+```
+
 The API is set to Production and `Auth__Mode=Google`. It will not start until this setting exists. The stub user id cannot be turned on there.
 
 ## 6. Let GitHub deploy without a password

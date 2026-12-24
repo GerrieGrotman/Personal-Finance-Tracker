@@ -1,8 +1,11 @@
+using System.Security.Cryptography;
 using FinanceApp.BuildingBlocks.Application;
 using FinanceApp.BuildingBlocks.Domain;
 using FinanceApp.Categorisation.Contracts;
+using FinanceApp.Documents.Contracts;
 using FinanceApp.Ledger.Application.Ports;
 using FinanceApp.Ledger.Contracts.Events;
+using FinanceApp.Ledger.Domain.Statements;
 using FinanceApp.Ledger.Domain.Transactions;
 
 namespace FinanceApp.Ledger.Application.Slices.ImportStatement;
@@ -13,6 +16,7 @@ internal sealed class ImportStatementCommandHandler(
     ICardRepository cards,
     IBalanceSnapshotRepository snapshots,
     IStatementRepository statements,
+    IStatementFileStore files,
     IIntegrationEventOutbox outbox,
     IUnitOfWork unitOfWork,
     ICategorisationApi categorisation,
@@ -21,6 +25,8 @@ internal sealed class ImportStatementCommandHandler(
     IIdGenerator ids,
     ICorrelationId correlation) : ICommandHandler<ImportStatementCommand, ImportStatementResult>
 {
+    private const int MaxFileBytes = 8 * 1024 * 1024;
+
     public async Task<Result<ImportStatementResult>> Handle(ImportStatementCommand command, CancellationToken cancellationToken)
     {
         var account = await accounts.GetAsync(new AccountId(command.AccountId), cancellationToken);
@@ -54,6 +60,18 @@ internal sealed class ImportStatementCommandHandler(
             drafted.Add(recorded.Value);
         }
 
+        StatementFileMeta? storedFile = null;
+        if (!string.IsNullOrWhiteSpace(command.ContentBase64) || !string.IsNullOrWhiteSpace(command.FileName))
+        {
+            var prepared = await StoreFileAsync(command, account.Id.Value, cancellationToken);
+            if (prepared.IsFailure)
+            {
+                return prepared.Error;
+            }
+
+            storedFile = prepared.Value;
+        }
+
         var existing = await transactions.ExistingFingerprintsAsync(
             account.Id.Value,
             drafted.Select(item => item.Fingerprint).ToArray(),
@@ -84,7 +102,12 @@ internal sealed class ImportStatementCommandHandler(
                 closing.Date,
                 command.OpeningBalance,
                 closing.Balance,
+                storedFile,
                 cancellationToken);
+        }
+        else if (storedFile is not null)
+        {
+            return StatementErrors.HeaderRequired;
         }
 
         await unitOfWork.CommitAsync(cancellationToken);
@@ -96,6 +119,73 @@ internal sealed class ImportStatementCommandHandler(
         }
 
         return new ImportStatementResult(added.Count, drafted.Count - added.Count);
+    }
+
+    private async Task<Result<StatementFileMeta>> StoreFileAsync(
+        ImportStatementCommand command,
+        Guid accountId,
+        CancellationToken cancellationToken)
+    {
+        if (string.IsNullOrWhiteSpace(command.FileName) || string.IsNullOrWhiteSpace(command.ContentBase64))
+        {
+            return StatementErrors.FileRequired;
+        }
+
+        byte[] bytes;
+        try
+        {
+            bytes = Convert.FromBase64String(command.ContentBase64);
+        }
+        catch (FormatException)
+        {
+            return StatementErrors.FileInvalid;
+        }
+
+        if (bytes.Length == 0)
+        {
+            return StatementErrors.FileRequired;
+        }
+
+        if (bytes.Length > MaxFileBytes)
+        {
+            return StatementErrors.FileTooLarge;
+        }
+
+        var hash = Convert.ToHexString(SHA256.HashData(bytes)).ToLowerInvariant();
+        var existing = await statements.FindByHashAsync(hash, cancellationToken);
+        if (existing is not null)
+        {
+            return existing with { FileName = Path.GetFileName(command.FileName.Trim()), ContentType = ContentType(command.ContentType, command.FileName) };
+        }
+
+        if (!files.IsConfigured)
+        {
+            return new Error(StatementErrors.StoreNotConfigured.Code, files.NotConfiguredMessage);
+        }
+
+        var fileName = Path.GetFileName(command.FileName.Trim());
+        var contentType = ContentType(command.ContentType, fileName);
+        var year = command.ClosingDate?.Year ?? clock.UtcNow.Year;
+        var folder = "statements/" + accountId.ToString("N") + "/" + year.ToString(System.Globalization.CultureInfo.InvariantCulture);
+        await using var stream = new MemoryStream(bytes, writable: false);
+        var saved = await files.SaveAsync(stream, folder, hash + "-" + fileName, contentType, cancellationToken);
+        return new StatementFileMeta(saved.FileId, fileName, contentType, saved.Size, hash, clock.UtcNow, saved.Provider);
+    }
+
+    private static string ContentType(string? supplied, string fileName)
+    {
+        if (!string.IsNullOrWhiteSpace(supplied))
+        {
+            return supplied.Trim();
+        }
+
+        return Path.GetExtension(fileName).ToLowerInvariant() switch
+        {
+            ".pdf" => "application/pdf",
+            ".csv" => "text/csv",
+            ".txt" => "text/plain",
+            _ => "application/octet-stream"
+        };
     }
 
     private static (DateOnly Date, decimal Balance)? Closing(ImportStatementCommand command, IReadOnlyList<LedgerTransaction> drafted)

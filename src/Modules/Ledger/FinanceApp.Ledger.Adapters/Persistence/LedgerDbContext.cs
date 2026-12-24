@@ -92,6 +92,20 @@ internal sealed class StatementRow
     public decimal? OpeningBalance { get; set; }
 
     public decimal ClosingBalance { get; set; }
+
+    public string? FileId { get; set; }
+
+    public string? FileName { get; set; }
+
+    public string? ContentType { get; set; }
+
+    public long? ByteSize { get; set; }
+
+    public string? FileHash { get; set; }
+
+    public DateTimeOffset? StoredUtc { get; set; }
+
+    public string? Provider { get; set; }
 }
 
 internal sealed class BalanceSnapshotRow
@@ -214,7 +228,13 @@ internal sealed class LedgerDbContext(DbContextOptions<LedgerDbContext> options)
             entity.HasKey(row => row.Id);
             entity.Property(row => row.OpeningBalance).HasPrecision(18, 2);
             entity.Property(row => row.ClosingBalance).HasPrecision(18, 2);
+            entity.Property(row => row.FileId).HasMaxLength(200);
+            entity.Property(row => row.FileName).HasMaxLength(200);
+            entity.Property(row => row.ContentType).HasMaxLength(100);
+            entity.Property(row => row.FileHash).HasMaxLength(64);
+            entity.Property(row => row.Provider).HasMaxLength(40);
             entity.HasIndex(row => new { row.AccountId, row.ClosingDate });
+            entity.HasIndex(row => row.FileHash);
         });
 
         modelBuilder.Entity<BalanceSnapshotRow>(entity =>

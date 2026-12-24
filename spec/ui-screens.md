@@ -4,11 +4,11 @@ Illustrative names only.
 
 ## Accounts
 
-Add account does not require an opening balance or opening date. Those fields sit under an optional section with the note that imported statements fill them. The account list shows the current balance from the latest statement, or "No statements yet", and any missing statement range.
+Add account does not require an opening balance or opening date. Those fields sit under an optional section with the note that imported statements fill them. The account list shows the current balance from the latest statement, or "No statements yet", and any missing statement range. Imported statements are listed with Download when the original file was stored.
 
 ## Import
 
-A statement number and statement opening balance can be entered. After import, missing statement ranges such as `11–19` are shown as a notice. Importing the missing statements clears the notice.
+A statement number and statement opening balance can be entered. The original PDF or CSV can be attached. After import, missing statement ranges such as `11–19` are shown as a notice. Importing the missing statements clears the notice. The imported-statement list offers Download for a stored file, and shows "No stored file" for a legacy statement.
 
 ## Transactions
 

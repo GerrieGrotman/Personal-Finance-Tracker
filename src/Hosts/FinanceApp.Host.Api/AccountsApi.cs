@@ -97,6 +97,19 @@ public sealed class AccountsApi(
         CancellationToken cancellationToken) =>
         Dispatch(request, "POST", "/statements", cancellationToken);
 
+    [Function("ListStatements")]
+    public Task<HttpResponseData> ListStatements(
+        [HttpTrigger(AuthorizationLevel.Anonymous, "get", Route = "statements")] HttpRequestData request,
+        CancellationToken cancellationToken) =>
+        Dispatch(request, "GET", "/statements", cancellationToken);
+
+    [Function("DownloadStatement")]
+    public Task<HttpResponseData> DownloadStatement(
+        [HttpTrigger(AuthorizationLevel.Anonymous, "get", Route = "statements/{statementId}/file")] HttpRequestData request,
+        string statementId,
+        CancellationToken cancellationToken) =>
+        Dispatch(request, "GET", "/statements/{statementId}/file", cancellationToken, new Dictionary<string, string> { ["statementId"] = statementId });
+
     [Function("ListTransactions")]
     public Task<HttpResponseData> ListTransactions(
         [HttpTrigger(AuthorizationLevel.Anonymous, "get", Route = "transactions")] HttpRequestData request,
@@ -354,10 +367,25 @@ public sealed class AccountsApi(
         }
 
         var response = request.CreateResponse((HttpStatusCode)result.Status);
-        response.Headers.Add("Content-Type", "application/json");
         AddCors(response);
+        if (result.FileBytes is not null)
+        {
+            response.Headers.Add("Content-Type", string.IsNullOrWhiteSpace(result.ContentType) ? "application/octet-stream" : result.ContentType);
+            response.Headers.Add("Content-Disposition", "attachment; filename=\"" + SafeFileName(result.FileName) + "\"");
+            response.Headers.Add("Access-Control-Expose-Headers", "Content-Disposition,Content-Type");
+            await response.Body.WriteAsync(result.FileBytes, cancellationToken);
+            return response;
+        }
+
+        response.Headers.Add("Content-Type", "application/json");
         await response.WriteStringAsync(JsonSerializer.Serialize(result.Body, Json), cancellationToken);
         return response;
+    }
+
+    private static string SafeFileName(string? fileName)
+    {
+        var name = Path.GetFileName(fileName ?? "statement.bin");
+        return string.IsNullOrWhiteSpace(name) ? "statement.bin" : name.Replace("\"", "", StringComparison.Ordinal);
     }
 
     private static string? First(HttpRequestData request, string name) =>

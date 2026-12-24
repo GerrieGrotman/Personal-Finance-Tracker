@@ -23,7 +23,10 @@ internal sealed class ImportStatementEndpoint(ISender sender) : IEndpoint
             body.ClosingDate,
             body.ClosingBalance,
             body.StatementNumber,
-            body.OpeningBalance);
+            body.OpeningBalance,
+            body.FileName,
+            body.ContentType,
+            body.ContentBase64);
         var result = await sender.Send(command, cancellationToken);
         return result.IsSuccess
             ? EndpointResult.Ok(new ImportStatementResponse(result.Value.Added, result.Value.AlreadyThere))

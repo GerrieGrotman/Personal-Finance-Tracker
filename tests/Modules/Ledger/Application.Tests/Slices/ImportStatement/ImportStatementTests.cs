@@ -2,7 +2,9 @@ using FinanceApp.BuildingBlocks.Application;
 using FinanceApp.BuildingBlocks.Contracts;
 using FinanceApp.BuildingBlocks.Domain;
 using FinanceApp.Categorisation.Contracts;
+using FinanceApp.Documents.Contracts;
 using FinanceApp.Ledger.Application.Ports;
+using FinanceApp.Ledger.Domain.Statements;
 using FinanceApp.Ledger.Application.Slices.ImportStatement;
 using FinanceApp.Ledger.Contracts.Events;
 using FinanceApp.Ledger.Domain.Accounts;
@@ -23,6 +25,8 @@ public class ImportStatementTests
     private readonly FakeTransactions _transactions = new();
     private readonly FakeOutbox _outbox = new();
     private readonly FakeClassifier _classifier = new();
+    private readonly FakeStatements _statements = new();
+    private readonly MemoryFiles _files = new();
 
     public ImportStatementTests() => _accounts.Added.Add(_account);
 
@@ -51,7 +55,7 @@ public class ImportStatementTests
         var card = Card.Add(new CardId(Guid.NewGuid()), _account.Id, _account.OwnerId, "1001", "Household card").Value;
         var snapshots = new FakeSnapshots();
         var handler = new ImportStatementCommandHandler(
-            _accounts, _transactions, new FakeCards(card), snapshots, new FakeStatements(), _outbox, new FakeUnitOfWork(), _classifier,
+            _accounts, _transactions, new FakeCards(card), snapshots, _statements, _files, _outbox, new FakeUnitOfWork(), _classifier,
             new MutableUser(_account.OwnerId),
             new FixedClock(new DateTimeOffset(2026, 12, 5, 8, 0, 0, TimeSpan.Zero)),
             new SequenceIds(),
@@ -92,8 +96,57 @@ public class ImportStatementTests
         Assert.Empty(_transactions.Added);
     }
 
+    [Fact]
+    public async Task Importing_with_a_file_stores_the_original_once()
+    {
+        var handler = Handler();
+        var bytes = "statement-one"u8.ToArray();
+        var command = Sample() with
+        {
+            ClosingDate = new DateOnly(2026, 10, 31),
+            ClosingBalance = 1920m,
+            StatementNumber = 20,
+            FileName = "cheque-oct.pdf",
+            ContentType = "application/pdf",
+            ContentBase64 = Convert.ToBase64String(bytes)
+        };
+
+        var first = await handler.Handle(command, CancellationToken.None);
+        var second = await handler.Handle(command, CancellationToken.None);
+
+        Assert.True(first.IsSuccess);
+        Assert.True(second.IsSuccess);
+        Assert.Equal(1, _files.Saves);
+        Assert.Equal(2, _statements.Files.Count);
+        Assert.Equal("cheque-oct.pdf", _statements.Files[0].FileName);
+        Assert.Equal(_statements.Files[0].FileId, _statements.Files[1].FileId);
+        Assert.Equal(Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(bytes)).ToLowerInvariant(), _statements.Files[0].FileHash);
+    }
+
+    [Fact]
+    public async Task Importing_a_file_when_the_store_is_not_configured_is_rejected()
+    {
+        _files.IsConfigured = false;
+        var handler = Handler();
+        var command = Sample() with
+        {
+            ClosingDate = new DateOnly(2026, 10, 31),
+            ClosingBalance = 1920m,
+            FileName = "cheque-oct.pdf",
+            ContentType = "application/pdf",
+            ContentBase64 = Convert.ToBase64String("statement-one"u8.ToArray())
+        };
+
+        var result = await handler.Handle(command, CancellationToken.None);
+
+        Assert.Equal(StatementErrors.StoreNotConfigured.Code, result.Error.Code);
+        Assert.Contains("Drive:AccessToken", result.Error.Message, StringComparison.Ordinal);
+        Assert.Empty(_statements.Files);
+        Assert.Equal(0, _files.Saves);
+    }
+
     private ImportStatementCommandHandler Handler(UserId? user = null) => new(
-        _accounts, _transactions, new FakeCards(), new FakeSnapshots(), new FakeStatements(), _outbox, new FakeUnitOfWork(), _classifier,
+        _accounts, _transactions, new FakeCards(), new FakeSnapshots(), _statements, _files, _outbox, new FakeUnitOfWork(), _classifier,
         new MutableUser(user ?? _account.OwnerId),
         new FixedClock(new DateTimeOffset(2026, 12, 5, 8, 0, 0, TimeSpan.Zero)),
         new SequenceIds(),
@@ -132,8 +185,38 @@ public class ImportStatementTests
 
     private sealed class FakeStatements : IStatementRepository
     {
-        public Task UpsertAsync(Guid id, Guid accountId, int? statementNumber, DateOnly closingDate, decimal? openingBalance, decimal closingBalance, CancellationToken cancellationToken) =>
-            Task.CompletedTask;
+        public List<StatementFileMeta> Files { get; } = [];
+
+        public Task UpsertAsync(Guid id, Guid accountId, int? statementNumber, DateOnly closingDate, decimal? openingBalance, decimal closingBalance, StatementFileMeta? file, CancellationToken cancellationToken)
+        {
+            if (file is not null)
+            {
+                Files.Add(file);
+            }
+
+            return Task.CompletedTask;
+        }
+
+        public Task<StatementFileMeta?> FindByHashAsync(string fileHash, CancellationToken cancellationToken) =>
+            Task.FromResult(Files.FirstOrDefault(file => file.FileHash == fileHash));
+    }
+
+    private sealed class MemoryFiles : IStatementFileStore
+    {
+        public bool IsConfigured { get; set; } = true;
+        public string Provider => "memory";
+        public string NotConfiguredMessage =>
+            "Google Drive is not configured. Set Documents:FileStore=Drive, Drive:FolderId and Drive:AccessToken. The file was not stored.";
+        public int Saves { get; private set; }
+
+        public Task<StoredStatementFile> SaveAsync(Stream content, string folder, string fileName, string contentType, CancellationToken cancellationToken)
+        {
+            Saves++;
+            return Task.FromResult(new StoredStatementFile(Provider, "mem-" + Saves.ToString(System.Globalization.CultureInfo.InvariantCulture), content.Length));
+        }
+
+        public Task<StatementFileContent?> OpenAsync(string fileId, CancellationToken cancellationToken) =>
+            Task.FromResult<StatementFileContent?>(null);
     }
 
     private sealed class FakeSnapshots : IBalanceSnapshotRepository

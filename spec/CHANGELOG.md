@@ -50,6 +50,7 @@
 - Deploy applies `infra/sql` automatically. The workflow finds the SQL server and database in the resource group, opens a temporary firewall rule, runs `tools/ApplySql --auth default`, and deletes the rule afterwards. ApplySql retries a paused database and keeps `dbo.SchemaVersions` idempotent.
 - Deploy runs those SQL steps only when a file under `infra/sql` changed, or when the workflow is started by hand, so a UI-only or API-only deploy does not wake the serverless database.
 - Opening balance and date are optional on Add account. Statements may be imported out of order. The current balance is the latest dated snapshot. Missing statement numbers are reported and clear when those statements are imported. `013_optional_opening_balance.sql` makes the opening columns nullable and stores statement headers.
+- Original statement files are stored through `IStatementFileStore` (Drive, local disk, or memory) and downloaded from `GET /statements/{statementId}/file`. Duplicate uploads reuse the SHA-256 copy. `014_statement_documents.sql` adds nullable file metadata on `ledger.Statements`.
 - Unhandled exceptions return a JSON 500 with CORS headers, naming the exception type and a short masked message.
 - SQL connections retry while the free database resumes from pause.
 - Sign-in hides the Google button once signed in, offers sign out, keeps the session across reloads, and shows the Google email.

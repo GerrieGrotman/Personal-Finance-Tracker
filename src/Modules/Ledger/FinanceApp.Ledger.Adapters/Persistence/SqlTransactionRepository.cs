@@ -94,7 +94,15 @@ internal sealed class SqlTransactionRepository(LedgerDbContext db) : ITransactio
 
 internal sealed class SqlStatementRepository(LedgerDbContext db) : IStatementRepository
 {
-    public async Task UpsertAsync(Guid id, Guid accountId, int? statementNumber, DateOnly closingDate, decimal? openingBalance, decimal closingBalance, CancellationToken cancellationToken)
+    public async Task UpsertAsync(
+        Guid id,
+        Guid accountId,
+        int? statementNumber,
+        DateOnly closingDate,
+        decimal? openingBalance,
+        decimal closingBalance,
+        StatementFileMeta? file,
+        CancellationToken cancellationToken)
     {
         var row = statementNumber is int number
             ? await db.Statements.FirstOrDefaultAsync(item => item.AccountId == accountId && item.StatementNumber == number, cancellationToken)
@@ -108,7 +116,14 @@ internal sealed class SqlStatementRepository(LedgerDbContext db) : IStatementRep
                 StatementNumber = statementNumber,
                 ClosingDate = closingDate,
                 OpeningBalance = openingBalance,
-                ClosingBalance = closingBalance
+                ClosingBalance = closingBalance,
+                FileId = file?.FileId,
+                FileName = file?.FileName,
+                ContentType = file?.ContentType,
+                ByteSize = file?.ByteSize,
+                FileHash = file?.FileHash,
+                StoredUtc = file?.StoredUtc,
+                Provider = file?.Provider
             });
             return;
         }
@@ -116,6 +131,28 @@ internal sealed class SqlStatementRepository(LedgerDbContext db) : IStatementRep
         row.ClosingDate = closingDate;
         row.OpeningBalance = openingBalance ?? row.OpeningBalance;
         row.ClosingBalance = closingBalance;
+        if (file is not null)
+        {
+            row.FileId = file.FileId;
+            row.FileName = file.FileName;
+            row.ContentType = file.ContentType;
+            row.ByteSize = file.ByteSize;
+            row.FileHash = file.FileHash;
+            row.StoredUtc = file.StoredUtc;
+            row.Provider = file.Provider;
+        }
+    }
+
+    public async Task<StatementFileMeta?> FindByHashAsync(string fileHash, CancellationToken cancellationToken)
+    {
+        var row = (await db.Statements.AsNoTracking()
+            .Where(item => item.FileHash == fileHash && item.FileId != null)
+            .ToListAsync(cancellationToken))
+            .OrderBy(item => item.StoredUtc)
+            .FirstOrDefault();
+        return row is null || row.FileId is null || row.FileName is null || row.ContentType is null || row.FileHash is null || row.StoredUtc is null || row.Provider is null
+            ? null
+            : new StatementFileMeta(row.FileId, row.FileName, row.ContentType, row.ByteSize ?? 0, row.FileHash, row.StoredUtc.Value, row.Provider);
     }
 }
 

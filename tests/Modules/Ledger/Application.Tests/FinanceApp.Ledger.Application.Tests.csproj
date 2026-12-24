@@ -12,5 +12,6 @@
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="..\..\..\..\src\Modules\Ledger\FinanceApp.Ledger.Application\FinanceApp.Ledger.Application.csproj" />
+    <ProjectReference Include="..\..\..\..\src\Modules\Documents\FinanceApp.Documents.Contracts\FinanceApp.Documents.Contracts.csproj" />
   </ItemGroup>
 </Project>
