@@ -27,6 +27,6 @@ Writes: `add_account`, `add_card`, `allocate_transaction`, `create_accounting_ac
 
 `import_rules` takes `rules` of `{ pattern, accountingAccountId or categoryName, matchType?, matchMode?, priority? }`. `matchMode` is `contains`, `prefix`, `exact` or `regex`. The default is `contains`. The result is `{ importedCount, skippedCount }`.
 
-`import_slip_reference` takes `slips` of `{ supplier, date?, amount?, bucket, cardLast4?, fileName?, link?, externalPath?, notes?, transactionId? }`. `amount` defaults to 0. An omitted date is stored as undated. `bucket` is `capital-gain`, `tax` or `other`. `notes` may be up to 2000 characters. The result is `{ importedCount, skippedCount }`.
+`import_slip_reference` takes `slips` of `{ supplier, date?, amount?, bucket, cardLast4?, fileName?, link?, externalPath?, notes?, transactionId? }`. `amount` defaults to 0. An omitted date is stored as undated. `bucket` is `capital-gain`, `tax` or `other`. `notes` may be up to 2000 characters. `transactionId` is stored as the matched bank transaction. A repeat of the same link, path or file name updates `bucket` or `transactionId` when those changed, and otherwise skips. The result is `{ importedCount, skippedCount }`.
 
 Each tool runs as the household owner, with the same account and category scope as the web app.

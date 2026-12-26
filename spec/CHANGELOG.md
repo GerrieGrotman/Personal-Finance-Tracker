@@ -55,6 +55,7 @@
 - MCP `list_triage` and `get_monthly_summary` return JSON errors instead of an HTTP 500 when a query fails. Empty ledgers skip the allocations scan. Home improvements are capital-gains accounts. `get_cgt_proof` returns structured items. Import tools `import_statement`, `import_rules` and `import_slip_reference` load history. `015_slip_references.sql` stores external slip links.
 - MCP `tools/list` keeps write tools. `annotations` is always an object with `readOnlyHint` true or false. Documents uses `ConnectionStrings:Ledger` when `ConnectionStrings:Documents` is empty. MCP tool failures return `isError` with a redacted exception type and message.
 - Monthly interest includes rows allocated to the Interest accounting account. CGT proof uses the February ending tax year, positive costs, and slip links. Slip references accept a zero amount and an omitted date. `016_rule_match_and_slip_lengths.sql` widens slip notes and links and stores rule `matchMode`. `import_statement` `allocatedCount` counts rule and explicit allocations.
+- Slip insert stores `MatchedTransactionId`. Re-importing a slip reference updates `Bucket` and `MatchedTransactionId` in place when they changed.
 - Unhandled exceptions return a JSON 500 with CORS headers, naming the exception type and a short masked message.
 - SQL connections retry while the free database resumes from pause.
 - Sign-in hides the Google button once signed in, offers sign out, keeps the session across reloads, and shows the Google email.

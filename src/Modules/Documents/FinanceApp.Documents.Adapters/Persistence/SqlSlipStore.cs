@@ -90,7 +90,7 @@ internal sealed class SqlSlipStore(DocumentsDbContext db) : ISlipStore, IDocumen
     public async Task<Slip?> FindByContentKeyAsync(Guid ownerId, string contentKey, CancellationToken cancellationToken)
     {
         var row = await db.Slips.Include(slip => slip.Lines).Include(slip => slip.Pages)
-            .FirstOrDefaultAsync(slip => slip.OwnerId == ownerId && (slip.ContentKey == contentKey || slip.ExternalLink == contentKey || slip.ExternalPath == contentKey), cancellationToken);
+            .FirstOrDefaultAsync(slip => slip.OwnerId == ownerId && (slip.ContentKey == contentKey || slip.ExternalLink == contentKey || slip.ExternalPath == contentKey || slip.FileId == contentKey), cancellationToken);
         return row is null ? null : Restore(row);
     }
 
@@ -154,6 +154,7 @@ internal sealed class SqlSlipStore(DocumentsDbContext db) : ISlipStore, IDocumen
         Total = slip.Total,
         Vat = slip.Vat,
         Discount = slip.Discount,
+        MatchedTransactionId = slip.MatchedTransactionId,
         CardLast4 = slip.CardLast4,
         FileHash = slip.FileHash,
         ContentKey = slip.ContentKey,

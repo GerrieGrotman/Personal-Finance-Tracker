@@ -27,9 +27,24 @@ internal sealed class ImportSlipReferenceCommandHandler(ISlipStore slips, ICurre
             {
                 existing = await slips.FindByContentKeyAsync(user.Id.Value, item.ExternalPath.Trim(), cancellationToken);
             }
+
+            if (existing is null && !string.IsNullOrWhiteSpace(item.FileName))
+            {
+                existing = await slips.FindByContentKeyAsync(user.Id.Value, item.FileName.Trim(), cancellationToken);
+            }
+
             if (existing is not null)
             {
-                skipped++;
+                if (ApplyUpdate(existing, item))
+                {
+                    await slips.SaveAsync(existing, cancellationToken);
+                    imported++;
+                }
+                else
+                {
+                    skipped++;
+                }
+
                 continue;
             }
 
@@ -71,6 +86,25 @@ internal sealed class ImportSlipReferenceCommandHandler(ISlipStore slips, ICurre
 
         await slips.CommitAsync(cancellationToken);
         return new ImportSlipReferenceResult(imported, skipped);
+    }
+
+    private static bool ApplyUpdate(Slip existing, ImportSlipItem item)
+    {
+        var changed = false;
+        if (!string.IsNullOrWhiteSpace(item.Bucket)
+            && !string.Equals(existing.Bucket, item.Bucket.Trim(), StringComparison.OrdinalIgnoreCase))
+        {
+            existing.RememberReference(existing.ExternalLink, existing.ExternalPath, existing.Notes, item.Bucket, existing.ContentKey);
+            changed = true;
+        }
+
+        if (item.TransactionId is Guid transactionId && existing.MatchedTransactionId != transactionId)
+        {
+            existing.Match(transactionId);
+            changed = true;
+        }
+
+        return changed;
     }
 
     internal static string Key(ImportSlipItem item)

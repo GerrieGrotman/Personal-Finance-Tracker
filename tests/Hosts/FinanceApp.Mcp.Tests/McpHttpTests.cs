@@ -188,6 +188,50 @@ public sealed class McpHttpTests : IClassFixture<McpAppFactory>, IClassFixture<M
     }
 
     [Fact]
+    public async Task Linked_cgt_slip_appears_on_the_proof_item_and_reimport_updates_in_place()
+    {
+        using var client = _configured.CreateClient();
+        client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", McpAppFactory.Token);
+        var add = await Post(client, """{"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"add_account","arguments":{"displayName":"Owner cheque","institution":"Example Bank","type":"cheque","accountNumber":"****1001"}}}""");
+        using var addDoc = JsonDocument.Parse(await add.Content.ReadAsStringAsync());
+        var accountId = JsonDocument.Parse(addDoc.RootElement.GetProperty("result").GetProperty("content")[0].GetProperty("text").GetString()!).RootElement.GetProperty("accountId").GetGuid();
+
+        var category = await Post(client, """{"jsonrpc":"2.0","id":2,"method":"tools/call","params":{"name":"create_accounting_account","arguments":{"name":"Roof repairs","group":"Home improvements"}}}""");
+        using var categoryDoc = JsonDocument.Parse(await category.Content.ReadAsStringAsync());
+        Assert.False(categoryDoc.RootElement.GetProperty("result").GetProperty("isError").GetBoolean());
+
+        var import = await Post(client, "{\"jsonrpc\":\"2.0\",\"id\":3,\"method\":\"tools/call\",\"params\":{\"name\":\"import_statement\",\"arguments\":{\"accountId\":\"" + accountId + "\",\"statementNumber\":3,\"periodTo\":\"2025-06-30\",\"closingBalance\":1750,\"transactions\":[{\"date\":\"2025-06-02\",\"description\":\"Roof repair\",\"amount\":-250,\"balance\":1750,\"categoryName\":\"Roof repairs\"}]}}}");
+        using var importDoc = JsonDocument.Parse(await import.Content.ReadAsStringAsync());
+        Assert.False(importDoc.RootElement.GetProperty("result").GetProperty("isError").GetBoolean(), await import.Content.ReadAsStringAsync());
+
+        var listed = await Post(client, """{"jsonrpc":"2.0","id":4,"method":"tools/call","params":{"name":"list_transactions","arguments":{"text":"Roof repair"}}}""");
+        using var listedDoc = JsonDocument.Parse(await listed.Content.ReadAsStringAsync());
+        using var rows = JsonDocument.Parse(listedDoc.RootElement.GetProperty("result").GetProperty("content")[0].GetProperty("text").GetString()!);
+        var transactionId = rows.RootElement.EnumerateArray().First(row => row.GetProperty("description").GetString() == "Roof repair").GetProperty("transactionId").GetGuid();
+
+        var slip = await Post(client, "{\"jsonrpc\":\"2.0\",\"id\":5,\"method\":\"tools/call\",\"params\":{\"name\":\"import_slip_reference\",\"arguments\":{\"slips\":[{\"date\":\"2025-06-02\",\"supplier\":\"Corner Hardware\",\"amount\":250,\"bucket\":\"other\",\"fileName\":\"roof.pdf\",\"link\":\"https://example.test/slips/roof\",\"transactionId\":\"" + transactionId + "\"}]}}}");
+        using var slipDoc = JsonDocument.Parse(await slip.Content.ReadAsStringAsync());
+        Assert.False(slipDoc.RootElement.GetProperty("result").GetProperty("isError").GetBoolean(), await slip.Content.ReadAsStringAsync());
+
+        var cgt = await Post(client, """{"jsonrpc":"2.0","id":6,"method":"tools/call","params":{"name":"get_cgt_proof","arguments":{"taxYear":2026}}}""");
+        using var cgtDoc = JsonDocument.Parse(await cgt.Content.ReadAsStringAsync());
+        using var cgtBody = JsonDocument.Parse(cgtDoc.RootElement.GetProperty("result").GetProperty("content")[0].GetProperty("text").GetString()!);
+        var item = cgtBody.RootElement.GetProperty("items").EnumerateArray().Single(row => row.GetProperty("supplier").GetString() == "Roof repair");
+        Assert.Equal("https://example.test/slips/roof", item.GetProperty("slips")[0].GetProperty("link").GetString());
+        Assert.DoesNotContain(cgtBody.RootElement.GetProperty("standaloneSlips").EnumerateArray(), row => row.GetProperty("link").GetString() == "https://example.test/slips/roof");
+
+        var updated = await Post(client, "{\"jsonrpc\":\"2.0\",\"id\":7,\"method\":\"tools/call\",\"params\":{\"name\":\"import_slip_reference\",\"arguments\":{\"slips\":[{\"date\":\"2025-06-02\",\"supplier\":\"Corner Hardware\",\"amount\":250,\"bucket\":\"capital-gain\",\"fileName\":\"roof.pdf\",\"link\":\"https://example.test/slips/roof\",\"transactionId\":\"" + transactionId + "\"}]}}}");
+        using var updatedDoc = JsonDocument.Parse(await updated.Content.ReadAsStringAsync());
+        using var updatedBody = JsonDocument.Parse(updatedDoc.RootElement.GetProperty("result").GetProperty("content")[0].GetProperty("text").GetString()!);
+        Assert.Equal(1, updatedBody.RootElement.GetProperty("importedCount").GetInt32());
+
+        var again = await Post(client, "{\"jsonrpc\":\"2.0\",\"id\":8,\"method\":\"tools/call\",\"params\":{\"name\":\"import_slip_reference\",\"arguments\":{\"slips\":[{\"date\":\"2025-06-02\",\"supplier\":\"Corner Hardware\",\"amount\":250,\"bucket\":\"capital-gain\",\"fileName\":\"roof.pdf\",\"link\":\"https://example.test/slips/roof\",\"transactionId\":\"" + transactionId + "\"}]}}}");
+        using var againDoc = JsonDocument.Parse(await again.Content.ReadAsStringAsync());
+        using var againBody = JsonDocument.Parse(againDoc.RootElement.GetProperty("result").GetProperty("content")[0].GetProperty("text").GetString()!);
+        Assert.Equal(1, againBody.RootElement.GetProperty("skippedCount").GetInt32());
+    }
+
+    [Fact]
     public async Task Http_rejects_missing_token_and_get()
     {
         using var client = _configured.CreateClient();

@@ -39,7 +39,7 @@ None yet.
 | Slice | Kind | Right |
 |---|---|---|
 | CaptureSlip | command | Upload |
-| ImportSlipReference | command | Upload. Stores an external link or path. Amount may be 0. Date may be omitted. Idempotent by link, path, or date, supplier, amount and file name. |
+| ImportSlipReference | command | Upload. Stores an external link or path and an optional transaction id. Amount may be 0. Date may be omitted. A repeat updates bucket or transaction id when those changed, otherwise it skips. |
 | ListSlips | query | View |
 | AllocateSlipLine | command | EditCategory |
 | MatchSlip | command | ManageAccounts |

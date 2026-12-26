@@ -74,6 +74,45 @@ public class ImportSlipReferenceTests
         Assert.False(result.IsValid);
     }
 
+    [Fact]
+    public async Task Importing_a_transaction_id_keeps_the_matched_transaction()
+    {
+        var store = new MemorySlips();
+        var handler = new ImportSlipReferenceCommandHandler(store, new FixedUser(), new SequenceIds());
+        var transactionId = Guid.Parse("aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa");
+        var result = await handler.Handle(new ImportSlipReferenceCommand([
+            new ImportSlipItem(new DateOnly(2026, 4, 2), "Corner Hardware", 120m, "capital-gain", "1001", "slip-1.pdf", "https://example.test/slips/1", null, "roof", transactionId)
+        ]), CancellationToken.None);
+
+        Assert.True(result.IsSuccess);
+        Assert.Equal(transactionId, store.Rows[0].MatchedTransactionId);
+    }
+
+    [Fact]
+    public async Task Reimporting_a_slip_updates_bucket_and_transaction_without_a_duplicate()
+    {
+        var store = new MemorySlips();
+        var handler = new ImportSlipReferenceCommandHandler(store, new FixedUser(), new SequenceIds());
+        var firstId = Guid.Parse("aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa");
+        var secondId = Guid.Parse("bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb");
+        await handler.Handle(new ImportSlipReferenceCommand([
+            new ImportSlipItem(new DateOnly(2026, 4, 2), "Corner Hardware", 120m, "other", null, "slip-1.pdf", "https://example.test/slips/1", null, null, firstId)
+        ]), CancellationToken.None);
+
+        var updated = await handler.Handle(new ImportSlipReferenceCommand([
+            new ImportSlipItem(new DateOnly(2026, 4, 2), "Corner Hardware", 120m, "capital-gain", null, "slip-1.pdf", "https://example.test/slips/1", null, null, secondId)
+        ]), CancellationToken.None);
+        var again = await handler.Handle(new ImportSlipReferenceCommand([
+            new ImportSlipItem(new DateOnly(2026, 4, 2), "Corner Hardware", 120m, "capital-gain", null, "slip-1.pdf", "https://example.test/slips/1", null, null, secondId)
+        ]), CancellationToken.None);
+
+        Assert.Equal(1, updated.Value.ImportedCount);
+        Assert.Equal(1, again.Value.SkippedCount);
+        Assert.Single(store.Rows);
+        Assert.Equal("capital-gain", store.Rows[0].Bucket);
+        Assert.Equal(secondId, store.Rows[0].MatchedTransactionId);
+    }
+
     private sealed class FixedUser : ICurrentUser
     {
         public UserId Id { get; } = new(Guid.Parse("11111111-1111-1111-1111-111111111111"));
@@ -99,7 +138,16 @@ public class ImportSlipReferenceTests
         public Task<Slip?> GetAsync(Guid slipId, CancellationToken cancellationToken) =>
             Task.FromResult(Rows.SingleOrDefault(slip => slip.Id.Value == slipId));
 
-        public Task SaveAsync(Slip slip, CancellationToken cancellationToken) => Task.CompletedTask;
+        public Task SaveAsync(Slip slip, CancellationToken cancellationToken)
+        {
+            var index = Rows.FindIndex(row => row.Id == slip.Id);
+            if (index >= 0)
+            {
+                Rows[index] = slip;
+            }
+
+            return Task.CompletedTask;
+        }
 
         public Task<IReadOnlyList<Slip>> ListAsync(Guid ownerId, CancellationToken cancellationToken) =>
             Task.FromResult<IReadOnlyList<Slip>>(Rows.Where(slip => slip.OwnerId == ownerId).ToArray());
@@ -111,7 +159,7 @@ public class ImportSlipReferenceTests
             Task.FromResult(Rows.FirstOrDefault(slip => slip.OwnerId == ownerId && slip.FileHash == fileHash));
 
         public Task<Slip?> FindByContentKeyAsync(Guid ownerId, string contentKey, CancellationToken cancellationToken) =>
-            Task.FromResult(Rows.FirstOrDefault(slip => slip.OwnerId == ownerId && (slip.ContentKey == contentKey || slip.ExternalLink == contentKey || slip.ExternalPath == contentKey)));
+            Task.FromResult(Rows.FirstOrDefault(slip => slip.OwnerId == ownerId && (slip.ContentKey == contentKey || slip.ExternalLink == contentKey || slip.ExternalPath == contentKey || slip.FileId == contentKey)));
 
         public Task<IReadOnlyList<Slip>> FindCandidatesAsync(Guid ownerId, decimal total, DateOnly capturedOn, CancellationToken cancellationToken) =>
             Task.FromResult<IReadOnlyList<Slip>>([]);
